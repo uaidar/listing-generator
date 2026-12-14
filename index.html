@@ -27,7 +27,7 @@ textarea{resize:vertical}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{flex:1 1 auto}
-button{font:600 15px/1 Manrope,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button{font:600 15px/1.2 Manrope,system-ui,sans-serif;min-height:44px;padding:6px 14px;white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
 button.main{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -70,9 +70,9 @@ details.tool{margin-top:12px;border:1px solid var(--line);border-radius:12px;pad
 details.tool summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 details.tool[open]{padding-bottom:12px}
 .anr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.share{display:flex;gap:8px;margin-top:12px}
+.share{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.share button{flex:1 1 30%}
 .share>*{flex:1 1 0}
-.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
+.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;line-height:1.2;overflow-wrap:anywhere;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
 .pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .pick:has(input:disabled){opacity:.45;pointer-events:none}
@@ -1649,7 +1649,7 @@ if(TG&&CS&&TG.initData){
   const box=document.createElement('div');box.className='phwrap';box.id='fbox';
   box.innerHTML='<div class="row"><span>Фото и документы объекта</span><span class="fbtns"><label class="pick">+ Фото<input type="file" id="fadd" accept="image/*" multiple></label> <label class="pick">+ Документ<input type="file" id="dadd"></label></span></div><div id="fgrid"></div><ul id="dlist"></ul><button type="button" id="fuse" hidden>Взять фото объекта в публикацию</button><p class="note" id="fnote"></p>';
   $('.phwrap').before(box);
-  const css=document.createElement('style');css.textContent='#fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}#dlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}#dlist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px}#dlist li span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dlist button{min-height:36px;padding:0 10px;font-size:13px}#fuse{margin-top:8px;width:100%}.fbtns{display:flex;gap:6px}.fbtns .pick{min-height:36px;padding:0 12px;font-size:14px}#fset{margin-top:16px}';
+  const css=document.createElement('style');css.textContent='#fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}#dlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}#dlist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px}#dlist li span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dlist button{min-height:36px;padding:0 10px;font-size:13px}#fuse{margin-top:8px;width:100%}.fbtns{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.fbtns .pick{min-height:36px;padding:0 12px;font-size:14px}#fset{margin-top:16px}';
   document.head.append(css);
   let delArm=null;
   function drawFiles(){
@@ -1760,6 +1760,26 @@ if(TG&&CS&&TG.initData){
   /* адрес общий для всех её устройств через облако Телеграма */
   cs('getItem','cfg_api').then(v=>{if(v&&v!==API&&/^https:\/\//.test(v)){API=v;try{localStorage.setItem('lg.api',API)}catch(e){}$('#apiurl').value=API;drawFiles()}}).catch(()=>{});
   if(!fileShareOK)onCover=file=>{upload([file],'photo').then(()=>say('Обложка сохранена в объект и в чат с ботом: перешлите её оттуда.'))};
+  /* Пост с фото: бот присылает альбом с текстом в чат с ботом, оттуда его пересылают */
+  {const sb=$('#sharebox');const pb=document.createElement('button');pb.type='button';pb.id='shpost';pb.className='main';pb.textContent='Пост с фото в чат с ботом';
+   sb.after(pb);const pn=document.createElement('p');pn.className='note';pn.id='shpostnote';pn.textContent='Фото объекта и текст придут одним альбомом в чат с ботом. Оттуда его можно переслать клиенту или в канал.';pb.after(pn);
+   const vis=()=>{pb.hidden=pn.hidden=!API};vis();
+   pb.onclick=async()=>{
+     if(!API){say('Сначала подключите сервер для фото: настройка внизу экрана «Объекты».');return}
+     pb.disabled=true;const was=pb.textContent;pb.textContent='Отправляю…';
+     try{
+       if(!filesOf().some(f=>f.kind==='photo')&&typeof pics!=='undefined'&&pics.length){await upload(pics.slice(),'photo')}
+       const fs=filesOf();const ph=fs.filter(f=>f.kind==='photo').map(f=>f.fid),dc=fs.filter(f=>f.kind!=='photo').map(f=>f.fid);
+       const txt=msgText(false);copySync(txt);
+       const j=await (await api('/api/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:ph,docs:dc,text:txt})})).json();
+       say((j.photos?`Готово: ${j.photos} фото с текстом в чате с ботом.`:'Готово: текст в чате с ботом. Фото у объекта пока нет.')+' Перешлите альбом клиенту. Для WhatsApp откройте альбом, нажмите «Поделиться», выберите WhatsApp и вставьте текст: он скопирован.');
+       try{TG.HapticFeedback.notificationOccurred('success')}catch(e){}
+     }catch(e){say(errText(e))}
+     finally{pb.disabled=false;pb.textContent=was}
+   };
+   const _apiSet=$('#apisave').onclick;if(_apiSet)$('#apisave').addEventListener('click',()=>setTimeout(vis,1500));
+   if(!fileShareOK){for(const id of ['shwa','shtg']){const b=$('#'+id),f=b.onclick;b.onclick=async()=>{await f();if(API)$('#st').textContent+=' Чтобы отправить вместе с фото, нажмите «Пост с фото в чат с ботом».'}}}
+  }
   drawFiles();
 }
 

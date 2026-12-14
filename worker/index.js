@@ -81,6 +81,52 @@ async function handle(req, env, url, json, cors) {
       return new Response(f.body, { headers: h });
     }
 
+    if (url.pathname === '/api/post' && req.method === 'POST') {
+      /* Готовый пост: альбом фото с текстом объявления в личный чат владельца, чтобы переслать */
+      const b = await req.json().catch(() => ({}));
+      const ok = x => typeof x === 'string' && /^[\w-]{10,250}$/.test(x);
+      const photos = (Array.isArray(b.photos) ? b.photos : []).filter(ok).slice(0, 30);
+      const docs = (Array.isArray(b.docs) ? b.docs : []).filter(ok).slice(0, 20);
+      const text = String(b.text || '').slice(0, 4000);
+      if (!photos.length && !docs.length && !text) return json({ ok: false, error: 'empty' }, 400);
+      const me = String(env.OWNER_ID).trim();
+      const capOk = text && text.length <= 1024;
+      let captionUsed = false;
+      const group = async (ids, type, withCap) => {
+        for (let i = 0; i < ids.length; i += 10) {
+          const part = ids.slice(i, i + 10);
+          const cap = withCap && i === 0 && capOk ? text : '';
+          if (cap) captionUsed = true;
+          const fd = new FormData(); fd.append('chat_id', me);
+          let r;
+          if (part.length === 1) {
+            fd.append(type, part[0]); if (cap) fd.append('caption', cap);
+            r = await tg(type === 'photo' ? 'sendPhoto' : 'sendDocument', fd);
+          } else {
+            fd.append('media', JSON.stringify(part.map((id, k) => ({ type, media: id, ...(k === 0 && cap ? { caption: cap } : {}) }))));
+            r = await tg('sendMediaGroup', fd);
+          }
+          if (!r.ok) return r;
+        }
+        return { ok: true };
+      };
+      if (photos.length) {
+        let r = await group(photos, 'photo', true);
+        if (!r.ok) { captionUsed = false; r = await group(photos, 'document', true); }
+        if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
+      }
+      if (text && !captionUsed) {
+        const fd = new FormData(); fd.append('chat_id', me); fd.append('text', text);
+        const r = await tg('sendMessage', fd);
+        if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
+      }
+      if (docs.length) {
+        const r = await group(docs, 'document', false);
+        if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
+      }
+      return json({ ok: true, photos: photos.length, docs: docs.length });
+    }
+
     if (url.pathname === '/api/delete' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
       if (!Number.isInteger(b.mid)) return json({ ok: false, error: 'bad_id' }, 400);
