@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор объявлений</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#101418;--mut:#5a636d;--line:#c9d0d8;--field:#f4f6f8;--acc:#ffd84a;--acc-ink:#101418;--sel:#101418;--sel-ink:#ffffff;--danger:#a02020}
+@media(prefers-color-scheme:dark){:root{--bg:#101418;--ink:#eef1f4;--mut:#a3acb6;--line:#3a434d;--field:#182027;--sel:#eef1f4;--sel-ink:#101418;--danger:#ff8a8a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding-top:22px;padding-bottom:6px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+header p{margin:0;color:var(--mut);max-width:62ch}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding-bottom:40px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}#out{position:sticky;top:12px}}
+section{border-top:1px solid var(--line);padding-top:14px}
+h2{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.grid .w{grid-column:1/-1}
+@media(min-width:520px){.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px/1.4 Manrope,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto}
+button{font:600 15px/1 Manrope,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+button.main{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--ink);cursor:pointer}
+.chips input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--ink)}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+#sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 12px}
+#sum .big{background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:26px;line-height:1.1;padding:4px 10px;border-radius:8px}
+#sum .sub{color:var(--mut);font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{flex:1 1 28%}
+#lang{margin:0 0 10px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 4px}
+.row span{font-size:13px;color:var(--mut)}
+.card textarea{min-height:300px;font-size:16px;line-height:1.5;background:var(--field)}
+.card input{font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button,.acts .pick{flex:1 1 auto}
+#st{min-height:20px}
+#edn{margin:8px 0 0}
+#nojs{border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink)}
+#hist{margin-top:18px}
+#hl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+#hl li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+#hl li.on{border-color:var(--ink)}
+#hl b{font-weight:700;overflow-wrap:anywhere}
+#hl small{grid-column:1;color:var(--mut);font-size:13px}
+#hl .b{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+#hl .b button{padding:0 12px}
+#hl .del{color:var(--danger)}
+.share{display:flex;gap:8px;margin-top:12px}
+.share>*{flex:1 1 0}
+.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
+.pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+button.link{border:0;background:none;padding:0 4px;min-height:44px;text-decoration:underline;color:inherit;font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header>
+<h1>Генератор объявлений</h1>
+<p>Заполните характеристики объекта и получите готовые тексты для house.kg, lalafo и Instagram.</p>
+<p class="note" id="nojs">Если тексты не появляются, откройте файл в Safari или Chrome: в просмотре мессенджера он не работает.</p>
+</header>
+<main>
+<form id="f" autocomplete="off">
+<section>
+<h2>Объект</h2>
+<div class="seg" id="type" role="group" aria-label="Тип объекта">
+<button type="button" data-v="flat">Квартира</button><button type="button" data-v="house">Дом</button><button type="button" data-v="plot">Участок</button><button type="button" data-v="commercial">Помещение</button>
+</div>
+<p class="note" id="ex">Сейчас в форме пример. Замените его данными своего объекта.</p>
+</section>
+<section>
+<h2>Где</h2>
+<div class="grid">
+<label>Район или микрорайон<input name="district" list="dl" placeholder="Например, Джал"></label>
+<label>Ориентир или пересечение<input name="landmark" placeholder="Ахунбаева / Токтоналиева"></label>
+<label class="w">Что рядом<input name="nearby" placeholder="школа, садик, остановка"></label>
+</div>
+<datalist id="dl"><option>Центр</option><option>Золотой квадрат</option><option>Джал</option><option>Асанбай</option><option>Восток-5</option><option>Магистраль</option><option>Кок-Жар</option><option>Тунгуч</option><option>Аламедин-1</option><option>Ала-Арча</option><option>Арча-Бешик</option><option>Ак-Орго</option><option>10 мкр</option><option>11 мкр</option><option>12 мкр</option></datalist>
+</section>
+<section>
+<h2>Параметры</h2>
+<div class="grid g3">
+<label data-for="flat house">Комнат<input name="rooms" inputmode="numeric"></label>
+<label data-for="flat house commercial">Площадь, м²<input name="area" inputmode="decimal"></label>
+<label data-for="flat">Кухня, м²<input name="kitchen" inputmode="decimal"></label>
+<label data-for="house plot">Участок, соток<input name="land" inputmode="decimal"></label>
+<label data-for="flat commercial">Этаж<input name="floor" inputmode="numeric"></label>
+<label data-for="flat house commercial">Этажей в доме<input name="floors" inputmode="numeric"></label>
+<label data-for="flat">Серия<select name="series"><option></option><option>104</option><option>105</option><option>106</option><option>107</option><option>Элитка</option><option>Индивидуальный проект</option><option>Хрущёвка</option><option>Сталинка</option><option>Малосемейка</option></select></label>
+<label data-for="flat house commercial">Год постройки<input name="year" inputmode="numeric"></label>
+<label data-for="flat house commercial">Ремонт<select name="condition"><option></option><option>Евроремонт</option><option>Хороший ремонт</option><option>Средний ремонт</option><option>ПСО (под самоотделку)</option><option>Черновая отделка</option><option>Требует ремонта</option></select></label>
+<label data-for="flat house commercial">Отопление<select name="heating"><option></option><option>Центральное</option><option>Газовое</option><option>Автономное</option><option>Электрическое</option><option>Смешанное</option></select></label>
+<label data-for="plot">Свет<select name="power"><option value=""></option><option value="yes">Есть</option><option value="near">Рядом, можно подключить</option><option value="no">Нет</option></select></label>
+<label data-for="plot">Вода<select name="water"><option value=""></option><option value="yes">Есть</option><option value="near">Рядом, можно подключить</option><option value="no">Нет</option></select></label>
+<label data-for="plot">Газ<select name="gas"><option value=""></option><option value="yes">Есть</option><option value="near">Рядом, можно подключить</option><option value="no">Нет</option></select></label>
+<label data-for="plot">Назначение земли<select name="landuse"><option></option><option>ИЖС</option><option>Сельхозназначение</option><option>Коммерческое</option><option>Промышленное</option><option>Садоводство</option></select></label>
+<label>Документы<select name="docs"><option></option><option>Красная книга</option><option>ДДУ (договор долевого участия)</option><option>Договор купли-продажи</option><option>Документы в процессе оформления</option></select></label>
+</div>
+<div data-for="flat house commercial" style="margin-top:12px">
+<label>Что есть</label>
+<div class="chips" id="feat"></div>
+</div>
+<label style="margin-top:12px">Что ещё важно (своими словами)<textarea name="extra" rows="2" placeholder="Солнечная сторона, окна во двор"></textarea></label>
+</section>
+<section>
+<h2>Цена и условия</h2>
+<div class="grid">
+<label>Цена<input name="price" inputmode="decimal"></label>
+<label>Валюта<select name="currency"><option value="usd">Доллары, $</option><option value="som">Сомы</option></select></label>
+</div>
+<div class="chips" style="margin-top:10px">
+<label><input type="checkbox" name="bargain">Торг</label>
+<label><input type="checkbox" name="mortgage">Ипотека</label>
+<label><input type="checkbox" name="installment">Рассрочка</label>
+</div>
+<label style="margin-top:12px">Ваше имя и рабочий телефон (для Instagram)<input name="contact" placeholder="Имя, 0555 000 000"></label>
+<p class="note">Данные клиентов здесь не нужны. Черновик хранится только в этом браузере.</p>
+<div class="acts"><button type="button" id="clear">Очистить форму</button></div>
+</section>
+</form>
+
+<div id="out">
+<div id="sum"></div>
+<div class="tabs" role="tablist">
+<button type="button" role="tab" data-t="house">house.kg</button><button type="button" role="tab" data-t="lalafo">lalafo</button><button type="button" role="tab" data-t="insta">Instagram</button><button type="button" role="tab" data-t="story">Сторис</button>
+</div>
+<div class="seg" id="lang" aria-label="Язык текста"><button type="button" data-v="ru">Русский</button><button type="button" data-v="ky">Кыргызча</button><button type="button" data-v="en">English</button><button type="button" data-v="ruky">Рус + Кырг</button><button type="button" data-v="ruen">Рус + Англ</button></div>
+<p class="note" id="kynote" hidden></p>
+<div class="card">
+<div id="tbox">
+<div class="row"><span id="tlab">Заголовок</span><button type="button" data-copy="title">Скопировать</button></div>
+<input id="title" aria-label="Заголовок">
+</div>
+<div id="tarea">
+<div class="row"><span id="cnt">Текст</span><button type="button" data-copy="text">Скопировать</button></div>
+<textarea id="text" aria-label="Текст объявления"></textarea>
+<p class="note" id="edn" hidden>Вы правили этот текст вручную, а потом изменили данные в форме. Новые данные в него не попали. <button type="button" class="link" id="rebuild">Собрать текст заново</button></p>
+</div>
+<div class="share" id="sharebox">
+<label class="pick">Добавить фото<input type="file" id="pics" accept="image/*" multiple></label>
+<button type="button" class="main" id="share">Поделиться</button>
+</div>
+<p class="note" id="picn" hidden><span></span> <button type="button" class="link" id="nopics">Убрать фото</button></p>
+<div class="acts">
+<button type="button" id="save">Сохранить в историю</button>
+<button type="button" id="again">Другой вариант</button>
+<button type="button" id="new" hidden>Новое объявление</button>
+</div>
+<p class="note" id="st" role="status"></p>
+</div>
+<section id="hist">
+<div class="row"><h2 style="margin:0">Мои объявления <span id="hn"></span></h2></div>
+<input id="hq" type="search" placeholder="Поиск по району, цене, тексту" aria-label="Поиск в истории">
+<ul id="hl"></ul>
+<p class="note" id="hs">Загружаю историю…</p>
+<div class="acts"><button type="button" id="hexp">Сохранить историю в файл</button><label class="pick">Загрузить из файла<input type="file" id="himp" accept=".json,application/json"></label></div>
+<p class="note">Файл нужен как запасная копия: если браузер очистится или вы смените телефон, загрузите его обратно. Объявления из файла добавятся к тем, что уже есть.</p>
+</section>
+</div>
+</main>
+<script>// Генерация текстов объявлений. Чистые функции: на входе объект d, на выходе тексты.
+const G = (() => {
+  // Число из поля: «82 000», «82,000», «82.000», «$82000», «от 50000», «82к». Ноль и минус не считаются.
+  const num = v => {
+    let s = String(v ?? '').toLowerCase().replace(/[\s\u00a0]/g, '');
+    let mult = 1;
+    if (/\d[кk]$/.test(s)) { mult = 1000; s = s.slice(0, -1); }
+    s = s.replace(/^[^\d-]+/, '').replace(/[^\d]+$/, '');
+    if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
+    else s = s.replace(',', '.');
+    const n = parseFloat(s);
+    return isFinite(n) && n > 0 ? n * mult : null;
+  };
+  const int = v => { const n = num(v); return n ? Math.max(1, Math.round(n)) : null; };
+  const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const fmtA = n => { const [i, d] = (Math.round(n * 10) / 10).toString().split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (d ? ',' + d : ''); };
+  const sotWord = n => Number.isInteger(Math.round(n * 10) / 10) ? plural(Math.round(n), 'сотка', 'сотки', 'соток') : 'сотки';
+  const sot = n => `${fmtA(n)} ${sotWord(n)}`;
+  // Точка в конце своего текста, если там нет . ! ? …
+  const endDot = s => /[.!?…]$/.test(s) ? s : s + '.';
+  const isNumSeries = s => /^\d+$/.test(s);
+  const OLD_COND = { 'ПСО (предчистовая отделка)': 'ПСО (под самоотделку)' };
+  const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const m = n % 10; if (n > 10 && n < 20) return c; if (m > 1 && m < 5) return b; if (m === 1) return a; return c; };
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const lc = s => s ? (s.length > 1 && /[A-ZА-ЯЁ]/.test(s[1]) ? s : s[0].toLowerCase() + s.slice(1)) : s;
+  const pick = (arr, k) => arr[((k % arr.length) + arr.length) % arr.length];
+  const clean = s => String(s ?? '').trim().replace(/\s{2,}/g, ' ');
+  const cleanEnd = s => clean(s).replace(/[\s.,;:]+$/, '');
+
+  const TYPE = {
+    flat: { one: 'квартира', gen: 'квартиру', adj: 'комнатная' },
+    house: { one: 'дом', gen: 'дом' },
+    plot: { one: 'участок', gen: 'участок' },
+    commercial: { one: 'коммерческое помещение', gen: 'коммерческое помещение' }
+  };
+
+  function facts(d) {
+    const f = {};
+    f.deal = 'sale'; // аренды нет: старые объявления с арендой открываются как продажа
+    f.type = TYPE[d.type] ? d.type : 'flat';
+    f.rooms = int(d.rooms);
+    f.area = num(d.area);
+    f.kitchen = num(d.kitchen);
+    f.land = num(d.land);
+    f.floor = int(d.floor);
+    f.floors = int(d.floors);
+    f.price = num(d.price);
+    f.cur = d.currency === 'som' ? 'сом' : '$';
+    f.district = cleanEnd(d.district);
+    f.landmark = cleanEnd(d.landmark);
+    f.series = clean(d.series);
+    f.year = /^(18|19|20)\d\d$/.test(clean(d.year)) ? clean(d.year) : '';
+    f.condition = clean(d.condition); f.condition = OLD_COND[f.condition] || f.condition;
+    f.heating = clean(d.heating);
+    f.docs = clean(d.docs);
+    f.nearby = cleanEnd(d.nearby);
+    f.extra = clean(d.extra).replace(/[\s,;:]+$/, '');
+    f.contact = clean(d.contact);
+    f.feat = Array.isArray(d.feat) ? d.feat.filter(Boolean) : [];
+    if (/газ/i.test(f.heating)) f.feat = f.feat.filter(x => x !== 'Газ');
+    f.bargain = !!d.bargain; f.mortgage = !!d.mortgage; f.installment = !!d.installment;
+    const UT = { yes: 'yes', near: 'near', no: 'no' };
+    f.power = UT[d.power] || ''; f.water = UT[d.water] || ''; f.gas = UT[d.gas] || '';
+    f.landuse = clean(d.landuse);
+    const ok = { power: 'plot', water: 'plot', gas: 'plot', landuse: 'plot', rooms: 'flat house', area: 'flat house commercial', kitchen: 'flat', land: 'house plot', floor: 'flat commercial', floors: 'flat house commercial', series: 'flat', year: 'flat house commercial', condition: 'flat house commercial', heating: 'flat house commercial', feat: 'flat house commercial' };
+    for (const x in ok) if (!ok[x].split(' ').includes(f.type)) f[x] = x === 'feat' ? [] : (typeof f[x] === 'string' ? '' : null);
+    f.ppm = f.price && f.area && (f.type === 'flat' || f.type === 'commercial') ? f.price / f.area : null;
+    if (f.ppm !== null && Math.round(f.ppm) < 1) f.ppm = null;
+    return f;
+  }
+
+  const money = f => f.price ? (f.cur === '$' ? '$' + fmt(f.price) : fmt(f.price) + ' сом') : '';
+
+  // «2-комнатная квартира», «дом», «участок 6 соток»
+  function objName(f, short) {
+    if (f.type === 'flat') {
+      if (f.rooms) return short ? `${f.rooms}-комн. кв.` : `${f.rooms}-комнатная квартира`;
+      return 'квартира';
+    }
+    if (f.type === 'house') return f.rooms && !short ? `${f.rooms}-комнатный дом` : 'дом';
+    if (f.type === 'plot') return 'участок';
+    return short ? 'коммерч. помещение' : 'коммерческое помещение';
+  }
+  const action = f => 'Продаётся';
+  const where = f => f.district;
+  const sizeShort = f => {
+    if (f.type === 'plot') return f.land ? sot(f.land) : '';
+    const a = f.area ? `${fmtA(f.area)} м²` : '';
+    if (f.type === 'house' && f.land) return [a, sot(f.land)].filter(Boolean).join(', ');
+    return a;
+  };
+  const floorStr = f => f.floor && f.floors ? `${f.floor}/${f.floors} этаж` : f.floor ? `${f.floor} этаж` : f.floors && f.type === 'house' ? `${f.floors} ${plural(f.floors, 'этаж', 'этажа', 'этажей')}` : '';
+  const condLower = f => f.condition ? lc(f.condition) : '';
+
+  // «свет есть, вода рядом, газа нет»
+  const UT_RU = { power: ['свет', 'света'], water: ['вода', 'воды'], gas: ['газ', 'газа'] };
+  function utilRu(f) {
+    return ['power', 'water', 'gas'].filter(x => f[x]).map(x => f[x] === 'yes' ? UT_RU[x][0] + ' есть' : f[x] === 'near' ? UT_RU[x][0] + ' рядом' : UT_RU[x][1] + ' нет').join(', ');
+  }
+
+  function features(f) {
+    const out = [];
+    if (f.type === 'flat' || f.type === 'commercial') {
+      if (f.floor && f.floors) out.push(`Этаж: ${f.floor} из ${f.floors}`);
+      else if (f.floor) out.push(`Этаж: ${f.floor}`);
+      else if (f.floors) out.push(`Этажей в доме: ${f.floors}`);
+    }
+    if (f.type === 'house' && f.floors) out.push(`Этажность: ${f.floors}`);
+    if (f.area && f.type !== 'plot') out.push(`Площадь: ${fmtA(f.area)} м²` + (f.kitchen ? `, кухня ${fmtA(f.kitchen)} м²` : ''));
+    if (f.land) out.push(`Участок: ${sot(f.land)}`);
+    if (f.rooms && f.type !== 'plot') out.push(`Комнат: ${f.rooms}`);
+    if (f.series) out.push(isNumSeries(f.series) ? `Серия: ${f.series}` : `Тип дома: ${lc(f.series)}`);
+    if (f.year) out.push(`Год постройки: ${f.year}`);
+    if (f.condition) out.push(`Состояние: ${condLower(f)}`);
+    if (f.heating) out.push(`Отопление: ${lc(f.heating)}`);
+    if (f.feat.length) out.push(`Есть: ${f.feat.map(lc).join(', ')}`);
+    if (utilRu(f)) out.push(`Коммуникации: ${utilRu(f)}`);
+    if (f.landuse) out.push(`Назначение земли: ${f.landuse}`);
+    if (f.docs) out.push(`Документы: ${f.docs}`);
+    return out;
+  }
+
+  function terms(f) {
+    const t = [];
+    if (f.bargain) t.push('торг уместен');
+    if (f.mortgage) t.push('подходит под ипотеку');
+    if (f.installment) t.push('возможна рассрочка');
+    return t;
+  }
+
+  const acc = f => f.type === 'flat' ? (f.rooms ? `${f.rooms}-комнатную квартиру` : 'квартиру') : f.type === 'house' && f.rooms ? `${f.rooms}-комнатный дом` : TYPE[f.type].gen;
+  const inDistrict = f => !where(f) ? '' : /^центр$/i.test(where(f)) ? ' в центре' : ' в районе ' + where(f);
+  const OPEN = {
+    sale: [
+      f => `${action(f)} ${objName(f)}${inDistrict(f)}${f.condition ? ', ' + condLower(f) : ''}.`,
+      f => `Продаём ${acc(f)}${where(f) ? ', ' + where(f) : ''}${sizeShort(f) ? ', ' + sizeShort(f) : ''}.`,
+      f => `В продаже ${objName(f)}${inDistrict(f)}${sizeShort(f) ? ', ' + sizeShort(f) : ''}.`
+    ]
+  };
+  const CLOSE = [
+    'Звоните, покажем в удобное для вас время.',
+    'Готовы показать объект в любой день, пишите или звоните.',
+    'Запишитесь на просмотр, ответим на все вопросы.'
+  ];
+
+  function house(d, k = 0) {
+    const f = facts(d);
+    const title = [`${action(f)} ${objName(f)}`, sizeShort(f), floorStr(f) && f.type !== 'house' ? floorStr(f) : '', where(f)].filter(Boolean).join(', ');
+    const p = [];
+    p.push(pick(OPEN.sale, k)(f));
+    const loc = [];
+    if (f.landmark) loc.push(`Расположение: ${f.landmark}.`);
+    if (f.nearby) loc.push(`Рядом: ${f.nearby}.`);
+    if (loc.length) p.push(loc.join(' '));
+    const fe = features(f);
+    if (fe.length) p.push(fe.map(x => '— ' + x).join('\n'));
+    if (f.extra) p.push(cap(endDot(f.extra)));
+    const pr = [];
+    if (f.price) pr.push(`Цена: ${money(f)}` + (f.ppm ? ` (${f.cur === '$' ? '$' + fmt(f.ppm) : fmt(f.ppm) + ' сом'} за м²)` : '') + '.');
+    const t = terms(f);
+    if (t.length) pr.push(cap(t.join(', ')) + '.');
+    if (pr.length) p.push(pr.join(' '));
+    p.push(pick(CLOSE, k));
+    return { title, text: p.join('\n\n') };
+  }
+
+  function lalafo(d, k = 0) {
+    const f = facts(d);
+    const title = [`${action(f)} ${objName(f, true)}`, sizeShort(f), where(f), f.condition ? condLower(f) : ''].filter(Boolean).join(', ');
+    const lines = [];
+    const first = pick(OPEN.sale, k + 1)(f);
+    lines.push(first);
+    const key = [];
+    if (f.type !== 'house' && floorStr(f)) key.push(floorStr(f));
+    else if (f.type !== 'house' && f.floors) key.push(`этажей в доме: ${f.floors}`);
+    if (f.type === 'house' && f.floors) key.push(floorStr(f));
+    if (f.kitchen) key.push(`кухня ${fmtA(f.kitchen)} м²`);
+    if (f.series) key.push(isNumSeries(f.series) ? `серия ${f.series}` : lc(f.series));
+    if (f.year) key.push(`${f.year} год постройки`);
+    if (f.condition && !first.includes(condLower(f))) key.push(condLower(f));
+    if (f.heating) key.push(`отопление ${lc(f.heating)}`);
+    if (utilRu(f)) key.push(utilRu(f));
+    if (f.landuse) key.push(`назначение: ${f.landuse}`);
+    if (f.docs) key.push(f.docs);
+    if (key.length) lines.push('• ' + key.join('\n• '));
+    if (f.feat.length) lines.push('Есть: ' + f.feat.map(lc).join(', ') + '.');
+    if (f.landmark || f.nearby) lines.push([f.landmark, f.nearby ? 'Рядом: ' + f.nearby : ''].filter(Boolean).join('. ') + '.');
+    if (f.extra) lines.push(cap(endDot(f.extra)));
+    const pr = [];
+    if (f.price) pr.push(money(f));
+    pr.push(...terms(f));
+    if (pr.length) lines.push(cap(pr.join(', ')) + '.');
+    lines.push(pick(['Покажу в удобное для вас время.', 'Пишите, отвечу быстро.', 'Звоните, договоримся о просмотре.'], k));
+    return { title: cap(title), text: lines.join('\n') };
+  }
+
+  const HOOK = {
+    sale: [
+      f => `🏡 Продажа: ${objName(f)}${where(f) ? ' — ' + where(f) : ''}`,
+      f => `✨ Ищете ${acc(f)}${inDistrict(f)}? Продаётся хороший вариант`,
+      f => `🔑 Продаётся: ${objName(f)}${where(f) ? ', ' + where(f) : ''}`
+    ]
+  };
+
+  // Не больше одной пустой строки подряд
+  const squash = L => L.filter((x, i) => !(x === '' && (i === 0 || L[i - 1] === '')));
+
+  function slug(s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/gi, ''); }
+
+  function insta(d, k = 0) {
+    const f = facts(d);
+    const L = [];
+    L.push(pick(HOOK.sale, k)(f));
+    L.push('');
+    if (sizeShort(f)) L.push(`📐 ${sizeShort(f)}`);
+    const ser = f.series ? (isNumSeries(f.series) ? 'серия ' + f.series : lc(f.series)) : '';
+    if (floorStr(f)) L.push(`🏢 ${floorStr(f)}${ser ? ', ' + ser : ''}`);
+    else if (ser) L.push(`🏢 ${cap(ser)}`);
+    if (f.condition) L.push(`🛠 ${f.condition}`);
+    if (f.heating) L.push(`🔥 Отопление: ${lc(f.heating)}`);
+    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(lc).join(', '))}`);
+    if (f.landmark) L.push(`📍 ${f.landmark}`);
+    if (utilRu(f)) L.push(`💡 ${cap(utilRu(f))}`);
+    if (f.landuse) L.push(`🏗 Назначение: ${f.landuse}`);
+    if (f.nearby) L.push(`🚶 Рядом: ${f.nearby}`);
+    if (f.docs) L.push(`📄 ${f.docs}`);
+    if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
+    if (f.price) { L.push(''); L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`); }
+    L.push('');
+    L.push(pick(['Пишите в директ или звоните, покажем в удобное время 👇', 'Хотите посмотреть? Пишите в директ 📩', 'Запись на просмотр в директ или по телефону 📲'], k));
+    if (f.contact) L.push(`📞 ${f.contact}`);
+    if (G.tags) { L.push(''); L.push(G.tags(d)); return { text: squash(L).join('\n') }; }
+    const tags = ['#недвижимостьбишкек', '#бишкек', '#продажабишкек'];
+    if (f.type === 'flat') tags.push('#квартирабишкек', ...(f.rooms ? [`#${f.rooms}комнатная`] : []));
+    if (f.type === 'house') tags.push('#домбишкек', '#продажадомабишкек');
+    if (f.type === 'plot') tags.push('#участокбишкек', '#землябишкек');
+    if (f.type === 'commercial') tags.push('#коммерческаянедвижимость', '#помещениебишкек');
+    if (f.district && slug(f.district).length > 2) tags.push('#' + slug(f.district));
+    if (f.mortgage) tags.push('#ипотекакр');
+    if (f.condition && /евро/i.test(f.condition)) tags.push('#евроремонт');
+    L.push('');
+    L.push([...new Set(tags)].join(' '));
+    return { text: squash(L).join('\n') };
+  }
+
+  return { facts, house, lalafo, insta, money, utilRu, fmt, fmtA, sot, endDot, squash, isNumSeries, int, num };
+})();
+if (typeof module !== 'undefined') module.exports = G;
+
+// Дополнения: кыргызские тексты, хэштеги и сторис, ответы клиентам. Без интернета и без ИИ.
+(() => {
+  const fmt = G.fmt;
+  const fmtA = G.fmtA, endDot = G.endDot, squash = G.squash, isNum = G.isNumSeries;
+  const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const m = n % 10; if (n > 10 && n < 20) return c; if (m > 1 && m < 5) return b; if (m === 1) return a; return c; };
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const lc = s => s ? (s.length > 1 && /[A-ZА-ЯЁ]/.test(s[1]) ? s : s[0].toLowerCase() + s.slice(1)) : s;
+  const pick = (arr, k) => arr[((k % arr.length) + arr.length) % arr.length];
+  const map = (m, v) => v ? (m[v] || lc(v)) : '';
+
+  // ---------- общие кусочки ----------
+  const money = f => G.money(f);
+  const sotki = G.sot;
+  function nameRu(f, short) {
+    if (f.type === 'flat') return f.rooms ? (short ? `${f.rooms}-комн. кв.` : `${f.rooms}-комнатная квартира`) : 'квартира';
+    if (f.type === 'house') return f.rooms && !short ? `${f.rooms}-комнатный дом` : 'дом';
+    if (f.type === 'plot') return 'участок';
+    return short ? 'помещение' : 'коммерческое помещение';
+  }
+  function sizeRu(f) {
+    const a = f.area && f.type !== 'plot' ? `${fmtA(f.area)} м²` : '';
+    const l = f.land ? sotki(f.land) : '';
+    return [a, l].filter(Boolean).join(', ');
+  }
+  const floorRu = f => f.type !== 'house' && f.floor ? (f.floors ? `${f.floor}/${f.floors} этаж` : `${f.floor} этаж`) : (f.type === 'house' && f.floors ? `${f.floors} ${plural(f.floors, 'этаж', 'этажа', 'этажей')}` : '');
+
+  // ---------- хэштеги ----------
+  function slug(s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-яөүң0-9]+/gi, ''); }
+  function tags(d, max = 25) {
+    const f = G.facts(d), t = ['#недвижимостьбишкек', '#бишкек', '#недвижимостькр'];
+    t.push('#продажабишкек');
+    if (f.type === 'flat') {
+      t.push('#квартирабишкек', '#продамквартиру', '#батирсатылат');
+      if (f.rooms) t.push(`#${f.rooms}комнатная`, `#${f.rooms}комнатнаяквартира`);
+    }
+    if (f.type === 'house') t.push('#домбишкек', '#продамдом', '#үйсатылат');
+    if (f.type === 'plot') t.push('#участокбишкек', '#продамучасток', '#землябишкек', '#жертилкеси');
+    if (f.type === 'commercial') t.push('#коммерческаянедвижимость', '#помещениебишкек', '#продампомещение');
+    if (f.district && slug(f.district).length > 2) { t.push('#' + slug(f.district)); t.push('#' + slug(f.district) + 'бишкек'); }
+    if (f.series && /^\d+$/.test(f.series)) t.push(`#${f.series}серия`);
+    if (f.condition && /евро/i.test(f.condition)) t.push('#евроремонт');
+    if (f.mortgage) t.push('#ипотекакр', '#квартиравипотеку');
+    if (f.installment) t.push('#рассрочкабишкек');
+    return [...new Set(t)].slice(0, max).join(' ');
+  }
+
+  // ---------- сторис ----------
+  function story(d, k = 0) {
+    const f = G.facts(d), L = [];
+    const head = 'Продаётся';
+    L.push(pick([
+      `🔥 ${head}: ${nameRu(f, true)}${f.district ? ', ' + f.district : ''}`,
+      `🏡 Новый объект: ${nameRu(f, true)}${f.district ? ', ' + f.district : ''}`,
+      `🔑 ${cap(nameRu(f, true))}${f.district ? ' — ' + f.district : ''}`
+    ], k));
+    const row = [sizeRu(f), floorRu(f), f.condition ? lc(f.condition) : ''].filter(Boolean).join(' · ');
+    if (row) L.push(row);
+    const pl = [G.utilRu(f), f.landuse ? 'назначение: ' + f.landuse : ''].filter(Boolean).join(' · ');
+    if (pl) L.push(cap(pl));
+    const tr = [f.bargain ? 'торг' : '', f.mortgage ? 'ипотека' : '', f.installment ? 'рассрочка' : ''].filter(Boolean).join(', ');
+    if (f.price) L.push(`💰 ${money(f)}${tr ? ', ' + tr : ''}`);
+    L.push(pick(['Подробности в директ 📩', 'Пишите «хочу», пришлю детали 📩', 'Показ в удобное время, пишите 📲'], k));
+    return { title: tags(d, 10), text: L.join('\n') };
+  }
+
+  // ---------- кыргызча ----------
+  const KY_FEAT = { 'Мебель': 'эмерек', 'Бытовая техника': 'тиричилик техникасы', 'Балкон': 'балкон', 'Лоджия': 'лоджия', 'Парковка': 'унаа токтотуучу жай', 'Лифт': 'лифт', 'Охрана': 'күзөт', 'Видеонаблюдение': 'видеокөзөмөл', 'Детская площадка': 'балдар аянтчасы', 'Кладовка': 'кампа', 'Газ': 'газ', 'Тихий двор': 'тынч короо' };
+  const KY_COND = { 'Евроремонт': 'евроремонт', 'Хороший ремонт': 'жакшы ремонт', 'Средний ремонт': 'орточо ремонт', 'ПСО (под самоотделку)': 'ПСО', 'Черновая отделка': 'черновой', 'Требует ремонта': 'ремонт керек' };
+  const KY_HEAT = { 'Центральное': 'борбордук', 'Газовое': 'газ менен', 'Автономное': 'автономдук', 'Электрическое': 'электр менен', 'Смешанное': 'аралаш' };
+  const KY_DOCS = { 'Красная книга': 'Кызыл китеп', 'ДДУ (договор долевого участия)': 'ДДУ (үлүштүк курулушка катышуу келишими)', 'Договор купли-продажи': 'сатуу-сатып алуу келишими', 'Документы в процессе оформления': 'документтер даярдалып жатат' };
+  const KY_SERIES = { 'Элитка': 'элитка', 'Индивидуальный проект': 'жеке долбоор' };
+  function nameKy(f) {
+    if (f.type === 'flat') return f.rooms ? `${f.rooms} бөлмөлүү батир` : 'батир';
+    if (f.type === 'house') return f.rooms ? `${f.rooms} бөлмөлүү үй` : 'үй';
+    if (f.type === 'plot') return 'жер тилкеси';
+    return 'коммерциялык жай';
+  }
+  function sizeKy(f) {
+    const a = f.area && f.type !== 'plot' ? `${fmtA(f.area)} м²` : '';
+    const l = f.land ? `${fmtA(f.land)} сотых` : '';
+    return [a, l].filter(Boolean).join(', ');
+  }
+  const floorKy = f => f.type !== 'house' && f.floor ? (f.floors ? `${f.floor}/${f.floors} кабат` : `${f.floor}-кабат`) : (f.type === 'house' && f.floors ? `${f.floors} кабаттуу` : '');
+  const actKy = f => 'Сатылат';
+  const moneyKy = f => f.price ? (f.cur === '$' ? '$' + fmt(f.price) : fmt(f.price) + ' сом') : '';
+  const KY_UT = { power: 'жарык', water: 'суу', gas: 'газ' };
+  const utilKy = f => ['power', 'water', 'gas'].filter(x => f[x]).map(x => KY_UT[x] + ' ' + { yes: 'бар', near: 'жакын', no: 'жок' }[f[x]]).join(', ');
+  const KY_LAND = { 'ИЖС': 'ИЖС (жеке турак жай куруу)', 'Сельхозназначение': 'айыл чарба', 'Коммерческое': 'коммерциялык', 'Промышленное': 'өнөр жай', 'Садоводство': 'бакчачылык' };
+  const landKy = f => f.landuse ? (KY_LAND[f.landuse] || f.landuse) : '';
+  const seriesKy = f => !f.series ? '' : isNum(f.series) ? `${f.series}-серия` : map(KY_SERIES, f.series);
+  function termsKy(f) {
+    const t = [];
+    if (f.bargain) t.push('соодалашууга болот');
+    if (f.mortgage) t.push('ипотекага ылайыктуу');
+    if (f.installment) t.push('бөлүп төлөөгө болот');
+    return t;
+  }
+  function lalafoKy(d, k = 0) {
+    const f = G.facts(d), L = [];
+    const title = [`${actKy(f)}: ${nameKy(f)}`, sizeKy(f), f.district].filter(Boolean).join(', ');
+    L.push(`${actKy(f)}: ${nameKy(f)}${f.district ? ', ' + f.district : ''}${f.condition ? ', ' + map(KY_COND, f.condition) : ''}.`);
+    const key = [];
+    if (f.type === 'house') {
+      if (f.area) key.push(`Үйдүн аянты: ${fmtA(f.area)} м²`);
+      if (f.land) key.push(`Жер: ${fmtA(f.land)} сотых`);
+    } else if (sizeKy(f)) key.push(`Аянты: ${sizeKy(f)}${f.kitchen ? ', ашканасы ' + fmtA(f.kitchen) + ' м²' : ''}`);
+    if (f.type !== 'house' && f.floor) key.push(`Кабаты: ${f.floors ? f.floor + '/' + f.floors : f.floor}`);
+    else if (f.type !== 'house' && f.floors) key.push(`Үйдүн кабаттары: ${f.floors}`);
+    if (f.type === 'house' && f.floors) key.push(`Кабаттары: ${f.floors}`);
+    if (f.series) key.push(isNum(f.series) ? `Сериясы: ${f.series}` : `Үйдүн түрү: ${map(KY_SERIES, f.series)}`);
+    if (f.year) key.push(`Курулган жылы: ${f.year}`);
+    if (f.heating) key.push(`Жылытуу: ${map(KY_HEAT, f.heating)}`);
+    if (utilKy(f)) key.push(`Коммуникациялар: ${utilKy(f)}`);
+    if (landKy(f)) key.push(`Жердин багыты: ${landKy(f)}`);
+    if (f.docs) key.push(`Документтер: ${map(KY_DOCS, f.docs)}`);
+    if (key.length) L.push('• ' + key.join('\n• '));
+    if (f.feat.length) L.push('Бар: ' + f.feat.map(x => map(KY_FEAT, x)).join(', ') + '.');
+    if (f.landmark) L.push(`Дареги: ${f.landmark}.`);
+    if (f.nearby) L.push(`Жанында: ${f.nearby}.`);
+    if (f.extra) L.push(cap(endDot(f.extra)));
+    const pr = [];
+    if (f.price) pr.push('Баасы: ' + moneyKy(f));
+    pr.push(...termsKy(f));
+    if (pr.length) L.push(cap(pr.join(', ')) + '.');
+    L.push(pick(['Ыңгайлуу убакта көрсөтөбүз.', 'Жазыңыз, тез жооп берем.', 'Чалыңыз, көрүүгө убакыт белгилейбиз.'], k));
+    return { title, text: L.join('\n') };
+  }
+  function instaKy(d, k = 0) {
+    const f = G.facts(d), L = [];
+    L.push(pick([
+      `🏡 ${actKy(f)}: ${nameKy(f)}${f.district ? ' — ' + f.district : ''}`,
+      `✨ Жаңы сунуш: ${nameKy(f)}${f.district ? ', ' + f.district : ''}`,
+      `🔑 ${cap(nameKy(f))}${f.district ? ', ' + f.district : ''} — сатылат`
+    ], k));
+    L.push('');
+    if (sizeKy(f)) L.push(`📐 ${sizeKy(f)}`);
+    if (floorKy(f)) L.push(`🏢 ${floorKy(f)}${seriesKy(f) ? ', ' + seriesKy(f) : ''}`);
+    else if (seriesKy(f)) L.push(`🏢 ${cap(seriesKy(f))}`);
+    if (f.condition) L.push(`🛠 ${cap(map(KY_COND, f.condition))}`);
+    if (f.heating) L.push(`🔥 Жылытуу: ${map(KY_HEAT, f.heating)}`);
+    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(KY_FEAT, x)).join(', '))}`);
+    if (f.landmark) L.push(`📍 ${f.landmark}`);
+    if (utilKy(f)) L.push(`💡 ${cap(utilKy(f))}`);
+    if (landKy(f)) L.push(`🏗 Жердин багыты: ${landKy(f)}`);
+    if (f.nearby) L.push(`🚶 Жанында: ${f.nearby}`);
+    if (f.docs) L.push(`📄 ${map(KY_DOCS, f.docs)}`);
+    if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
+    if (f.price) { L.push(''); L.push(`💰 ${moneyKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`); }
+    L.push('');
+    L.push(pick(['Директке жазыңыз же чалыңыз 👇', 'Көргүңүз келеби? Директке жазыңыз 📩', 'Көрүүгө жазылуу: директ же телефон 📲'], k));
+    if (f.contact) L.push(`📞 ${f.contact}`);
+    L.push('');
+    L.push(tags(d));
+    return { text: squash(L).join('\n') };
+  }
+  function storyKy(d, k = 0) {
+    const f = G.facts(d), L = [];
+    L.push(pick([`🔥 ${actKy(f)}: ${nameKy(f)}${f.district ? ', ' + f.district : ''}`, `🏡 Жаңы объект: ${nameKy(f)}${f.district ? ', ' + f.district : ''}`, `🔑 ${cap(nameKy(f))}${f.district ? ' — ' + f.district : ''}`], k));
+    const row = [sizeKy(f), floorKy(f), f.condition ? map(KY_COND, f.condition) : ''].filter(Boolean).join(' · ');
+    if (row) L.push(row);
+    const plk = [utilKy(f), landKy(f) ? 'жердин багыты: ' + landKy(f) : ''].filter(Boolean).join(' · ');
+    if (plk) L.push(cap(plk));
+    if (f.price) L.push(`💰 ${moneyKy(f)}${termsKy(f).length ? ', ' + termsKy(f).join(', ') : ''}`);
+    L.push(pick(['Толук маалымат директте 📩', 'Директке жазыңыз 📩', 'Ыңгайлуу убакта көрсөтөбүз 📲'], k));
+    return { title: tags(d, 10), text: L.join('\n') };
+  }
+
+  Object.assign(G, { tags, story, lalafoKy, instaKy, storyKy });
+})();
+
+// Английские шаблоны и двуязычные тексты. Без интернета и без ИИ.
+(() => {
+  const fmtEn = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const numEn = n => { const [i, d] = (Math.round(n * 10) / 10).toString().split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + d : ''); };
+  const endDot = G.endDot, squash = G.squash, isNum = G.isNumSeries;
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const pick = (arr, k) => arr[((k % arr.length) + arr.length) % arr.length];
+  const map = (m, v) => v ? (m[v] || v) : '';
+
+  const EN_FEAT = { 'Мебель': 'furniture', 'Бытовая техника': 'home appliances', 'Балкон': 'balcony', 'Лоджия': 'loggia', 'Парковка': 'parking', 'Лифт': 'elevator', 'Охрана': 'security', 'Видеонаблюдение': 'CCTV', 'Детская площадка': 'playground', 'Кладовка': 'storage room', 'Газ': 'gas supply', 'Тихий двор': 'quiet courtyard' };
+  const EN_COND = { 'Евроремонт': 'modern renovation', 'Хороший ремонт': 'well renovated', 'Средний ремонт': 'average condition', 'ПСО (под самоотделку)': 'white box, ready for finishing', 'Черновая отделка': 'shell, no finishing', 'Требует ремонта': 'needs renovation' };
+  const EN_HEAT = { 'Центральное': 'central', 'Газовое': 'gas', 'Автономное': 'individual boiler', 'Электрическое': 'electric', 'Смешанное': 'mixed' };
+  const EN_DOCS = { 'Красная книга': 'Red Book (title deed)', 'ДДУ (договор долевого участия)': 'off-plan equity agreement (DDU)', 'Договор купли-продажи': 'sale and purchase agreement', 'Документы в процессе оформления': 'title registration in progress' };
+  const EN_SERIES = { 'Элитка': 'elite-class building', 'Индивидуальный проект': 'individual-design building', 'Хрущёвка': 'Khrushchev-era building', 'Сталинка': 'Stalin-era building', 'Малосемейка': 'malosemeyka (small-apartment block)' };
+
+  function name(f) {
+    if (f.type === 'flat') return f.rooms ? `${f.rooms}-room apartment` + (f.rooms === 1 ? ' (studio-type)' : ` (${f.rooms - 1} bedroom${f.rooms > 2 ? 's' : ''})`) : 'apartment';
+    if (f.type === 'house') return f.rooms ? `${f.rooms}-room house` : 'house';
+    if (f.type === 'plot') return 'land plot';
+    return 'commercial space';
+  }
+  const act = f => 'For sale';
+  function size(f) {
+    const a = f.area && f.type !== 'plot' ? `${numEn(f.area)} m²` : '';
+    const l = f.land ? `${fmtEn(f.land * 100)} m² (${numEn(f.land)} ${f.land === 1 ? 'sotka' : 'sotkas'})` : '';
+    return [a, l].filter(Boolean).join(', ');
+  }
+  const floor = f => f.type !== 'house' && f.floor ? (f.floors ? `floor ${f.floor} of ${f.floors}` : `floor ${f.floor}`) : (f.type === 'house' && f.floors ? `${f.floors} ${f.floors === 1 ? 'story' : 'stories'}` : '');
+  const series = f => !f.series ? '' : isNum(f.series) ? `series ${f.series}` : map(EN_SERIES, f.series);
+  const money = f => f.price ? (f.cur === '$' ? '$' + fmtEn(f.price) : fmtEn(f.price) + ' KGS') : '';
+  const EN_UT = { power: 'electricity', water: 'water', gas: 'gas' };
+  const util = f => ['power', 'water', 'gas'].filter(x => f[x]).map(x => f[x] === 'yes' ? EN_UT[x] + ' on site' : f[x] === 'near' ? EN_UT[x] + ' nearby' : 'no ' + EN_UT[x]).join(', ');
+  const EN_LAND = { 'ИЖС': 'private housing construction', 'Сельхозназначение': 'agricultural', 'Коммерческое': 'commercial', 'Промышленное': 'industrial', 'Садоводство': 'gardening (dacha)' };
+  const land = f => f.landuse ? (EN_LAND[f.landuse] || f.landuse) : '';
+  function terms(f) {
+    const t = [];
+    if (f.bargain) t.push('negotiable');
+    if (f.mortgage) t.push('suitable for mortgage');
+    if (f.installment) t.push('installment plan available');
+    return t;
+  }
+
+  function lalafoEn(d, k = 0) {
+    const f = G.facts(d), L = [];
+    const title = [`${act(f)}: ${name(f)}`, size(f), f.district].filter(Boolean).join(', ');
+    L.push(`${act(f)}: ${name(f)}${f.district ? ', ' + f.district : ''}${f.condition ? ', ' + map(EN_COND, f.condition) : ''}.`);
+    const key = [];
+    if (f.type === 'house') {
+      if (f.area) key.push(`House area: ${numEn(f.area)} m²`);
+      if (f.land) key.push(`Land: ${size({ ...f, area: null })}`);
+    } else if (size(f)) key.push(`Area: ${size(f)}${f.kitchen ? ', kitchen ' + numEn(f.kitchen) + ' m²' : ''}`);
+    if (floor(f)) key.push(cap(floor(f)));
+    else if (f.type !== 'house' && f.floors) key.push(`${f.floors}-story building`);
+    if (series(f)) key.push(`Building: ${series(f)}`);
+    if (f.year) key.push(`Year built: ${f.year}`);
+    if (f.heating) key.push(`Heating: ${map(EN_HEAT, f.heating)}`);
+    if (util(f)) key.push(`Utilities: ${util(f)}`);
+    if (land(f)) key.push(`Land use: ${land(f)}`);
+    if (f.docs) key.push(`Documents: ${map(EN_DOCS, f.docs)}`);
+    if (key.length) L.push('• ' + key.join('\n• '));
+    if (f.feat.length) L.push('Features: ' + f.feat.map(x => map(EN_FEAT, x)).join(', ') + '.');
+    if (f.landmark) L.push(`Location: ${f.landmark}.`);
+    if (f.nearby) L.push(`Nearby: ${f.nearby}.`);
+    if (f.extra) L.push(cap(endDot(f.extra)));
+    const pr = [];
+    if (f.price) pr.push('Price: ' + money(f));
+    pr.push(...terms(f));
+    if (pr.length) L.push(cap(pr.join(', ')) + '.');
+    L.push(pick(['Viewings at a time that suits you.', "Message me and I'll reply quickly.", 'Call to arrange a viewing.'], k));
+    return { title, text: L.join('\n') };
+  }
+  function instaEn(d, k = 0) {
+    const f = G.facts(d), L = [];
+    L.push(pick([
+      `🏡 ${act(f)}: ${name(f)}${f.district ? ' — ' + f.district : ''}`,
+      `✨ New listing: ${name(f)}${f.district ? ', ' + f.district : ''}`,
+      `🔑 ${cap(name(f))}${f.district ? ', ' + f.district : ''} — for sale`
+    ], k));
+    L.push('');
+    if (size(f)) L.push(`📐 ${size(f)}`);
+    if (floor(f)) L.push(`🏢 ${cap(floor(f))}${series(f) ? ', ' + series(f) : ''}`);
+    else if (series(f)) L.push(`🏢 ${cap(series(f))}`);
+    if (f.condition) L.push(`🛠 ${cap(map(EN_COND, f.condition))}`);
+    if (f.heating) L.push(`🔥 Heating: ${map(EN_HEAT, f.heating)}`);
+    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(EN_FEAT, x)).join(', '))}`);
+    if (f.landmark) L.push(`📍 ${f.landmark}`);
+    if (util(f)) L.push(`💡 ${cap(util(f))}`);
+    if (land(f)) L.push(`🏗 Land use: ${land(f)}`);
+    if (f.nearby) L.push(`🚶 Nearby: ${f.nearby}`);
+    if (f.docs) L.push(`📄 ${map(EN_DOCS, f.docs)}`);
+    if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
+    if (f.price) { L.push(''); L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`); }
+    L.push('');
+    L.push(pick(['DM or call to book a viewing 👇', 'Want to see it? Send a DM 📩', 'Viewings by DM or phone 📲'], k));
+    if (f.contact) L.push(`📞 ${f.contact}`);
+    L.push('');
+    L.push(G.tags(d));
+    return { text: squash(L).join('\n') };
+  }
+  function storyEn(d, k = 0) {
+    const f = G.facts(d), L = [];
+    L.push(pick([`🔥 ${act(f)}: ${name(f)}${f.district ? ', ' + f.district : ''}`, `🏡 New listing: ${name(f)}${f.district ? ', ' + f.district : ''}`, `🔑 ${cap(name(f))}${f.district ? ' — ' + f.district : ''}`], k));
+    const row = [size(f), floor(f), f.condition ? map(EN_COND, f.condition) : ''].filter(Boolean).join(' · ');
+    if (row) L.push(row);
+    const ple = [util(f), land(f) ? 'land use: ' + land(f) : ''].filter(Boolean).join(' · ');
+    if (ple) L.push(cap(ple));
+    if (f.price) L.push(`💰 ${money(f)}${terms(f).length ? ', ' + terms(f).join(', ') : ''}`);
+    L.push(pick(['DM for details 📩', 'Send a DM 📩', 'Viewings at a time that suits you 📲'], k));
+    return { title: G.tags(d, 10), text: L.join('\n') };
+  }
+
+  // Двуязычный текст: русский блок, разделитель, второй блок. Хэштеги и телефон один раз, в конце.
+  const SEP = '\n\n———\n\n';
+  const isTags = s => /^#\S+(\s+#\S+)*$/.test(s.trim());
+  function body(text, dropContact) {
+    let L = text.split('\n');
+    while (L.length && (L[L.length - 1].trim() === '' || isTags(L[L.length - 1]))) L.pop();
+    if (dropContact) L = L.filter(x => !x.startsWith('📞 '));
+    return L.join('\n');
+  }
+  function bi(d, k, kind, second) {
+    const ru = { lalafo: G.lalafo, insta: G.insta, story: G.story }[kind](d, k);
+    const sec = second === 'en' ? { lalafo: lalafoEn, insta: instaEn, story: storyEn }[kind](d, k) : { lalafo: G.lalafoKy, insta: G.instaKy, story: G.storyKy }[kind](d, k);
+    if (kind === 'insta') return { text: body(ru.text, true) + SEP + body(sec.text, false) + '\n\n' + G.tags(d) };
+    if (kind === 'story') return { title: ru.title, text: ru.text + SEP + sec.text };
+    return { title: ru.title, text: ru.text + SEP + sec.text };
+  }
+
+  Object.assign(G, { lalafoEn, instaEn, storyEn, bi });
+})();
+</script>
+<script>
+{
+const KEY='lg.v1';
+const FEAT=['Мебель','Бытовая техника','Балкон','Лоджия','Парковка','Лифт','Охрана','Видеонаблюдение','Детская площадка','Кладовка','Газ','Тихий двор'];
+const EXAMPLE={deal:'sale',type:'flat',rooms:'2',area:'65',kitchen:'10',floor:'5',floors:'9',district:'Джал',landmark:'Ахунбаева / Токтоналиева',nearby:'школа, детский сад, остановка',series:'106',year:'2015',condition:'Евроремонт',heating:'Центральное',docs:'Красная книга',extra:'Солнечная сторона, окна во двор',price:'82000',currency:'usd',bargain:true,mortgage:true,installment:false,feat:['Мебель','Балкон','Парковка'],contact:'',example:true};
+const EMPTY={deal:'sale',type:'flat',currency:'usd',feat:[]};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const f=$('#f');
+$('#feat').innerHTML=FEAT.map(x=>`<label><input type="checkbox" value="${x}">${x}</label>`).join('');
+let st={},tab='house',k=0,ai=null,lang='ru';
+let ed=new Set(),stale=new Set(),unsaved=false,pend=null;
+function twice(key,msg){if(pend===key){pend=null;return true}pend=key;document.getElementById('st').textContent=msg;setTimeout(()=>{if(pend===key)pend=null},6000);return false}
+const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c};
+{const nj=document.getElementById('nojs');if(nj)nj.parentNode.removeChild(nj)}
+const KYT=['lalafo','insta','story'];
+const LANGS=['ru','ky','en','ruky','ruen'];
+const rkey=()=>lang!=='ru'&&KYT.includes(tab)?tab+'_'+lang:tab;
+try{tab=localStorage.getItem(KEY+'.tab')||'house';lang=localStorage.getItem(KEY+'.lang')||'ru';if(!LANGS.includes(lang))lang='ru'}catch(e){}
+if(!['house','lalafo','insta','story'].includes(tab))tab='house';
+
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return s}catch(e){}return {...EXAMPLE}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function fill(){
+  for(const el of f.elements){if(!el.name)continue;if(el.type==='checkbox')el.checked=!!st[el.name];else el.value=st[el.name]??''}
+  for(const c of $$('#feat input'))c.checked=(st.feat||[]).includes(c.value);
+  if(!st.currency)f.elements.currency.value='usd';
+}
+function read(){
+  const d={deal:st.deal,type:st.type};
+  for(const el of f.elements){if(!el.name)continue;d[el.name]=el.type==='checkbox'?el.checked:el.value}
+  d.feat=$$('#feat input').filter(c=>c.checked).map(c=>c.value);
+  return d;
+}
+function show(){
+  for(const b of $$('#type button'))b.setAttribute('aria-pressed',b.dataset.v===st.type);
+  for(const el of $$('[data-for]'))el.hidden=!el.dataset.for.split(' ').includes(st.type);
+  for(const b of $$('.tabs button')){b.setAttribute('aria-pressed',b.dataset.t===tab);b.setAttribute('aria-selected',b.dataset.t===tab)}
+  $('#ex').hidden=!st.example;
+  const kv=KYT.includes(tab);$('#lang').hidden=!kv;
+  const kn=[];if(kv&&/ky/.test(lang))kn.push('Кыргызский текст собран по шаблону, проверьте его перед публикацией.');if(kv&&/en/.test(lang))kn.push('Английский текст собран по шаблону. Район, ориентир и то, что вы пишете своими словами, останутся на русском.');
+  $('#kynote').textContent=kn.join(' ');$('#kynote').hidden=!kn.length;
+  for(const b of $$('#lang button'))b.setAttribute('aria-pressed',b.dataset.v===lang);
+}
+function summary(){
+  const fa=G.facts(st),el=$('#sum');el.textContent='';
+  const m=G.money(fa);
+  if(m){const b=document.createElement('span');b.className='big';b.textContent=m;el.append(b)}
+  if(fa.ppm){const s=document.createElement('span');s.className='sub';s.textContent=(fa.cur==='$'?'$'+G.fmt(fa.ppm):G.fmt(fa.ppm)+' сом')+' за м²';el.append(s)}
+}
+let res={};
+function build(){const r={house:G.house(st,k),lalafo:G.lalafo(st,k),insta:G.insta(st,k),story:G.story(st,k),lalafo_ky:G.lalafoKy(st,k),insta_ky:G.instaKy(st,k),story_ky:G.storyKy(st,k),lalafo_en:G.lalafoEn(st,k),insta_en:G.instaEn(st,k),story_en:G.storyEn(st,k)};for(const t of KYT){r[t+'_ruky']=G.bi(st,k,t,'ky');r[t+'_ruen']=G.bi(st,k,t,'en')}return r}
+function gen(formChanged){
+  const r=build();
+  for(const x in r){if(ed.has(x)){if(formChanged)stale.add(x)}else res[x]=r[x]}
+  render();
+}
+function saveEd(){try{const o={};for(const x of ed)o[x]=res[x];localStorage.setItem(KEY+'.ed',JSON.stringify({k,o,stale:[...stale]}))}catch(e){}}
+function resetEd(){ed=new Set();stale=new Set();saveEd()}
+function markEdited(){const x=rkey();ed.add(x);stale.delete(x);unsaved=true;saveEd();$('#edn').hidden=true}
+function render(){
+  $('#picn').hidden=!pics.length;
+  const key=rkey();
+  if(!res[key]||typeof res[key].text!=='string')res[key]=build()[key];
+  const r=res[key];
+  $('#tbox').hidden=!('title' in r);
+  $('#tlab').textContent=tab==='story'?'Хэштеги':'Заголовок';$('#title').setAttribute('aria-label',$('#tlab').textContent);
+  $('#edn').hidden=!stale.has(key);
+  $('#title').value=r.title||'';
+  $('#text').value=r.text||'';
+  count();summary();
+}
+function count(){const n=$('#text').value.length;$('#cnt').textContent='Текст · '+n+' '+pl(n,'знак','знака','знаков')}
+function update(){st={...st,...read()};st.example=st.example&&!dirty?true:false;unsaved=true;save();show();gen(true);saveEd();$('#st').textContent=''}
+let dirty=false;
+f.addEventListener('input',()=>{dirty=true;update()});
+f.addEventListener('change',()=>{dirty=true;update()});
+f.addEventListener('submit',e=>e.preventDefault());
+for(const b of $$('#type button'))b.onclick=()=>{dirty=true;st.type=b.dataset.v;update()};
+for(const b of $$('.tabs button'))b.onclick=()=>{tab=b.dataset.t;try{localStorage.setItem(KEY+'.tab',tab)}catch(e){};show();render()};
+$('#again').onclick=()=>{
+  if(ed.size&&!twice('again','Тексты, которые вы правили вручную, заменятся новым вариантом. Нажмите «Другой вариант» ещё раз, чтобы продолжить.'))return;
+  k++;resetEd();gen();$('#st').textContent='Другой вариант начала и концовки.'};
+$('#rebuild').onclick=()=>{const x=rkey();ed.delete(x);stale.delete(x);res[x]=build()[x];saveEd();render();$('#st').textContent='Текст собран заново по данным формы.'};
+$('#clear').onclick=()=>{
+  if(!twice('clear','Нажмите «Очистить форму» ещё раз, чтобы очистить. Сохранённые объявления в истории останутся.'))return;
+  st={...EMPTY,contact:st.contact||''};dirty=true;k=0;cur=null;unsaved=false;pics=[];updPics();resetEd();fill();save();show();gen();renderHist();$('#st').textContent='Форма очищена.'};
+$('#text').addEventListener('input',()=>{res[rkey()].text=$('#text').value;markEdited();count()});
+$('#title').addEventListener('input',()=>{res[rkey()].title=$('#title').value;markEdited()});
+for(const b of $$('#lang button'))b.onclick=()=>{lang=b.dataset.v;try{localStorage.setItem(KEY+'.lang',lang)}catch(e){};show();render()};
+function copy(txt,btn){
+  const done=()=>{const o=btn.textContent;btn.textContent='Скопировано';setTimeout(()=>btn.textContent=o,1500)};
+  const fb=()=>{copySync(txt)?done():($('#st').textContent='Не получилось скопировать. Выделите текст и скопируйте вручную.')};
+  try{navigator.clipboard.writeText(txt).then(done,fb)}catch(e){fb()}
+}
+
+let pics=[];
+function updPics(){$('#picn').hidden=!pics.length;$('#picn span').textContent=pics.length?'Фото к публикации: '+pics.length+'. Они никуда не загружаются и не сохраняются.':''}
+$('#pics').addEventListener('change',e=>{const all=[...e.target.files].filter(x=>x.type.startsWith('image/'));pics=all.slice(0,10);e.target.value='';updPics();if(all.length>10)$('#st').textContent='Можно приложить до 10 фото. Взяты первые 10.'});
+$('#nopics').onclick=()=>{pics=[];updPics()};
+function shareText(){const t=$('#title').value.trim(),x=$('#text').value.trim();return (tab==='house'||tab==='lalafo'||tab==='story')&&t?(tab==='story'?x+'\n\n'+t:t+'\n\n'+x):x}
+function copySync(txt){const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='0';t.style.opacity='0';document.body.append(t);t.select();try{t.setSelectionRange(0,txt.length)}catch(e){}let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.parentNode.removeChild(t);return ok}
+$('#share').onclick=()=>{
+  const txt=shareText(),say=m=>$('#st').textContent=m;
+  let cp;
+  try{cp=navigator.clipboard?.writeText?navigator.clipboard.writeText(txt).then(()=>true,()=>copySync(txt)):Promise.resolve(copySync(txt))}catch(e){cp=Promise.resolve(copySync(txt))}
+  const after=ok=>ok?'Текст скопирован, вставьте его в подпись.':'Не получилось скопировать. Выделите текст и скопируйте вручную.';
+  if(typeof navigator.share!=='function'){cp.then(ok=>say('Меню «Поделиться» здесь недоступно. '+after(ok)));return}
+  const data={text:txt};let noFiles=false;
+  if(pics.length){try{if(navigator.canShare&&navigator.canShare({files:pics}))data.files=pics;else noFiles=true}catch(e){noFiles=true}}
+  navigator.share(data).then(()=>cp.then(ok=>say((noFiles?'Этот браузер не может передать фото, добавьте их в приложении. ':'')+(ok?'Текст скопирован. Если приложение не подставило его само, вставьте в подпись.':after(ok)))),
+    e=>cp.then(ok=>say(e&&e.name==='AbortError'?'Отменено. '+after(ok):'Меню «Поделиться» не открылось. '+after(ok))));
+};
+for(const b of $$('[data-copy]'))b.onclick=()=>copy(b.dataset.copy==='title'?$('#title').value:$('#text').value,b);
+
+function prompt(){
+  const d={...st};delete d.contact;delete d.example;
+  const fa=G.facts(d);
+  const facts={сделка:'продажа',тип:{flat:'квартира',house:'дом',plot:'участок',commercial:'коммерческое помещение'}[fa.type],комнат:fa.rooms,площадь_м2:fa.area,кухня_м2:fa.kitchen,участок_соток:fa.land,коммуникации:G.utilRu(fa),назначение_земли:fa.landuse,этаж:fa.floor,этажей:fa.floors,серия:fa.series,год:fa.year,ремонт:fa.condition,отопление:fa.heating,документы:fa.docs,район:fa.district,ориентир:fa.landmark,рядом:fa.nearby,удобства:fa.feat,особенности:fa.extra,цена:G.money(fa),цена_за_м2:fa.ppm?(fa.cur==='$'?'$'+G.fmt(fa.ppm):G.fmt(fa.ppm)+' сом'):null,торг:fa.bargain,ипотека:fa.mortgage,рассрочка:fa.installment};
+  for(const x in facts)if(facts[x]===null||facts[x]===''||facts[x]===false||(Array.isArray(facts[x])&&!facts[x].length))delete facts[x];
+  return `Ты опытный риелтор в Бишкеке. Напиши объявление о недвижимости на русском языке по данным ниже.
+Правила: используй только эти факты, ничего не придумывай (ни площадь, ни вид из окна, ни инфраструктуру, ни сроки). Пиши живо и конкретно, без штампов вроде «уникальное предложение» и без восклицательных знаков подряд. Не указывай телефон и имя.
+house.kg: заголовок до 70 знаков; текст 500–1000 знаков, абзацы, без эмодзи.
+lalafo: заголовок до 50 знаков; текст до 450 знаков, коротко, можно списком.
+instagram: первая строка цепляет; 5–10 коротких строк с уместными эмодзи; цена; призыв написать в директ; без хэштегов.
+Данные: ${JSON.stringify(facts)}
+Верни только JSON без пояснений: {"house":{"title":"","text":""},"lalafo":{"title":"","text":""},"insta":{"text":""}}`;
+}
+function tail(){
+  const fa=G.facts(st),t=G.insta(st,k).text.split('\n'),i=t.findIndex(x=>x.startsWith('#'));
+  return (fa.contact?'\n📞 '+fa.contact:'')+(i>=0?'\n\n'+t[i]:'');
+}
+async function runAI(){
+  const b=$('#ai');b.disabled=true;$('#st').textContent='ИИ пишет текст…';
+  try{
+    const r=await ai(prompt(),{modelTier:'default'});
+    let s=r.text.trim().replace(/^```(?:json)?\s*/,'').replace(/```\s*$/,'');
+    const j=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1));
+    const str=v=>typeof v==='string'?v.trim():'';
+    res={house:{title:str(j.house?.title),text:str(j.house?.text)},lalafo:{title:str(j.lalafo?.title),text:str(j.lalafo?.text)},insta:{text:str(j.insta?.text)+tail()}};
+    render();$('#st').textContent='Готово. Это вариант от ИИ: проверьте факты перед публикацией.';
+  }catch(e){
+    if(e&&e.code==='not_granted'){b.hidden=true;$('#ainote').hidden=true;$('#st').textContent='ИИ на этой странице сейчас недоступен.'}
+    else if(e&&e.code==='rate_limited')$('#st').textContent='Слишком много запросов. Попробуйте через минуту.';
+    else $('#st').textContent='ИИ не ответил как нужно. Нажмите ещё раз или используйте обычный вариант.';
+  }finally{b.disabled=false}
+}
+
+
+
+const HKEY='lg.hist';
+let hist=[],cur=null,store=null,uid=null,armed=null;
+const idgen=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const day=t=>{const d=new Date(t);if(!t||isNaN(d))return 'дата неизвестна';const o={day:'numeric',month:'short'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('ru-RU',o)+', '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})};
+function label(it){return (it.res?.house?.title||it.res?.lalafo?.title||'Объявление')}
+let badHist=false;
+function localLoad(){
+  let raw=null;try{raw=localStorage.getItem(HKEY)}catch(e){return []}
+  if(!raw)return [];
+  try{const a=JSON.parse(raw);if(Array.isArray(a))return a.filter(x=>x&&typeof x==='object').map(x=>x.id?x:{...x,id:idgen()})}catch(e){}
+  badHist=true;try{if(!localStorage.getItem(HKEY+'.bad'))localStorage.setItem(HKEY+'.bad',raw)}catch(e){}
+  return [];
+}
+function localSave(){try{localStorage.setItem(HKEY,JSON.stringify(hist));return true}catch(e){return false}}
+function canStore(){try{localStorage.setItem('lg.test','1');localStorage.removeItem('lg.test');return true}catch(e){return false}}
+function snapItem(){const s={...st};delete s.example;return {st:s,res:JSON.parse(JSON.stringify(res)),k,ed:[...ed]}}
+function renderHist(){
+  const q=$('#hq').value.trim().toLowerCase(),ul=$('#hl');ul.textContent='';
+  const list=[...hist].sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(it=>!q||(label(it)+' '+(it.res?.house?.text||'')+' '+(it.res?.insta?.text||'')).toLowerCase().includes(q));
+  $('#hn').textContent=hist.length?'· '+hist.length:'';
+  for(const it of list){
+    const li=document.createElement('li');if(it.id===cur)li.className='on';
+    const b=document.createElement('b');b.textContent=label(it);
+    const sm=document.createElement('small');const m=G.money(G.facts(it.st||{}));sm.textContent=(m?m+' · ':'')+'сохранено '+day(it.updated||it.created);
+    const bx=document.createElement('div');bx.className='b';
+    const o=document.createElement('button');o.type='button';o.textContent='Открыть';o.onclick=()=>openItem(it.id);
+    const del=document.createElement('button');del.type='button';del.className='del';del.textContent=armed===it.id?'Точно удалить?':'Удалить';del.onclick=()=>delItem(it.id);
+    bx.append(o,del);li.append(b,bx,sm);ul.append(li);
+  }
+  const noStore=store==='local'&&!canStore();
+  if(noStore)$('#hs').textContent='Этот браузер не сохраняет историю (например, приватный режим или просмотр в мессенджере). Откройте файл в Safari или Chrome.';
+  else if(!hist.length)$('#hs').textContent=store==='db'?'Пока пусто. Нажмите «Сохранить в историю», и объявление появится здесь. История хранится в вашем аккаунте Claude и видна только вам.':'Пока пусто. История хранится только в этом браузере на этом устройстве.';
+  else $('#hs').textContent=store==='db'?'История хранится в вашем аккаунте Claude и видна только вам, с любого устройства.':'История хранится только в этом браузере на этом устройстве.';
+  if(badHist&&!noStore)$('#hs').textContent+=' Старую историю не удалось прочитать, её копия сохранена в браузере.';
+  if(q&&hist.length&&!list.length)$('#hs').textContent='Ничего не нашлось.';
+  $('#save').textContent=cur?'Сохранить изменения':'Сохранить в историю';
+  $('#new').hidden=!cur;
+}
+async function put(it){
+  if(store==='db'){await dbx.doc(`data/users/${uid}/${it.id}`).set(it)}
+  else{
+    const prev=hist;hist=badHist?hist:localLoad();
+    const i=hist.findIndex(x=>x.id===it.id);if(i>=0)hist[i]=it;else hist.push(it);
+    if(!localSave()){hist=prev;throw new Error('nospace')}
+    renderHist();
+  }
+}
+let dbx=null;
+$('#save').onclick=async()=>{
+  const b=$('#save');b.disabled=true;
+  const now=Date.now(),old=hist.find(x=>x.id===cur);
+  const it={id:cur||idgen(),created:old?.created||now,updated:now,...snapItem()};
+  try{await put(it);cur=it.id;unsaved=false;if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();$('#st').textContent=old?'Изменения сохранены.':'Сохранено в историю.'}
+  catch(e){$('#st').textContent=store==='db'?'Не удалось сохранить. Проверьте интернет и нажмите ещё раз.':'Не сохранено: браузер не даёт хранить данные или в нём нет места. Скопируйте текст, чтобы не потерять его.'}
+  finally{b.disabled=false}
+};
+function openItem(id){
+  const it=hist.find(x=>x.id===id);if(!it)return;
+  if(unsaved&&id!==cur&&!twice('open'+id,'Несохранённые изменения пропадут. Нажмите «Открыть» ещё раз, чтобы продолжить.'))return;
+  cur=id;armed=null;st={...EMPTY,...it.st,example:false};dirty=true;k=it.k||0;unsaved=false;pics=[];updPics();fill();save();show();
+  res=JSON.parse(JSON.stringify(it.res||{}));stale=new Set();
+  {const b=build();ed=new Set(Object.keys(res).filter(x=>b[x]&&res[x]&&(res[x].text!==b[x].text||(res[x].title||'')!==(b[x].title||''))))}
+  saveEd();if(!res.house)gen();else render();
+  renderHist();$('#st').textContent='Открыто объявление от '+day(it.updated||it.created)+'. Можно поправить и сохранить изменения.';
+  $('#out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}
+async function delItem(id){
+  if(armed!==id){armed=id;renderHist();setTimeout(()=>{if(armed===id){armed=null;renderHist()}},4000);return}
+  armed=null;
+  try{
+    if(store==='db')await dbx.doc(`data/users/${uid}/${id}`).delete();
+    else{hist=(badHist?hist:localLoad()).filter(x=>x.id!==id);if(!localSave())throw new Error('nospace')}
+    hist=hist.filter(x=>x.id!==id);if(cur===id)cur=null;renderHist();$('#st').textContent='Объявление удалено из истории.';
+  }catch(e){$('#st').textContent='Не удалось удалить. Попробуйте ещё раз.'}
+}
+$('#new').onclick=()=>{if(unsaved&&!twice('new','Несохранённые изменения пропадут. Нажмите «Новое объявление» ещё раз, чтобы продолжить.'))return;cur=null;st={...EMPTY,contact:st.contact||''};k=0;dirty=true;unsaved=false;pics=[];updPics();resetEd();fill();save();show();gen();renderHist();$('#st').textContent='Новое объявление. Старое осталось в истории.'};
+$('#hq').addEventListener('input',renderHist);
+
+// ---------- выгрузка и загрузка истории ----------
+const pad=n=>String(n).padStart(2,'0');
+function fileName(){const d=new Date();return `istoriya-obyavleniy-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+let dlP=null;
+function dlNS(){if(!(window.claude&&typeof window.claude.use==='function'))return Promise.resolve(null);
+  if(!dlP)dlP=Promise.race([window.claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),3000))]);return dlP}
+setTimeout(()=>{dlNS().then(x=>{if(!x)dlP=null})},0);
+$('#hexp').onclick=async()=>{
+  if(!hist.length){$('#st').textContent='История пуста, сохранять в файл пока нечего.';return}
+  const name=fileName();
+  const data=JSON.stringify({app:'generator-obyavleniy',v:1,exported:Date.now(),items:hist},null,1);
+  const blob=new Blob([data],{type:'application/json'});
+  let file=null;try{file=new File([blob],name,{type:'application/json'})}catch(e){}
+  const n=hist.length+' '+pl(hist.length,'объявление','объявления','объявлений');
+  const dl=await dlNS();
+  if(dl){
+    try{await dl.save({filename:name,data:blob});$('#st').textContent=`Файл «${name}» (${n}) сохранён. На телефоне ищите его в приложении «Файлы» или там, куда вы его отправили.`;return}
+    catch(e){const c=e&&e.code;
+      if(c==='declined'){$('#st').textContent='Сохранение файла отменено.';return}
+      if(c==='rate_limited'){$('#st').textContent='Окно сохранения уже открыто. Подтвердите его или попробуйте через минуту.';return}
+      if(c==='host_unavailable'){$('#st').textContent='Это приложение не умеет сохранять файлы. Откройте генератор в браузере на телефоне или на компьютере.';return}
+    }
+  }
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name});$('#st').textContent=`Файл с историей (${n}) готов. Сохраните его в «Файлы» или отправьте себе в мессенджер.`;return}
+    catch(e){if(e&&e.name==='AbortError'){$('#st').textContent='Сохранение файла отменено.';return}}
+  }
+  try{download(blob,name);$('#st').textContent=`Файл «${name}» (${n}) скачивается. Ищите его в «Загрузках» или в приложении «Файлы».`}
+  catch(e){$('#st').textContent='Этот браузер не дал сохранить файл. Откройте генератор в Safari или Chrome и попробуйте ещё раз.'}
+};
+const readText=f=>typeof f.text==='function'?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
+function cleanItem(x){
+  if(!x||typeof x!=='object'||!x.st||typeof x.st!=='object'||Array.isArray(x.st))return null;
+  const num=v=>typeof v==='number'&&isFinite(v)?v:0;
+  const it={id:typeof x.id==='string'&&x.id?x.id.slice(0,40):idgen(),created:num(x.created),updated:num(x.updated)||num(x.created),st:x.st,k:+x.k||0};
+  if(x.res&&typeof x.res==='object'&&!Array.isArray(x.res))it.res=x.res;
+  if(Array.isArray(x.ed))it.ed=x.ed.filter(v=>typeof v==='string');
+  return it;
+}
+$('#himp').addEventListener('change',async e=>{
+  const fl=e.target.files&&e.target.files[0];e.target.value='';if(!fl)return;
+  if(fl.size>5e6){$('#st').textContent='Файл слишком большой. Выберите файл, который сохранил этот генератор.';return}
+  let items=null;
+  try{const j=JSON.parse(await readText(fl));const a=Array.isArray(j)?j:j&&Array.isArray(j.items)?j.items:null;if(a)items=a.map(cleanItem).filter(Boolean)}catch(err){}
+  if(!items||!items.length){$('#st').textContent='В этом файле нет объявлений из генератора. Выберите файл, который сохранила кнопка «Сохранить историю в файл».';return}
+  let add=0,upd=0,same=0;
+  const base=store==='db'?hist:(badHist?hist:localLoad());
+  const next=[...base],todo=[];
+  for(const it of items){
+    const i=next.findIndex(x=>x.id===it.id);
+    if(i<0){next.push(it);todo.push(it);add++}
+    else if((it.updated||0)>(next[i].updated||0)){next[i]=it;todo.push(it);upd++}
+    else same++;
+  }
+  try{
+    if(store==='db'){for(const it of todo)await dbx.doc(`data/users/${uid}/${it.id}`).set(it);hist=next}
+    else{const prev=hist;hist=next;if(!localSave()){hist=prev;throw new Error('nospace')}}
+    renderHist();
+    const parts=[];if(add)parts.push(add+' '+pl(add,'новое','новых','новых'));if(upd)parts.push(upd+' '+pl(upd,'обновлено','обновлено','обновлено'));
+    $('#st').textContent=(parts.length?'Загружено из файла: '+parts.join(', ')+'.':'Новых объявлений в файле нет.')+(same?` ${same} ${pl(same,'объявление уже было','объявления уже были','объявлений уже были')} в истории.`:'');
+  }catch(err){$('#st').textContent=store==='db'?'Не удалось загрузить: проверьте интернет и попробуйте ещё раз.':'Не удалось загрузить: в браузере нет места или он не даёт хранить данные.'}
+});
+function useLocal(){if(store)return;store='local';hist=localLoad();renderHist()}
+async function initStore(){
+  const tm=setTimeout(useLocal,10000);
+  try{
+    const [d,u]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+    const id=d&&u?await u.id():null;
+    if(!d||!id){clearTimeout(tm);useLocal();return}
+    dbx=d;uid=id;
+    d.collection(`data/users/${uid}`).onSnapshot(snap=>{
+      clearTimeout(tm);
+      if(store==='local')return;
+      store='db';
+      hist=snap.docs.map(x=>{const v=x.data();return {...v,id:v.id||x.id}});
+      renderHist();
+    },()=>{clearTimeout(tm);useLocal()});
+  }catch(e){clearTimeout(tm);useLocal()}
+}
+
+st=load();
+{let b=null;try{b=JSON.parse(localStorage.getItem(KEY+'.ed'))}catch(e){}if(b&&typeof b==='object'){k=+b.k||0}fill();show();gen();
+ if(b&&b.o&&typeof b.o==='object')for(const x in b.o){const v=b.o[x];if(v&&typeof v.text==='string'&&res[x]){res[x]=v;ed.add(x)}}
+ if(b&&Array.isArray(b.stale))for(const x of b.stale)if(ed.has(x))stale.add(x);
+ render()}
+renderHist();$('#hs').textContent='Загружаю историю…';useLocal();
+/* ===== Телеграм: тема, облачная история, «Поделиться» в чат ===== */
+const TG=(()=>{try{const w=window.Telegram&&window.Telegram.WebApp;return w&&w.platform&&w.platform!=='unknown'?w:null}catch(e){return null}})();
+const CS=TG&&typeof TG.isVersionAtLeast==='function'&&TG.isVersionAtLeast('6.9')&&TG.CloudStorage?TG.CloudStorage:null;
+let tgReady=false;
+if(TG){
+  try{TG.ready();TG.expand()}catch(e){}
+  const applyTheme=()=>{const p=TG.themeParams||{},r=document.documentElement.style,set=(v,c)=>{if(c)r.setProperty(v,c)};
+    set('--bg',p.bg_color);set('--ink',p.text_color);set('--mut',p.hint_color);set('--field',p.secondary_bg_color);
+    set('--line',p.section_separator_color||p.hint_color);set('--acc',p.button_color);set('--acc-ink',p.button_text_color);
+    set('--sel',p.button_color);set('--sel-ink',p.button_text_color);set('--danger',p.destructive_text_color);
+    if(p.bg_color)document.body.style.background=p.bg_color;if(p.text_color)document.body.style.color=p.text_color};
+  applyTheme();try{TG.onEvent('themeChanged',applyTheme)}catch(e){}
+  /* фото в Телеграме не передаются, прячем выбор фото */
+  {const l=$('#pics')&&$('#pics').closest('label');if(l)l.hidden=true;pics=[];updPics()}
+  $('#share').onclick=()=>{
+    const txt=shareText(),say=m=>$('#st').textContent=m;
+    let ok=copySync(txt);try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).catch(()=>{})}catch(e){}
+    try{TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(txt));
+      say((ok?'Текст скопирован. ':'')+'Выберите чат в Телеграме. Для Instagram вставьте текст в подпись к фото.')}
+    catch(e){say(ok?'Текст скопирован, вставьте его в нужный чат.':'Не получилось. Выделите текст и скопируйте вручную.')}
+    try{TG.HapticFeedback.impactOccurred('light')}catch(e){}
+  };
+}
+if(CS){
+  const cs=(m,...a)=>new Promise((ok,no)=>{try{CS[m](...a,(err,v)=>err?no(err):ok(v))}catch(e){no(e)}});
+  const safe=id=>String(id).replace(/[^A-Za-z0-9-]/g,'_').slice(0,90);
+  const cloud=new Map(); /* safe id -> {updated, keys} */
+  let chain=Promise.resolve(),warned=false;
+  const tgSync=()=>{chain=chain.then(async()=>{
+    const want=new Map(hist.map(it=>[safe(it.id),it]));
+    for(const [s,it] of want){
+      const c=cloud.get(s);if(c&&c.updated===(it.updated||0))continue;
+      const js=JSON.stringify(it),parts=[];for(let i=0;i<js.length;i+=4000)parts.push(js.slice(i,i+4000));
+      const keys=parts.map((_,i)=>`h_${s}_${i}_${parts.length}`);
+      for(let i=0;i<parts.length;i++)await cs('setItem',keys[i],parts[i]);
+      const old=c?c.keys.filter(k=>!keys.includes(k)):[];if(old.length)await cs('removeItems',old);
+      cloud.set(s,{updated:it.updated||0,keys});
+    }
+    for(const [s,c] of [...cloud])if(!want.has(s)){await cs('removeItems',c.keys);cloud.delete(s)}
+  }).catch(()=>{if(!warned){warned=true;$('#st').textContent='Не удалось сохранить историю в облако Телеграма. В этом телефоне она пока есть, попробуйте ещё раз позже.'}})};
+  const _ls=localSave;localSave=function(){const r=_ls();if(!tgReady)return r;tgSync();return true};
+  const _ll=localLoad;localLoad=function(){return tgReady?hist:_ll()};
+  const _rh=renderHist;renderHist=function(){_rh();if(!tgReady||($('#hq').value.trim()&&!$('#hl').children.length))return;
+    $('#hs').textContent=hist.length?'История хранится в облаке Телеграма и видна только вам, с любого устройства, где открыт этот бот.':'Пока пусто. Нажмите «Сохранить в историю». История хранится в облаке Телеграма и видна только вам.'};
+  (async()=>{
+    try{
+      const keys=((await cs('getKeys'))||[]).filter(k=>/^h_.+_\d+_\d+$/.test(k));
+      const vals={};for(let i=0;i<keys.length;i+=50)Object.assign(vals,await cs('getItems',keys.slice(i,i+50)));
+      const groups=new Map();
+      for(const k of keys){const m=k.match(/^h_(.+)_(\d+)_(\d+)$/);const g=groups.get(m[1])||{n:+m[3],p:{},keys:[]};g.p[+m[2]]=vals[k];g.keys.push(k);groups.set(m[1],g)}
+      const merged=new Map(hist.map(it=>[it.id,it]));
+      for(const [s,g] of groups){
+        let it=null;try{let js='';for(let i=0;i<g.n;i++){if(typeof g.p[i]!=='string')throw 0;js+=g.p[i]}it=JSON.parse(js)}catch(e){}
+        if(!it||!it.id||!it.st){cloud.set(s,{updated:-1,keys:g.keys});continue}
+        cloud.set(s,{updated:it.updated||0,keys:g.keys});
+        const l=merged.get(it.id);if(!l||(it.updated||0)>(l.updated||0))merged.set(it.id,it);
+      }
+      hist=[...merged.values()];tgReady=true;_ls();renderHist();tgSync();
+    }catch(e){$('#st').textContent='Облако Телеграма сейчас недоступно, история сохраняется только в этом телефоне.'}
+  })();
+}
+
+
+}
+</script>
+</body>
+</html>
