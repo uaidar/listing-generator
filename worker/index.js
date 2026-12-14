@@ -18,6 +18,13 @@ export default {
     };
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    try { return await handle(req, env, url, json, cors); }
+    catch (e) { return json({ ok: false, error: 'server', detail: String(e && e.message || e).slice(0, 200) }, 502); }
+  }
+};
+
+async function handle(req, env, url, json, cors) {
+  {
     if (url.pathname === '/api/ping') return json({ ok: true, configured: !!(env.BOT_TOKEN && env.OWNER_ID) });
     if (!env.BOT_TOKEN || !env.OWNER_ID) return json({ ok: false, error: 'not_configured' }, 503);
 
@@ -89,7 +96,7 @@ export default {
 };
 
 // Проверка подписи Telegram: страница открыта из этого бота и этим пользователем
-export async function verifyInitData(init, token, maxAgeSec = 7 * 86400) {
+export async function verifyInitData(init, token, maxAgeSec = 2 * 86400) {
   if (!init) return null;
   const p = new URLSearchParams(init);
   const hash = p.get('hash');
