@@ -1038,10 +1038,38 @@ st=load();
  if(b&&Array.isArray(b.stale))for(const x of b.stale)if(ed.has(x))stale.add(x);
  render()}
 renderHist();$('#hs').textContent='Загружаю историю…';useLocal();
-/* ===== Телеграм: тема, облачная история, «Поделиться» в чат ===== */
+/* ===== Телеграм: тема, облачная история, отправка с фото ===== */
 const TG=(()=>{try{const w=window.Telegram&&window.Telegram.WebApp;return w&&w.platform&&w.platform!=='unknown'?w:null}catch(e){return null}})();
 const CS=TG&&typeof TG.isVersionAtLeast==='function'&&TG.isVersionAtLeast('6.9')&&TG.CloudStorage?TG.CloudStorage:null;
+const fileShareOK=(()=>{try{return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[new File(['x'],'p.jpg',{type:'image/jpeg'})]})}catch(e){return false}})();
 let tgReady=false;
+
+/* Перенос объявления в браузер через адрес страницы (#ad=...) */
+function handoffURL(){
+  const o={};for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
+  const s={...st};delete s.example;
+  return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o}));
+}
+(function readHandoff(){
+  const h=location.hash||'';if(!h.startsWith('#ad='))return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  let p=null;try{p=JSON.parse(decodeURIComponent(h.slice(4)))}catch(e){}
+  if(!p||typeof p.st!=='object'||!p.st){$('#st').textContent='Не удалось открыть объявление из Телеграма. Заполните форму заново.';return}
+  const clean={};for(const x in p.st){const v=p.st[x];
+    if(typeof v==='string')clean[x]=v.slice(0,3000);else if(typeof v==='boolean')clean[x]=v;
+    else if(Array.isArray(v))clean[x]=v.filter(y=>typeof y==='string').slice(0,40).map(y=>y.slice(0,200))}
+  cur=null;st={...EMPTY,...clean,example:false};dirty=true;k=Number.isInteger(p.k)&&p.k>=0?p.k:0;unsaved=true;
+  pics=[];updPics();fill();save();show();
+  res={};ed=new Set();stale=new Set();gen();
+  if(p.o&&typeof p.o==='object')for(const x in p.o){const v=p.o[x];if(v&&typeof v.text==='string'&&res[x]){res[x]={text:v.text.slice(0,8000),...(typeof v.title==='string'?{title:v.title.slice(0,300)}:{})};ed.add(x)}}
+  saveEd();
+  const tb=typeof p.tab==='string'&&$(`.tabs button[data-t="${p.tab.replace(/[^a-z_]/g,'')}"]`);if(tb)tb.click();
+  const lb=typeof p.lang==='string'&&$(`#lang button[data-v="${p.lang.replace(/[^a-z_]/g,'')}"]`);if(lb&&!lb.hidden)lb.click();
+  render();renderHist();
+  $('#st').textContent='Объявление перенесено из Телеграма. Добавьте фото и нажмите «Поделиться». В историю этого браузера оно не сохранено.';
+  setTimeout(()=>{try{$('#share').scrollIntoView({block:'center'})}catch(e){}},300);
+})();
+
 if(TG){
   try{TG.ready();TG.expand()}catch(e){}
   const applyTheme=()=>{const p=TG.themeParams||{},r=document.documentElement.style,set=(v,c)=>{if(c)r.setProperty(v,c)};
@@ -1050,53 +1078,101 @@ if(TG){
     set('--sel',p.button_color);set('--sel-ink',p.button_text_color);set('--danger',p.destructive_text_color);
     if(p.bg_color)document.body.style.background=p.bg_color;if(p.text_color)document.body.style.color=p.text_color};
   applyTheme();try{TG.onEvent('themeChanged',applyTheme)}catch(e){}
-  /* фото в Телеграме не передаются, прячем выбор фото */
-  {const l=$('#pics')&&$('#pics').closest('label');if(l)l.hidden=true;pics=[];updPics()}
-  $('#share').onclick=()=>{
-    const txt=shareText(),say=m=>$('#st').textContent=m;
-    let ok=copySync(txt);try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).catch(()=>{})}catch(e){}
+  const say=m=>$('#st').textContent=m;
+  const copyNow=txt=>{const ok=copySync(txt);try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).catch(()=>{})}catch(e){}return ok};
+  const origShare=$('#share').onclick;
+  const textToChat=()=>{
+    const txt=shareText(),ok=copyNow(txt);
     try{TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(txt));
       say((ok?'Текст скопирован. ':'')+'Выберите чат в Телеграме. Для Instagram вставьте текст в подпись к фото.')}
     catch(e){say(ok?'Текст скопирован, вставьте его в нужный чат.':'Не получилось. Выделите текст и скопируйте вручную.')}
-    try{TG.HapticFeedback.impactOccurred('light')}catch(e){}
   };
+  const picLabel=$('#pics')&&$('#pics').closest('label');
+  if(fileShareOK){
+    /* Телефон умеет отправлять файлы прямо из Телеграма */
+    if(picLabel)picLabel.hidden=false;
+    $('#share').onclick=()=>{
+      if(pics.length){origShare();setTimeout(()=>{const s=$('#st').textContent;if(/Текст скопирован/.test(s)&&!/вставьте/.test(s))say(s+' В WhatsApp текст к фото может не подставиться, тогда вставьте его в подпись.')},800)}
+      else textToChat();
+      try{TG.HapticFeedback.impactOccurred('light')}catch(e){}
+    };
+  }else{
+    /* Фото из Телеграма отправить нельзя: переносим объявление в браузер */
+    if(picLabel)picLabel.hidden=true;pics=[];updPics();
+    const b=document.createElement('button');b.type='button';b.id='inbrowser';b.textContent='Отправить с фото';
+    $('#share').after(b);
+    const note=document.createElement('p');note.className='note';note.id='inbrowsernote';
+    note.textContent='Телеграм на этом телефоне не передаёт фото. «Отправить с фото» откроет это объявление в браузере, там добавьте фото и нажмите «Поделиться».';
+    b.closest('div')?b.closest('div').after(note):b.after(note);
+    b.onclick=()=>{try{TG.openLink(handoffURL());say('Открываю браузер. Там добавьте фото и нажмите «Поделиться».')}catch(e){say('Не удалось открыть браузер. Скопируйте ссылку на бота и откройте её в Chrome или Safari.')}};
+    $('#share').onclick=()=>{textToChat();try{TG.HapticFeedback.impactOccurred('light')}catch(e){}};
+  }
 }
+
 if(CS){
   const cs=(m,...a)=>new Promise((ok,no)=>{try{CS[m](...a,(err,v)=>err?no(err):ok(v))}catch(e){no(e)}});
-  const safe=id=>String(id).replace(/[^A-Za-z0-9-]/g,'_').slice(0,90);
-  const cloud=new Map(); /* safe id -> {updated, keys} */
-  let chain=Promise.resolve(),warned=false;
+  const safe=id=>String(id).replace(/[^A-Za-z0-9-]/g,'_').slice(0,80);
+  const verOf=it=>Math.max(0,Math.floor(it.updated||0)).toString(36);
+  const cloud=new Map();   /* safe id -> {ver, keys}: версия объявления, которая сейчас в облаке */
+  const tomb=new Map();    /* safe id -> время удаления */
+  const junk=new Set();    /* старые или недописанные ключи, их можно удалить */
+  let chain=Promise.resolve(),total=0;
+  const say=m=>$('#st').textContent=m;
   const tgSync=()=>{chain=chain.then(async()=>{
     const want=new Map(hist.map(it=>[safe(it.id),it]));
     for(const [s,it] of want){
-      const c=cloud.get(s);if(c&&c.updated===(it.updated||0))continue;
+      const c=cloud.get(s),ver=verOf(it);
+      if(c&&c.ver===ver)continue;
       const js=JSON.stringify(it),parts=[];for(let i=0;i<js.length;i+=4000)parts.push(js.slice(i,i+4000));
-      const keys=parts.map((_,i)=>`h_${s}_${i}_${parts.length}`);
+      const keys=parts.map((_,i)=>`v_${s}_${ver}_${i}_${parts.length}`);
+      /* сначала пишем новую версию под новыми ключами, старую удаляем только после успеха */
       for(let i=0;i<parts.length;i++)await cs('setItem',keys[i],parts[i]);
-      const old=c?c.keys.filter(k=>!keys.includes(k)):[];if(old.length)await cs('removeItems',old);
-      cloud.set(s,{updated:it.updated||0,keys});
+      const old=c?c.keys.filter(x=>!keys.includes(x)):[];
+      cloud.set(s,{ver,keys});
+      if(tomb.has(s)){await cs('removeItem','d_'+s);tomb.delete(s)}
+      if(old.length)await cs('removeItems',old);
     }
-    for(const [s,c] of [...cloud])if(!want.has(s)){await cs('removeItems',c.keys);cloud.delete(s)}
-  }).catch(()=>{if(!warned){warned=true;$('#st').textContent='Не удалось сохранить историю в облако Телеграма. В этом телефоне она пока есть, попробуйте ещё раз позже.'}})};
+    for(const [s,c] of [...cloud])if(!want.has(s)){
+      await cs('setItem','d_'+s,String(Date.now()));tomb.set(s,Date.now());
+      await cs('removeItems',c.keys);cloud.delete(s);
+    }
+    if(junk.size){const j=[...junk];junk.clear();await cs('removeItems',j)}
+    total=[...cloud.values()].reduce((a,c)=>a+c.keys.length,0)+tomb.size;
+    if(total>900)say(`Облако Телеграма почти заполнено (${total} из 1024 мест). Выгрузите историю в файл и удалите старые объявления.`);
+  }).catch(()=>{say('Не удалось сохранить историю в облако Телеграма. В этом телефоне она есть, попробую при следующем сохранении.')})};
   const _ls=localSave;localSave=function(){const r=_ls();if(!tgReady)return r;tgSync();return true};
   const _ll=localLoad;localLoad=function(){return tgReady?hist:_ll()};
   const _rh=renderHist;renderHist=function(){_rh();if(!tgReady||($('#hq').value.trim()&&!$('#hl').children.length))return;
     $('#hs').textContent=hist.length?'История хранится в облаке Телеграма и видна только вам, с любого устройства, где открыт этот бот.':'Пока пусто. Нажмите «Сохранить в историю». История хранится в облаке Телеграма и видна только вам.'};
   (async()=>{
     try{
-      const keys=((await cs('getKeys'))||[]).filter(k=>/^h_.+_\d+_\d+$/.test(k));
-      const vals={};for(let i=0;i<keys.length;i+=50)Object.assign(vals,await cs('getItems',keys.slice(i,i+50)));
-      const groups=new Map();
-      for(const k of keys){const m=k.match(/^h_(.+)_(\d+)_(\d+)$/);const g=groups.get(m[1])||{n:+m[3],p:{},keys:[]};g.p[+m[2]]=vals[k];g.keys.push(k);groups.set(m[1],g)}
+      const keys=(await cs('getKeys'))||[];
+      const vals={};const need=keys.filter(x=>/^(v|h|d)_/.test(x));
+      for(let i=0;i<need.length;i+=50)Object.assign(vals,await cs('getItems',need.slice(i,i+50)));
+      const groups=new Map(); /* safe -> Map(ver -> {n, p, keys, rank}) */
+      const add=(s,ver,rank,i,n,x)=>{const g=groups.get(s)||new Map();const v=g.get(ver)||{n,p:{},keys:[],rank};v.p[i]=vals[x];v.keys.push(x);g.set(ver,v);groups.set(s,g)};
+      for(const x of need){
+        let m=x.match(/^v_(.+)_([a-z0-9]+)_(\d+)_(\d+)$/);if(m){add(m[1],m[2],parseInt(m[2],36),+m[3],+m[4],x);continue}
+        m=x.match(/^h_(.+)_(\d+)_(\d+)$/);if(m){add(m[1],'legacy',-1,+m[2],+m[3],x);continue}
+        m=x.match(/^d_(.+)$/);if(m){const t=+vals[x];tomb.set(m[1],isFinite(t)?t:Date.now())}
+      }
       const merged=new Map(hist.map(it=>[it.id,it]));
       for(const [s,g] of groups){
-        let it=null;try{let js='';for(let i=0;i<g.n;i++){if(typeof g.p[i]!=='string')throw 0;js+=g.p[i]}it=JSON.parse(js)}catch(e){}
-        if(!it||!it.id||!it.st){cloud.set(s,{updated:-1,keys:g.keys});continue}
-        cloud.set(s,{updated:it.updated||0,keys:g.keys});
-        const l=merged.get(it.id);if(!l||(it.updated||0)>(l.updated||0))merged.set(it.id,it);
+        const vers=[...g.entries()].sort((a,b)=>b[1].rank-a[1].rank);let chosen=null;
+        for(const [ver,v] of vers){
+          if(chosen){v.keys.forEach(x=>junk.add(x));continue}
+          let it=null;try{let js='';for(let i=0;i<v.n;i++){if(typeof v.p[i]!=='string')throw 0;js+=v.p[i]}it=JSON.parse(js)}catch(e){}
+          if(!it||!it.id||!it.st){v.keys.forEach(x=>junk.add(x));continue}
+          chosen={ver,keys:v.keys,it};
+        }
+        if(!chosen)continue;
+        if(chosen.ver==='legacy'){chosen.keys.forEach(x=>junk.add(x))}else cloud.set(s,{ver:chosen.ver,keys:chosen.keys});
+        const it=chosen.it,l=merged.get(it.id);if(!l||(it.updated||0)>(l.updated||0))merged.set(it.id,it);
       }
+      /* удалённые на другом телефоне не возвращаем, если их не правили после удаления */
+      for(const [id,it] of [...merged]){const s=safe(id);if(tomb.has(s)&&(it.updated||0)<=tomb.get(s)){merged.delete(id);if(cloud.has(s)){cloud.get(s).keys.forEach(x=>junk.add(x));cloud.delete(s)}}}
       hist=[...merged.values()];tgReady=true;_ls();renderHist();tgSync();
-    }catch(e){$('#st').textContent='Облако Телеграма сейчас недоступно, история сохраняется только в этом телефоне.'}
+    }catch(e){say('Облако Телеграма сейчас недоступно, история сохраняется только в этом телефоне.')}
   })();
 }
 
