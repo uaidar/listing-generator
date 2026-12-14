@@ -125,7 +125,7 @@ button.link{border:0;background:none;padding:0 4px;min-height:44px;text-decorati
 <label>Валюта<select name="currency"><option value="usd">Доллары, $</option><option value="som">Сомы</option></select></label>
 </div>
 <div class="chips" style="margin-top:10px">
-<label><input type="checkbox" name="bargain">Торг</label>
+
 <label><input type="checkbox" name="mortgage">Ипотека</label>
 <label><input type="checkbox" name="installment">Рассрочка</label>
 </div>
@@ -296,130 +296,134 @@ const G = (() => {
     return out;
   }
 
-  function terms(f) {
-    const t = [];
-    if (f.bargain) t.push('торг уместен');
-    if (f.mortgage) t.push('подходит под ипотеку');
-    if (f.installment) t.push('возможна рассрочка');
-    return t;
-  }
-
   const acc = f => f.type === 'flat' ? (f.rooms ? `${f.rooms}-комнатную квартиру` : 'квартиру') : f.type === 'house' && f.rooms ? `${f.rooms}-комнатный дом` : TYPE[f.type].gen;
   const inDistrict = f => !where(f) ? '' : /^центр$/i.test(where(f)) ? ' в центре' : ' в районе ' + where(f);
-  const OPEN = {
-    sale: [
-      f => `${action(f)} ${objName(f)}${inDistrict(f)}${f.condition ? ', ' + condLower(f) : ''}.`,
-      f => `Продаём ${acc(f)}${where(f) ? ', ' + where(f) : ''}${sizeShort(f) ? ', ' + sizeShort(f) : ''}.`,
-      f => `В продаже ${objName(f)}${inDistrict(f)}${sizeShort(f) ? ', ' + sizeShort(f) : ''}.`
-    ]
-  };
+  function slug(s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/gi, ''); }
+  // Условия покупки. «Торг» в объявление не пишем: открытый торг сразу сбивает цену.
+  function terms(f, short) {
+    const t = [];
+    if (f.mortgage) t.push(short ? 'ипотека' : 'подходит под ипотеку');
+    if (f.installment) t.push(short ? 'рассрочка' : 'возможна рассрочка');
+    return t;
+  }
+  const ppmStr = f => f.ppm ? (f.cur === '$' ? '$' + fmt(f.ppm) : fmt(f.ppm) + ' сом') + '/м²' : '';
+  const isGoodCond = f => /евро|хорош|дизайн/i.test(f.condition);
+  const isRawCond = f => /псо|чернов|самоотдел/i.test(f.condition);
+  const hasFeat = (f, x) => f.feat.some(y => y.toLowerCase() === x);
+
+  // Чем объект интересен, только из введённых фактов
+  function benefits(f) {
+    const b = [];
+    if (isGoodCond(f)) b.push(f.type === 'plot' ? '' : 'можно заезжать и жить');
+    else if (isRawCond(f)) b.push('отделка под ваш вкус');
+    else if (/требует/i.test(f.condition)) b.push('ремонт по своему вкусу');
+    if (hasFeat(f, 'мебель')) b.push('с мебелью');
+    if (f.type === 'plot' && f.landuse === 'ИЖС') b.push('под строительство дома');
+    if (f.type === 'plot' && f.power === 'yes' && f.water === 'yes') b.push('свет и вода на участке');
+    if (f.mortgage) b.push('можно купить в ипотеку');
+    if (/красн/i.test(f.docs)) b.push('документы в порядке: красная книга');
+    return b.filter(Boolean);
+  }
+  const szRu = f => f.type === 'house' ? [f.area ? `дом ${fmtA(f.area)} м²` : '', f.land ? `участок ${sot(f.land)}` : ''].filter(Boolean).join(', ') : [f.area && f.type !== 'plot' ? `${fmtA(f.area)} м²` : '', f.kitchen ? `кухня ${fmtA(f.kitchen)} м²` : '', f.land ? sot(f.land) : ''].filter(Boolean).join(', ');
+  const ICON = { flat: '🏙', house: '🏡', plot: '🌳', commercial: '🏢' };
+  const inD = f => !where(f) ? '' : /^центр$/i.test(where(f)) ? ' в центре' : ' в районе ' + where(f);
+
+  // Первая строка: что, где и главное преимущество
+  const OPEN = { sale: [
+    f => `${cap(objName(f))}${sizeShort(f) ? ' ' + sizeShort(f) : ''}${inD(f)}${benefits(f)[0] ? ': ' + benefits(f)[0] : ''}.`,
+    f => `${cap(objName(f))}${inD(f)}${f.condition ? ', ' + condLower(f) : ''}${benefits(f).find(x => !/заезжать|вкусу/.test(x)) ? ', ' + benefits(f).find(x => !/заезжать|вкусу/.test(x)) : ''}.`,
+    f => `Продаётся ${objName(f)}${inD(f)}${sizeShort(f) ? ', ' + sizeShort(f) : ''}${benefits(f)[0] ? '. ' + cap(benefits(f)[0]) : ''}.`
+  ] };
   const CLOSE = [
-    'Звоните, покажем в удобное для вас время.',
-    'Готовы показать объект в любой день, пишите или звоните.',
-    'Запишитесь на просмотр, ответим на все вопросы.'
+    f => `Звоните или пишите, покажем ${TYPE[f.type].gen} в удобное для вас время.`,
+    f => `Показ в любой день. Звоните или пишите, ответим на вопросы.`,
+    f => `Хотите посмотреть? Звоните или пишите, договоримся о показе.`
   ];
 
   function house(d, k = 0) {
     const f = facts(d);
-    const title = [`${action(f)} ${objName(f)}`, sizeShort(f), floorStr(f) && f.type !== 'house' ? floorStr(f) : '', where(f)].filter(Boolean).join(', ');
+    const title = [cap(objName(f)), sizeShort(f), floorStr(f) && f.type !== 'house' ? floorStr(f) : '', where(f)].filter(Boolean).join(', ');
     const p = [];
     p.push(pick(OPEN.sale, k)(f));
-    const loc = [];
-    if (f.landmark) loc.push(`Расположение: ${f.landmark}.`);
-    if (f.nearby) loc.push(`Рядом: ${f.nearby}.`);
-    if (loc.length) p.push(loc.join(' '));
+    if (f.price) {
+      const t = terms(f);
+      p.push(`Цена: ${money(f)}${ppmStr(f) ? ' (' + ppmStr(f) + ')' : ''}.` + (t.length ? ' ' + cap(t.join(', ')) + '.' : ''));
+    } else if (terms(f).length) p.push(cap(terms(f).join(', ')) + '.');
     const fe = features(f);
-    if (fe.length) p.push(fe.map(x => '— ' + x).join('\n'));
+    if (fe.length) p.push(`${f.type === 'flat' ? 'О квартире' : f.type === 'house' ? 'О доме' : f.type === 'plot' ? 'Об участке' : 'О помещении'}:\n` + fe.map(x => '— ' + x).join('\n'));
+    const loc = [];
+    if (f.landmark) loc.push(`Адрес: ${f.landmark}.`);
+    if (f.nearby) loc.push(`Рядом: ${f.nearby}.`);
+    if (loc.length) p.push(loc.join('\n'));
     if (f.extra) p.push(cap(endDot(f.extra)));
-    const pr = [];
-    if (f.price) pr.push(`Цена: ${money(f)}` + (f.ppm ? ` (${f.cur === '$' ? '$' + fmt(f.ppm) : fmt(f.ppm) + ' сом'} за м²)` : '') + '.');
-    const t = terms(f);
-    if (t.length) pr.push(cap(t.join(', ')) + '.');
-    if (pr.length) p.push(pr.join(' '));
-    p.push(pick(CLOSE, k));
+    p.push(pick(CLOSE, k)(f));
     return { title, text: p.join('\n\n') };
   }
 
   function lalafo(d, k = 0) {
     const f = facts(d);
-    const title = [`${action(f)} ${objName(f, true)}`, sizeShort(f), where(f), f.condition ? condLower(f) : ''].filter(Boolean).join(', ');
-    const lines = [];
-    const first = pick(OPEN.sale, k + 1)(f);
-    lines.push(first);
+    const title = [cap(objName(f, true)), sizeShort(f), f.type !== 'house' && floorStr(f) ? floorStr(f).replace(' этаж', ' эт.') : '', where(f)].filter(Boolean).join(', ');
+    const L = [];
+    L.push(pick(OPEN.sale, k + 1)(f));
+    if (f.price) L.push(`💰 ${money(f)}${terms(f, true).length ? ' · ' + terms(f, true).join(' · ') : ''}`);
+    else if (terms(f, true).length) L.push('💰 ' + cap(terms(f, true).join(' · ')));
     const key = [];
-    if (f.type !== 'house' && floorStr(f)) key.push(floorStr(f));
-    else if (f.type !== 'house' && f.floors) key.push(`этажей в доме: ${f.floors}`);
-    if (f.type === 'house' && f.floors) key.push(floorStr(f));
-    if (f.kitchen) key.push(`кухня ${fmtA(f.kitchen)} м²`);
-    if (f.series) key.push(isNumSeries(f.series) ? `серия ${f.series}` : lc(f.series));
-    if (f.year) key.push(`${f.year} год постройки`);
-    if (f.condition && !first.includes(condLower(f))) key.push(condLower(f));
-    if (f.heating) key.push(`отопление ${lc(f.heating)}`);
-    if (utilRu(f)) key.push(utilRu(f));
-    if (f.landuse) key.push(`назначение: ${f.landuse}`);
-    if (f.docs) key.push(f.docs);
-    if (key.length) lines.push('• ' + key.join('\n• '));
-    if (f.feat.length) lines.push('Есть: ' + f.feat.map(lc).join(', ') + '.');
-    if (f.landmark || f.nearby) lines.push([f.landmark, f.nearby ? 'Рядом: ' + f.nearby : ''].filter(Boolean).join('. ') + '.');
-    if (f.extra) lines.push(cap(endDot(f.extra)));
-    const pr = [];
-    if (f.price) pr.push(money(f));
-    pr.push(...terms(f));
-    if (pr.length) lines.push(cap(pr.join(', ')) + '.');
-    lines.push(pick(['Покажу в удобное для вас время.', 'Пишите, отвечу быстро.', 'Звоните, договоримся о просмотре.'], k));
-    return { title: cap(title), text: lines.join('\n') };
+    const sz = szRu(f);
+    if (sz) key.push(sz);
+    const fl = [floorStr(f), f.series ? (isNumSeries(f.series) ? `${f.series} серия` : lc(f.series)) : '', f.year ? `${f.year} г.` : ''].filter(Boolean).join(', ');
+    if (fl) key.push(fl);
+    const st = [condLower(f) ? cap(condLower(f)) : '', f.heating ? `отопление ${lc(f.heating)}` : ''].filter(Boolean).join(', ');
+    if (st) key.push(cap(st));
+    if (f.feat.length) key.push('Есть: ' + f.feat.map(lc).join(', '));
+    if (utilRu(f)) key.push(cap(utilRu(f)));
+    if (f.landuse) key.push(`Назначение: ${f.landuse}`);
+    if (f.docs) key.push(`Документы: ${f.docs}`);
+    if (key.length) { L.push(''); L.push(key.map(x => '• ' + x).join('\n')); }
+    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `Рядом: ${f.nearby}` : ''].filter(Boolean);
+    if (loc.length) { L.push(''); L.push(loc.join('\n')); }
+    if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
+    L.push('');
+    L.push(pick(['Покажем в удобное для вас время, пишите.', 'Пишите или звоните, ответим быстро.', 'Звоните, договоримся о просмотре.'], k));
+    return { title, text: squash(L).join('\n') };
   }
-
-  const HOOK = {
-    sale: [
-      f => `🏡 Продажа: ${objName(f)}${where(f) ? ' — ' + where(f) : ''}`,
-      f => `✨ Ищете ${acc(f)}${inDistrict(f)}? Продаётся хороший вариант`,
-      f => `🔑 Продаётся: ${objName(f)}${where(f) ? ', ' + where(f) : ''}`
-    ]
-  };
 
   // Не больше одной пустой строки подряд
   const squash = L => L.filter((x, i) => !(x === '' && (i === 0 || L[i - 1] === '')));
 
-  function slug(s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/gi, ''); }
+  const HOOK = { sale: [
+    f => `${ICON[f.type]} ${cap(objName(f))}${inD(f)}${benefits(f)[0] ? ', ' + benefits(f)[0] : ''}`,
+    f => `${ICON[f.type]} ${cap(objName(f))}${sizeShort(f) ? ' ' + sizeShort(f) : ''}${where(f) ? ' · ' + where(f) : ''}`,
+    f => `${ICON[f.type]} Продаётся ${objName(f)}${inD(f)}`
+  ] };
 
   function insta(d, k = 0) {
     const f = facts(d);
     const L = [];
     L.push(pick(HOOK.sale, k)(f));
+    if (f.price) L.push(`💰 ${money(f)}${terms(f, true).length ? ' · ' + terms(f, true).join(' · ') : ''}`);
     L.push('');
-    if (sizeShort(f)) L.push(`📐 ${sizeShort(f)}`);
-    const ser = f.series ? (isNumSeries(f.series) ? 'серия ' + f.series : lc(f.series)) : '';
-    if (floorStr(f)) L.push(`🏢 ${floorStr(f)}${ser ? ', ' + ser : ''}`);
-    else if (ser) L.push(`🏢 ${cap(ser)}`);
+    const sz = szRu(f);
+    if (sz) L.push(`📐 ${cap(sz)}`);
+    const ser = f.series ? (isNumSeries(f.series) ? `${f.series} серия` : lc(f.series)) : '';
+    if (floorStr(f) || ser) L.push(`🏢 ${cap([floorStr(f), ser].filter(Boolean).join(', '))}`);
     if (f.condition) L.push(`🛠 ${f.condition}`);
     if (f.heating) L.push(`🔥 Отопление: ${lc(f.heating)}`);
     if (f.feat.length) L.push(`✅ ${cap(f.feat.map(lc).join(', '))}`);
-    if (f.landmark) L.push(`📍 ${f.landmark}`);
     if (utilRu(f)) L.push(`💡 ${cap(utilRu(f))}`);
     if (f.landuse) L.push(`🏗 Назначение: ${f.landuse}`);
-    if (f.nearby) L.push(`🚶 Рядом: ${f.nearby}`);
     if (f.docs) L.push(`📄 ${f.docs}`);
+    if (f.landmark || f.nearby) L.push('');
+    if (f.landmark) L.push(`📍 ${f.landmark}`);
+    if (f.nearby) L.push(`🚶 Рядом: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
-    if (f.price) { L.push(''); L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`); }
     L.push('');
-    L.push(pick(['Пишите в директ или звоните, покажем в удобное время 👇', 'Хотите посмотреть? Пишите в директ 📩', 'Запись на просмотр в директ или по телефону 📲'], k));
+    L.push(pick(['📩 Пишите в директ или звоните, покажем в удобное время', '📩 Хотите посмотреть? Напишите в директ', '📲 Запись на показ в директ или по телефону'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
-    if (G.tags) { L.push(''); L.push(G.tags(d)); return { text: squash(L).join('\n') }; }
-    const tags = ['#недвижимостьбишкек', '#бишкек', '#продажабишкек'];
-    if (f.type === 'flat') tags.push('#квартирабишкек', ...(f.rooms ? [`#${f.rooms}комнатная`] : []));
-    if (f.type === 'house') tags.push('#домбишкек', '#продажадомабишкек');
-    if (f.type === 'plot') tags.push('#участокбишкек', '#землябишкек');
-    if (f.type === 'commercial') tags.push('#коммерческаянедвижимость', '#помещениебишкек');
-    if (f.district && slug(f.district).length > 2) tags.push('#' + slug(f.district));
-    if (f.mortgage) tags.push('#ипотекакр');
-    if (f.condition && /евро/i.test(f.condition)) tags.push('#евроремонт');
-    L.push('');
-    L.push([...new Set(tags)].join(' '));
+    if (G.tags) { L.push(''); L.push(G.tags(d)); }
     return { text: squash(L).join('\n') };
   }
 
-  return { facts, house, lalafo, insta, money, utilRu, fmt, fmtA, sot, endDot, squash, isNumSeries, int, num };
+  return { facts, house, lalafo, insta, money, utilRu, terms, benefits, ppmStr, objName, sizeShort, floorStr, ICON, fmt, fmtA, sot, endDot, squash, isNumSeries, int, num };
 })();
 if (typeof module !== 'undefined') module.exports = G;
 
@@ -449,43 +453,45 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   const floorRu = f => f.type !== 'house' && f.floor ? (f.floors ? `${f.floor}/${f.floors} этаж` : `${f.floor} этаж`) : (f.type === 'house' && f.floors ? `${f.floors} ${plural(f.floors, 'этаж', 'этажа', 'этажей')}` : '');
 
-  // ---------- хэштеги ----------
+  // ---------- хэштеги: меньше общих, больше точных ----------
   function slug(s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-яөүң0-9]+/gi, ''); }
-  function tags(d, max = 25) {
-    const f = G.facts(d), t = ['#недвижимостьбишкек', '#бишкек', '#недвижимостькр'];
-    t.push('#продажабишкек');
+  function tags(d, max = 12) {
+    const f = G.facts(d), t = [];
+    const ds = f.district && slug(f.district).length > 2 ? slug(f.district) : '';
     if (f.type === 'flat') {
-      t.push('#квартирабишкек', '#продамквартиру', '#батирсатылат');
-      if (f.rooms) t.push(`#${f.rooms}комнатная`, `#${f.rooms}комнатнаяквартира`);
+      if (f.rooms) t.push(`#${f.rooms}комнатнаябишкек`);
+      t.push('#квартирабишкек');
+      if (ds) t.push('#' + ds);
+      t.push('#продамквартиру', '#батирсатылат');
     }
-    if (f.type === 'house') t.push('#домбишкек', '#продамдом', '#үйсатылат');
-    if (f.type === 'plot') t.push('#участокбишкек', '#продамучасток', '#землябишкек', '#жертилкеси');
-    if (f.type === 'commercial') t.push('#коммерческаянедвижимость', '#помещениебишкек', '#продампомещение');
-    if (f.district && slug(f.district).length > 2) { t.push('#' + slug(f.district)); t.push('#' + slug(f.district) + 'бишкек'); }
+    if (f.type === 'house') { t.push('#домбишкек'); if (ds) t.push('#' + ds); t.push('#продамдом', '#үйсатылат'); }
+    if (f.type === 'plot') { t.push('#участокбишкек'); if (ds) t.push('#' + ds); t.push('#продамучасток', '#жертилкеси'); if (f.landuse === 'ИЖС') t.push('#участокподстроительство'); }
+    if (f.type === 'commercial') { t.push('#коммерческаянедвижимость'); if (ds) t.push('#' + ds); t.push('#помещениебишкек', '#продампомещение'); }
     if (f.series && /^\d+$/.test(f.series)) t.push(`#${f.series}серия`);
     if (f.condition && /евро/i.test(f.condition)) t.push('#евроремонт');
-    if (f.mortgage) t.push('#ипотекакр', '#квартиравипотеку');
+    if (f.mortgage) t.push('#ипотекакр');
     if (f.installment) t.push('#рассрочкабишкек');
+    t.push('#недвижимостьбишкек');
     return [...new Set(t)].slice(0, max).join(' ');
   }
 
-  // ---------- сторис ----------
+  // ---------- сторис: крупно и коротко ----------
   function story(d, k = 0) {
     const f = G.facts(d), L = [];
-    const head = 'Продаётся';
     L.push(pick([
-      `🔥 ${head}: ${nameRu(f, true)}${f.district ? ', ' + f.district : ''}`,
-      `🏡 Новый объект: ${nameRu(f, true)}${f.district ? ', ' + f.district : ''}`,
-      `🔑 ${cap(nameRu(f, true))}${f.district ? ' — ' + f.district : ''}`
+      `${G.ICON[f.type]} ${cap(nameRu(f, true))}${f.district ? ' · ' + f.district : ''}`,
+      `🔥 Продаётся: ${nameRu(f, true)}${f.district ? ', ' + f.district : ''}`,
+      `🔑 ${cap(nameRu(f, true))}${f.district ? ' · ' + f.district : ''}`
     ], k));
+    if (f.price) L.push(`💰 ${money(f)}`);
     const row = [sizeRu(f), floorRu(f), f.condition ? lc(f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const pl = [G.utilRu(f), f.landuse ? 'назначение: ' + f.landuse : ''].filter(Boolean).join(' · ');
     if (pl) L.push(cap(pl));
-    const tr = [f.bargain ? 'торг' : '', f.mortgage ? 'ипотека' : '', f.installment ? 'рассрочка' : ''].filter(Boolean).join(', ');
-    if (f.price) L.push(`💰 ${money(f)}${tr ? ', ' + tr : ''}`);
-    L.push(pick(['Подробности в директ 📩', 'Пишите «хочу», пришлю детали 📩', 'Показ в удобное время, пишите 📲'], k));
-    return { title: tags(d, 10), text: L.join('\n') };
+    const tr = G.terms(f, true);
+    if (tr.length) L.push(cap(tr.join(' · ')));
+    L.push(pick(['Подробности в директ 📩', 'Пишите «+», пришлю детали 📩', 'Покажем в удобное время 📲'], k));
+    return { title: tags(d, 3), text: L.join('\n') };
   }
 
   // ---------- кыргызча ----------
@@ -515,64 +521,60 @@ if (typeof module !== 'undefined') module.exports = G;
   const seriesKy = f => !f.series ? '' : isNum(f.series) ? `${f.series}-серия` : map(KY_SERIES, f.series);
   function termsKy(f) {
     const t = [];
-    if (f.bargain) t.push('соодалашууга болот');
-    if (f.mortgage) t.push('ипотекага ылайыктуу');
+    if (f.mortgage) t.push('ипотекага болот');
     if (f.installment) t.push('бөлүп төлөөгө болот');
     return t;
   }
+  const szKy = f => f.type === 'house' ? [f.area ? `үй ${fmtA(f.area)} м²` : '', f.land ? `жер ${fmtA(f.land)} сотых` : ''].filter(Boolean).join(', ') : [f.area && f.type !== 'plot' ? `${fmtA(f.area)} м²` : '', f.kitchen ? `ашкана ${fmtA(f.kitchen)} м²` : '', f.land ? `${fmtA(f.land)} сотых` : ''].filter(Boolean).join(', ');
+  const inDKy = f => f.district ? `, ${f.district}` : '';
   function lalafoKy(d, k = 0) {
     const f = G.facts(d), L = [];
-    const title = [`${actKy(f)}: ${nameKy(f)}`, sizeKy(f), f.district].filter(Boolean).join(', ');
-    L.push(`${actKy(f)}: ${nameKy(f)}${f.district ? ', ' + f.district : ''}${f.condition ? ', ' + map(KY_COND, f.condition) : ''}.`);
+    const title = [cap(nameKy(f)), sizeKy(f), floorKy(f), f.district].filter(Boolean).join(', ');
+    L.push(`${actKy(f)}: ${nameKy(f)}${inDKy(f)}${f.condition ? ', ' + map(KY_COND, f.condition) : ''}.`);
+    if (f.price) L.push(`💰 ${moneyKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`);
+    else if (termsKy(f).length) L.push('💰 ' + cap(termsKy(f).join(' · ')));
     const key = [];
-    if (f.type === 'house') {
-      if (f.area) key.push(`Үйдүн аянты: ${fmtA(f.area)} м²`);
-      if (f.land) key.push(`Жер: ${fmtA(f.land)} сотых`);
-    } else if (sizeKy(f)) key.push(`Аянты: ${sizeKy(f)}${f.kitchen ? ', ашканасы ' + fmtA(f.kitchen) + ' м²' : ''}`);
-    if (f.type !== 'house' && f.floor) key.push(`Кабаты: ${f.floors ? f.floor + '/' + f.floors : f.floor}`);
-    else if (f.type !== 'house' && f.floors) key.push(`Үйдүн кабаттары: ${f.floors}`);
-    if (f.type === 'house' && f.floors) key.push(`Кабаттары: ${f.floors}`);
-    if (f.series) key.push(isNum(f.series) ? `Сериясы: ${f.series}` : `Үйдүн түрү: ${map(KY_SERIES, f.series)}`);
-    if (f.year) key.push(`Курулган жылы: ${f.year}`);
+    const sz = szKy(f);
+    if (sz) key.push(sz);
+    const fl = [floorKy(f), seriesKy(f), f.year ? `${f.year}-ж. курулган` : ''].filter(Boolean).join(', ');
+    if (fl) key.push(cap(fl));
     if (f.heating) key.push(`Жылытуу: ${map(KY_HEAT, f.heating)}`);
-    if (utilKy(f)) key.push(`Коммуникациялар: ${utilKy(f)}`);
+    if (f.feat.length) key.push('Бар: ' + f.feat.map(x => map(KY_FEAT, x)).join(', '));
+    if (utilKy(f)) key.push(cap(utilKy(f)));
     if (landKy(f)) key.push(`Жердин багыты: ${landKy(f)}`);
     if (f.docs) key.push(`Документтер: ${map(KY_DOCS, f.docs)}`);
-    if (key.length) L.push('• ' + key.join('\n• '));
-    if (f.feat.length) L.push('Бар: ' + f.feat.map(x => map(KY_FEAT, x)).join(', ') + '.');
-    if (f.landmark) L.push(`Дареги: ${f.landmark}.`);
-    if (f.nearby) L.push(`Жанында: ${f.nearby}.`);
-    if (f.extra) L.push(cap(endDot(f.extra)));
-    const pr = [];
-    if (f.price) pr.push('Баасы: ' + moneyKy(f));
-    pr.push(...termsKy(f));
-    if (pr.length) L.push(cap(pr.join(', ')) + '.');
-    L.push(pick(['Ыңгайлуу убакта көрсөтөбүз.', 'Жазыңыз, тез жооп берем.', 'Чалыңыз, көрүүгө убакыт белгилейбиз.'], k));
-    return { title, text: L.join('\n') };
+    if (key.length) { L.push(''); L.push(key.map(x => '• ' + x).join('\n')); }
+    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `Жанында: ${f.nearby}` : ''].filter(Boolean);
+    if (loc.length) { L.push(''); L.push(loc.join('\n')); }
+    if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
+    L.push('');
+    L.push(pick(['Ыңгайлуу убакта көрсөтөбүз, жазыңыз.', 'Жазыңыз же чалыңыз, тез жооп беребиз.', 'Чалыңыз, көрүүгө убакыт белгилейбиз.'], k));
+    return { title, text: squash(L).join('\n') };
   }
   function instaKy(d, k = 0) {
     const f = G.facts(d), L = [];
     L.push(pick([
-      `🏡 ${actKy(f)}: ${nameKy(f)}${f.district ? ' — ' + f.district : ''}`,
-      `✨ Жаңы сунуш: ${nameKy(f)}${f.district ? ', ' + f.district : ''}`,
-      `🔑 ${cap(nameKy(f))}${f.district ? ', ' + f.district : ''} — сатылат`
+      `${G.ICON[f.type]} ${cap(nameKy(f))}${inDKy(f)}${f.condition ? ', ' + map(KY_COND, f.condition) : ''}`,
+      `${G.ICON[f.type]} ${cap(nameKy(f))}${sizeKy(f) ? ' ' + sizeKy(f) : ''}${f.district ? ' · ' + f.district : ''}`,
+      `${G.ICON[f.type]} Сатылат: ${nameKy(f)}${inDKy(f)}`
     ], k));
+    if (f.price) L.push(`💰 ${moneyKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`);
     L.push('');
-    if (sizeKy(f)) L.push(`📐 ${sizeKy(f)}`);
-    if (floorKy(f)) L.push(`🏢 ${floorKy(f)}${seriesKy(f) ? ', ' + seriesKy(f) : ''}`);
-    else if (seriesKy(f)) L.push(`🏢 ${cap(seriesKy(f))}`);
+    const sz = szKy(f);
+    if (sz) L.push(`📐 ${cap(sz)}`);
+    if (floorKy(f) || seriesKy(f)) L.push(`🏢 ${cap([floorKy(f), seriesKy(f)].filter(Boolean).join(', '))}`);
     if (f.condition) L.push(`🛠 ${cap(map(KY_COND, f.condition))}`);
     if (f.heating) L.push(`🔥 Жылытуу: ${map(KY_HEAT, f.heating)}`);
     if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(KY_FEAT, x)).join(', '))}`);
-    if (f.landmark) L.push(`📍 ${f.landmark}`);
     if (utilKy(f)) L.push(`💡 ${cap(utilKy(f))}`);
     if (landKy(f)) L.push(`🏗 Жердин багыты: ${landKy(f)}`);
-    if (f.nearby) L.push(`🚶 Жанында: ${f.nearby}`);
     if (f.docs) L.push(`📄 ${map(KY_DOCS, f.docs)}`);
+    if (f.landmark || f.nearby) L.push('');
+    if (f.landmark) L.push(`📍 ${f.landmark}`);
+    if (f.nearby) L.push(`🚶 Жанында: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
-    if (f.price) { L.push(''); L.push(`💰 ${moneyKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`); }
     L.push('');
-    L.push(pick(['Директке жазыңыз же чалыңыз 👇', 'Көргүңүз келеби? Директке жазыңыз 📩', 'Көрүүгө жазылуу: директ же телефон 📲'], k));
+    L.push(pick(['📩 Директке жазыңыз же чалыңыз', '📩 Көргүңүз келеби? Директке жазыңыз', '📲 Көрүүгө жазылуу: директ же телефон'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
     L.push('');
     L.push(tags(d));
@@ -580,14 +582,15 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function storyKy(d, k = 0) {
     const f = G.facts(d), L = [];
-    L.push(pick([`🔥 ${actKy(f)}: ${nameKy(f)}${f.district ? ', ' + f.district : ''}`, `🏡 Жаңы объект: ${nameKy(f)}${f.district ? ', ' + f.district : ''}`, `🔑 ${cap(nameKy(f))}${f.district ? ' — ' + f.district : ''}`], k));
+    L.push(pick([`${G.ICON[f.type]} ${cap(nameKy(f))}${f.district ? ' · ' + f.district : ''}`, `🔥 Сатылат: ${nameKy(f)}${inDKy(f)}`, `🔑 ${cap(nameKy(f))}${f.district ? ' · ' + f.district : ''}`], k));
+    if (f.price) L.push(`💰 ${moneyKy(f)}`);
     const row = [sizeKy(f), floorKy(f), f.condition ? map(KY_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const plk = [utilKy(f), landKy(f) ? 'жердин багыты: ' + landKy(f) : ''].filter(Boolean).join(' · ');
     if (plk) L.push(cap(plk));
-    if (f.price) L.push(`💰 ${moneyKy(f)}${termsKy(f).length ? ', ' + termsKy(f).join(', ') : ''}`);
+    if (termsKy(f).length) L.push(cap(termsKy(f).join(' · ')));
     L.push(pick(['Толук маалымат директте 📩', 'Директке жазыңыз 📩', 'Ыңгайлуу убакта көрсөтөбүз 📲'], k));
-    return { title: tags(d, 10), text: L.join('\n') };
+    return { title: tags(d, 3), text: L.join('\n') };
   }
 
   Object.assign(G, { tags, story, lalafoKy, instaKy, storyKy });
@@ -629,64 +632,61 @@ if (typeof module !== 'undefined') module.exports = G;
   const land = f => f.landuse ? (EN_LAND[f.landuse] || f.landuse) : '';
   function terms(f) {
     const t = [];
-    if (f.bargain) t.push('negotiable');
-    if (f.mortgage) t.push('suitable for mortgage');
-    if (f.installment) t.push('installment plan available');
+    if (f.mortgage) t.push('mortgage possible');
+    if (f.installment) t.push('installment plan');
     return t;
   }
+  const szEn = f => f.type === 'house' ? [f.area ? `house ${numEn(f.area)} m²` : '', f.land ? `land ${size({ ...f, area: null })}` : ''].filter(Boolean).join(', ') : [f.area && f.type !== 'plot' ? `${numEn(f.area)} m²` : '', f.kitchen ? `kitchen ${numEn(f.kitchen)} m²` : '', f.land ? size({ ...f, area: null }) : ''].filter(Boolean).join(', ');
+  const ppm = f => f.ppm ? (f.cur === '$' ? '$' + fmtEn(f.ppm) : fmtEn(f.ppm) + ' KGS') + '/m²' : '';
 
   function lalafoEn(d, k = 0) {
     const f = G.facts(d), L = [];
-    const title = [`${act(f)}: ${name(f)}`, size(f), f.district].filter(Boolean).join(', ');
+    const title = [cap(name(f)), size(f), floor(f), f.district].filter(Boolean).join(', ');
     L.push(`${act(f)}: ${name(f)}${f.district ? ', ' + f.district : ''}${f.condition ? ', ' + map(EN_COND, f.condition) : ''}.`);
+    if (f.price) L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
+    else if (terms(f).length) L.push('💰 ' + cap(terms(f).join(' · ')));
     const key = [];
-    if (f.type === 'house') {
-      if (f.area) key.push(`House area: ${numEn(f.area)} m²`);
-      if (f.land) key.push(`Land: ${size({ ...f, area: null })}`);
-    } else if (size(f)) key.push(`Area: ${size(f)}${f.kitchen ? ', kitchen ' + numEn(f.kitchen) + ' m²' : ''}`);
-    if (floor(f)) key.push(cap(floor(f)));
-    else if (f.type !== 'house' && f.floors) key.push(`${f.floors}-story building`);
-    if (series(f)) key.push(`Building: ${series(f)}`);
-    if (f.year) key.push(`Year built: ${f.year}`);
+    const sz = szEn(f);
+    if (sz) key.push(sz);
+    const fl = [floor(f), series(f), f.year ? `built ${f.year}` : ''].filter(Boolean).join(', ');
+    if (fl) key.push(cap(fl));
     if (f.heating) key.push(`Heating: ${map(EN_HEAT, f.heating)}`);
-    if (util(f)) key.push(`Utilities: ${util(f)}`);
+    if (f.feat.length) key.push('Features: ' + f.feat.map(x => map(EN_FEAT, x)).join(', '));
+    if (util(f)) key.push(cap(util(f)));
     if (land(f)) key.push(`Land use: ${land(f)}`);
     if (f.docs) key.push(`Documents: ${map(EN_DOCS, f.docs)}`);
-    if (key.length) L.push('• ' + key.join('\n• '));
-    if (f.feat.length) L.push('Features: ' + f.feat.map(x => map(EN_FEAT, x)).join(', ') + '.');
-    if (f.landmark) L.push(`Location: ${f.landmark}.`);
-    if (f.nearby) L.push(`Nearby: ${f.nearby}.`);
-    if (f.extra) L.push(cap(endDot(f.extra)));
-    const pr = [];
-    if (f.price) pr.push('Price: ' + money(f));
-    pr.push(...terms(f));
-    if (pr.length) L.push(cap(pr.join(', ')) + '.');
-    L.push(pick(['Viewings at a time that suits you.', "Message me and I'll reply quickly.", 'Call to arrange a viewing.'], k));
-    return { title, text: L.join('\n') };
+    if (key.length) { L.push(''); L.push(key.map(x => '• ' + x).join('\n')); }
+    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `Nearby: ${f.nearby}` : ''].filter(Boolean);
+    if (loc.length) { L.push(''); L.push(loc.join('\n')); }
+    if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
+    L.push('');
+    L.push(pick(['Viewings at a time that suits you.', "Message or call, we'll reply quickly.", 'Call to arrange a viewing.'], k));
+    return { title, text: squash(L).join('\n') };
   }
   function instaEn(d, k = 0) {
     const f = G.facts(d), L = [];
     L.push(pick([
-      `🏡 ${act(f)}: ${name(f)}${f.district ? ' — ' + f.district : ''}`,
-      `✨ New listing: ${name(f)}${f.district ? ', ' + f.district : ''}`,
-      `🔑 ${cap(name(f))}${f.district ? ', ' + f.district : ''} — for sale`
+      `${G.ICON[f.type]} ${cap(name(f))}${f.district ? ' in ' + f.district : ''}${f.condition ? ', ' + map(EN_COND, f.condition) : ''}`,
+      `${G.ICON[f.type]} ${cap(name(f))}${size(f) ? ', ' + size(f) : ''}${f.district ? ' · ' + f.district : ''}`,
+      `${G.ICON[f.type]} For sale: ${name(f)}${f.district ? ', ' + f.district : ''}`
     ], k));
+    if (f.price) L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
     L.push('');
-    if (size(f)) L.push(`📐 ${size(f)}`);
-    if (floor(f)) L.push(`🏢 ${cap(floor(f))}${series(f) ? ', ' + series(f) : ''}`);
-    else if (series(f)) L.push(`🏢 ${cap(series(f))}`);
+    const sz = szEn(f);
+    if (sz) L.push(`📐 ${cap(sz)}`);
+    if (floor(f) || series(f)) L.push(`🏢 ${cap([floor(f), series(f)].filter(Boolean).join(', '))}`);
     if (f.condition) L.push(`🛠 ${cap(map(EN_COND, f.condition))}`);
     if (f.heating) L.push(`🔥 Heating: ${map(EN_HEAT, f.heating)}`);
     if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(EN_FEAT, x)).join(', '))}`);
-    if (f.landmark) L.push(`📍 ${f.landmark}`);
     if (util(f)) L.push(`💡 ${cap(util(f))}`);
     if (land(f)) L.push(`🏗 Land use: ${land(f)}`);
-    if (f.nearby) L.push(`🚶 Nearby: ${f.nearby}`);
     if (f.docs) L.push(`📄 ${map(EN_DOCS, f.docs)}`);
+    if (f.landmark || f.nearby) L.push('');
+    if (f.landmark) L.push(`📍 ${f.landmark}`);
+    if (f.nearby) L.push(`🚶 Nearby: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
-    if (f.price) { L.push(''); L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`); }
     L.push('');
-    L.push(pick(['DM or call to book a viewing 👇', 'Want to see it? Send a DM 📩', 'Viewings by DM or phone 📲'], k));
+    L.push(pick(['📩 DM or call to book a viewing', '📩 Want to see it? Send a DM', '📲 Viewings by DM or phone'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
     L.push('');
     L.push(G.tags(d));
@@ -694,14 +694,15 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function storyEn(d, k = 0) {
     const f = G.facts(d), L = [];
-    L.push(pick([`🔥 ${act(f)}: ${name(f)}${f.district ? ', ' + f.district : ''}`, `🏡 New listing: ${name(f)}${f.district ? ', ' + f.district : ''}`, `🔑 ${cap(name(f))}${f.district ? ' — ' + f.district : ''}`], k));
+    L.push(pick([`${G.ICON[f.type]} ${cap(name(f))}${f.district ? ' · ' + f.district : ''}`, `🔥 For sale: ${name(f)}${f.district ? ', ' + f.district : ''}`, `🔑 ${cap(name(f))}${f.district ? ' · ' + f.district : ''}`], k));
+    if (f.price) L.push(`💰 ${money(f)}`);
     const row = [size(f), floor(f), f.condition ? map(EN_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const ple = [util(f), land(f) ? 'land use: ' + land(f) : ''].filter(Boolean).join(' · ');
     if (ple) L.push(cap(ple));
-    if (f.price) L.push(`💰 ${money(f)}${terms(f).length ? ', ' + terms(f).join(', ') : ''}`);
+    if (terms(f).length) L.push(cap(terms(f).join(' · ')));
     L.push(pick(['DM for details 📩', 'Send a DM 📩', 'Viewings at a time that suits you 📲'], k));
-    return { title: G.tags(d, 10), text: L.join('\n') };
+    return { title: G.tags(d, 3), text: L.join('\n') };
   }
 
   // Двуязычный текст: русский блок, разделитель, второй блок. Хэштеги и телефон один раз, в конце.
