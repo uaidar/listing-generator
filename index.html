@@ -59,6 +59,17 @@ button.main{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 #hl .b{grid-row:1/3;grid-column:2;display:flex;gap:6px}
 #hl .b button{padding:0 12px}
 #hl .del{color:var(--danger)}
+#hl .ctl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#hl .ctl select{width:auto;margin:0;min-height:36px;padding:0 8px;font-size:14px}
+#hl .pub{min-height:36px;padding:0 10px;font-size:13px;font-weight:600}
+#hl .pub.on{border-color:var(--ink)}
+#hl .due{grid-column:1/-1;color:var(--danger);font-weight:600}
+#hl li.sold{opacity:.6}
+.quick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px}
+details.tool{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+details.tool summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details.tool[open]{padding-bottom:12px}
+.anr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .share{display:flex;gap:8px;margin-top:12px}
 .share>*{flex:1 1 0}
 .pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
@@ -82,6 +93,8 @@ button.link{border:0;background:none;padding:0 4px;min-height:44px;text-decorati
 <div class="seg" id="type" role="group" aria-label="Тип объекта">
 <button type="button" data-v="flat">Квартира</button><button type="button" data-v="house">Дом</button><button type="button" data-v="plot">Участок</button><button type="button" data-v="commercial">Помещение</button>
 </div>
+<div class="quick"><label>Быстрый ввод одной строкой<input id="quick" placeholder="2к 65м 5/9 Джал 82к евро ипотека" autocomplete="off" enterkeyhint="done"></label><button type="button" id="quickgo">Заполнить</button></div>
+<p class="note" id="quicknote" hidden></p>
 <p class="note" id="ex">Сейчас в форме пример. Замените его данными своего объекта.</p>
 </section>
 <section>
@@ -123,12 +136,30 @@ button.link{border:0;background:none;padding:0 4px;min-height:44px;text-decorati
 <div class="grid">
 <label>Цена<input name="price" inputmode="decimal"></label>
 <label>Валюта<select name="currency"><option value="usd">Доллары, $</option><option value="som">Сомы</option></select></label>
+<label class="w">Цена до снижения<input name="oldPrice" inputmode="decimal" placeholder="Если снижали: в тексте будет «было … , стало …»"></label>
 </div>
 <div class="chips" style="margin-top:10px">
 
 <label><input type="checkbox" name="mortgage">Ипотека</label>
 <label><input type="checkbox" name="installment">Рассрочка</label>
 </div>
+<details class="tool" id="calc"><summary>Платёж в месяц: ипотека или рассрочка</summary>
+<div class="grid">
+<label>Что считаем<select name="mkind"><option value="mortgage">Ипотека</option><option value="installment">Рассрочка</option></select></label>
+<label>Взнос, %<input name="mdown" inputmode="decimal" placeholder="30"></label>
+<label>Ставка, % годовых<input name="mrate" inputmode="decimal" placeholder="0, если без процентов"></label>
+<label>Срок, лет<input name="myears" inputmode="decimal" placeholder="10"></label>
+</div>
+<p class="note" id="calcout"></p>
+<div class="chips" style="margin-top:8px"><label><input type="checkbox" name="monthlyOn">Добавить в объявление «от N в месяц»</label></div>
+<p class="note">Ставку и условия возьмите у банка или застройщика. Генератор считает только по вашим цифрам.</p>
+</details>
+<details class="tool" id="anal"><summary>Цена по аналогам</summary>
+<p class="note">Внесите 3–6 похожих объектов: площадь и цену в той же валюте, что и ваш объект. Это ориентир для разговора с собственником, а не оценка.</p>
+<div class="anr"><input name="an_a1" inputmode="decimal" placeholder="Площадь, м²" aria-label="Площадь аналога 1"><input name="an_p1" inputmode="decimal" placeholder="Цена" aria-label="Цена аналога 1"></div><div class="anr"><input name="an_a2" inputmode="decimal" placeholder="Площадь, м²" aria-label="Площадь аналога 2"><input name="an_p2" inputmode="decimal" placeholder="Цена" aria-label="Цена аналога 2"></div><div class="anr"><input name="an_a3" inputmode="decimal" placeholder="Площадь, м²" aria-label="Площадь аналога 3"><input name="an_p3" inputmode="decimal" placeholder="Цена" aria-label="Цена аналога 3"></div><div class="anr"><input name="an_a4" inputmode="decimal" placeholder="Площадь, м²" aria-label="Площадь аналога 4"><input name="an_p4" inputmode="decimal" placeholder="Цена" aria-label="Цена аналога 4"></div><div class="anr"><input name="an_a5" inputmode="decimal" placeholder="Площадь, м²" aria-label="Площадь аналога 5"><input name="an_p5" inputmode="decimal" placeholder="Цена" aria-label="Цена аналога 5"></div><div class="anr"><input name="an_a6" inputmode="decimal" placeholder="Площадь, м²" aria-label="Площадь аналога 6"><input name="an_p6" inputmode="decimal" placeholder="Цена" aria-label="Цена аналога 6"></div>
+<p class="note" id="anout"></p>
+<button type="button" id="anuse" hidden style="margin-top:8px">Подставить середину в цену</button>
+</details>
 <label style="margin-top:12px">Ваше имя и рабочий телефон (для Instagram)<input name="contact" placeholder="Имя, 0555 000 000"></label>
 <p class="note">Данные клиентов здесь не нужны. Черновик хранится только в этом браузере.</p>
 <div class="acts"><button type="button" id="clear">Очистить форму</button></div>
@@ -167,6 +198,7 @@ button.link{border:0;background:none;padding:0 4px;min-height:44px;text-decorati
 <section id="hist">
 <div class="row"><h2 style="margin:0">Мои объявления <span id="hn"></span></h2></div>
 <input id="hq" type="search" placeholder="Поиск по району, цене, тексту" aria-label="Поиск в истории">
+<p class="note" id="hdue" hidden></p>
 <ul id="hl"></ul>
 <p class="note" id="hs">Загружаю историю…</p>
 <div class="acts"><button type="button" id="hexp">Сохранить историю в файл</button><label class="pick">Загрузить из файла<input type="file" id="himp" accept=".json,application/json"></label></div>
@@ -240,6 +272,22 @@ const G = (() => {
     f.landuse = clean(d.landuse);
     const ok = { power: 'plot', water: 'plot', gas: 'plot', landuse: 'plot', rooms: 'flat house', area: 'flat house commercial', kitchen: 'flat', land: 'house plot', floor: 'flat commercial', floors: 'flat house commercial', series: 'flat', year: 'flat house commercial', condition: 'flat house commercial', heating: 'flat house commercial', feat: 'flat house commercial' };
     for (const x in ok) if (!ok[x].split(' ').includes(f.type)) f[x] = x === 'feat' ? [] : (typeof f[x] === 'string' ? '' : null);
+    // Снижение цены: прежняя цена показывается, только если она выше нынешней
+    f.oldPrice = num(d.oldPrice); if (!f.price || !f.oldPrice || f.oldPrice <= f.price) f.oldPrice = null;
+    // Платёж в месяц: ставки и условия вводит сам риелтор
+    f.monthly = null;
+    if (d.monthlyOn && f.price) {
+      const down = Math.min(95, Math.max(0, parseFloat(String(d.mdown ?? '').replace(',', '.')) || 0));
+      const rate = Math.max(0, parseFloat(String(d.mrate ?? '').replace(',', '.')) || 0);
+      const years = Math.min(30, Math.max(0, parseFloat(String(d.myears ?? '').replace(',', '.')) || 0));
+      const n = Math.round(years * 12);
+      if (n > 0) {
+        const P = f.price * (1 - down / 100), r = rate / 1200;
+        let pay = r > 0 ? P * r / (1 - Math.pow(1 + r, -n)) : P / n;
+        const step = f.cur === '$' ? 10 : 100; pay = Math.ceil(pay / step) * step;
+        f.monthly = { pay, down, rate, years, kind: d.mkind === 'installment' ? 'installment' : 'mortgage' };
+      }
+    }
     f.ppm = f.price && f.area && (f.type === 'flat' || f.type === 'commercial') ? f.price / f.area : null;
     if (f.ppm !== null && Math.round(f.ppm) < 1) f.ppm = null;
     return f;
@@ -306,6 +354,10 @@ const G = (() => {
     if (f.installment) t.push(short ? 'рассрочка' : 'возможна рассрочка');
     return t;
   }
+  const moneyN = (f, n) => f.cur === '$' ? '$' + fmt(n) : fmt(n) + ' сом';
+  const wasRu = f => f.oldPrice ? ` (было ${moneyN(f, f.oldPrice)})` : '';
+  const yrs = n => `${fmtA(n)} ${Number.isInteger(n) ? plural(n, 'год', 'года', 'лет') : 'года'}`;
+  const monthlyRu = f => !f.monthly ? '' : `${f.monthly.kind === 'installment' ? 'В рассрочку' : 'В ипотеку'} от ${moneyN(f, f.monthly.pay)} в месяц (взнос ${fmtA(f.monthly.down)}%, ${yrs(f.monthly.years)}${f.monthly.rate ? ', ' + fmtA(f.monthly.rate) + '% годовых' : ''})`;
   const ppmStr = f => f.ppm ? (f.cur === '$' ? '$' + fmt(f.ppm) : fmt(f.ppm) + ' сом') + '/м²' : '';
   const isGoodCond = f => /евро|хорош|дизайн/i.test(f.condition);
   const isRawCond = f => /псо|чернов|самоотдел/i.test(f.condition);
@@ -347,7 +399,7 @@ const G = (() => {
     p.push(pick(OPEN.sale, k)(f));
     if (f.price) {
       const t = terms(f);
-      p.push(`Цена: ${money(f)}${ppmStr(f) ? ' (' + ppmStr(f) + ')' : ''}.` + (t.length ? ' ' + cap(t.join(', ')) + '.' : ''));
+      p.push((f.oldPrice ? `Цена снижена: было ${moneyN(f, f.oldPrice)}, теперь ${money(f)}` : `Цена: ${money(f)}`) + `${ppmStr(f) ? ' (' + ppmStr(f) + ')' : ''}.` + (t.length ? ' ' + cap(t.join(', ')) + '.' : '') + (f.monthly ? ' ' + monthlyRu(f) + '.' : ''));
     } else if (terms(f).length) p.push(cap(terms(f).join(', ')) + '.');
     const fe = features(f);
     if (fe.length) p.push(`${f.type === 'flat' ? 'О квартире' : f.type === 'house' ? 'О доме' : f.type === 'plot' ? 'Об участке' : 'О помещении'}:\n` + fe.map(x => '— ' + x).join('\n'));
@@ -365,8 +417,10 @@ const G = (() => {
     const title = [cap(objName(f, true)), sizeShort(f), f.type !== 'house' && floorStr(f) ? floorStr(f).replace(' этаж', ' эт.') : '', where(f)].filter(Boolean).join(', ');
     const L = [];
     L.push(pick(OPEN.sale, k + 1)(f));
-    if (f.price) L.push(`💰 ${money(f)}${terms(f, true).length ? ' · ' + terms(f, true).join(' · ') : ''}`);
+    if (f.oldPrice) L.push('🔻 Цена снижена');
+    if (f.price) L.push(`💰 ${money(f)}${wasRu(f)}${terms(f, true).length ? ' · ' + terms(f, true).join(' · ') : ''}`);
     else if (terms(f, true).length) L.push('💰 ' + cap(terms(f, true).join(' · ')));
+    if (f.monthly) L.push('🏦 ' + monthlyRu(f));
     const key = [];
     const sz = szRu(f);
     if (sz) key.push(sz);
@@ -400,7 +454,9 @@ const G = (() => {
     const f = facts(d);
     const L = [];
     L.push(pick(HOOK.sale, k)(f));
-    if (f.price) L.push(`💰 ${money(f)}${terms(f, true).length ? ' · ' + terms(f, true).join(' · ') : ''}`);
+    if (f.oldPrice) L.push('🔻 Цена снижена');
+    if (f.price) L.push(`💰 ${money(f)}${wasRu(f)}${terms(f, true).length ? ' · ' + terms(f, true).join(' · ') : ''}`);
+    if (f.monthly) L.push('🏦 ' + monthlyRu(f));
     L.push('');
     const sz = szRu(f);
     if (sz) L.push(`📐 ${cap(sz)}`);
@@ -423,7 +479,7 @@ const G = (() => {
     return { text: squash(L).join('\n') };
   }
 
-  return { facts, house, lalafo, insta, money, utilRu, terms, benefits, ppmStr, objName, sizeShort, floorStr, ICON, fmt, fmtA, sot, endDot, squash, isNumSeries, int, num };
+  return { facts, house, lalafo, insta, money, utilRu, terms, moneyN, monthlyRu, wasRu, benefits, ppmStr, objName, sizeShort, floorStr, ICON, fmt, fmtA, sot, endDot, squash, isNumSeries, int, num };
 })();
 if (typeof module !== 'undefined') module.exports = G;
 
@@ -483,7 +539,9 @@ if (typeof module !== 'undefined') module.exports = G;
       `🔥 Продаётся: ${nameRu(f, true)}${f.district ? ', ' + f.district : ''}`,
       `🔑 ${cap(nameRu(f, true))}${f.district ? ' · ' + f.district : ''}`
     ], k));
-    if (f.price) L.push(`💰 ${money(f)}`);
+    if (f.oldPrice) L.push('🔻 Цена снижена');
+    if (f.price) L.push(`💰 ${money(f)}${G.wasRu(f)}`);
+    if (f.monthly) L.push(`🏦 от ${G.moneyN(f, f.monthly.pay)} в месяц`);
     const row = [sizeRu(f), floorRu(f), f.condition ? lc(f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const pl = [G.utilRu(f), f.landuse ? 'назначение: ' + f.landuse : ''].filter(Boolean).join(' · ');
@@ -526,13 +584,17 @@ if (typeof module !== 'undefined') module.exports = G;
     return t;
   }
   const szKy = f => f.type === 'house' ? [f.area ? `үй ${fmtA(f.area)} м²` : '', f.land ? `жер ${fmtA(f.land)} сотых` : ''].filter(Boolean).join(', ') : [f.area && f.type !== 'plot' ? `${fmtA(f.area)} м²` : '', f.kitchen ? `ашкана ${fmtA(f.kitchen)} м²` : '', f.land ? `${fmtA(f.land)} сотых` : ''].filter(Boolean).join(', ');
+  const wasKy = f => f.oldPrice ? ` (мурда ${G.moneyN(f, f.oldPrice)})` : '';
+  const monthlyKy = f => !f.monthly ? '' : `Айына ${G.moneyN(f, f.monthly.pay)} (${f.monthly.kind === 'installment' ? 'бөлүп төлөө' : 'ипотека'}, алгачкы төлөм ${fmtA(f.monthly.down)}%, ${fmtA(f.monthly.years)} жыл${f.monthly.rate ? ', жылдык ' + fmtA(f.monthly.rate) + '%' : ''})`;
   const inDKy = f => f.district ? `, ${f.district}` : '';
   function lalafoKy(d, k = 0) {
     const f = G.facts(d), L = [];
     const title = [cap(nameKy(f)), sizeKy(f), floorKy(f), f.district].filter(Boolean).join(', ');
     L.push(`${actKy(f)}: ${nameKy(f)}${inDKy(f)}${f.condition ? ', ' + map(KY_COND, f.condition) : ''}.`);
-    if (f.price) L.push(`💰 ${moneyKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`);
+    if (f.oldPrice) L.push('🔻 Баасы түштү');
+    if (f.price) L.push(`💰 ${moneyKy(f)}${wasKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`);
     else if (termsKy(f).length) L.push('💰 ' + cap(termsKy(f).join(' · ')));
+    if (f.monthly) L.push('🏦 ' + monthlyKy(f));
     const key = [];
     const sz = szKy(f);
     if (sz) key.push(sz);
@@ -558,7 +620,9 @@ if (typeof module !== 'undefined') module.exports = G;
       `${G.ICON[f.type]} ${cap(nameKy(f))}${sizeKy(f) ? ' ' + sizeKy(f) : ''}${f.district ? ' · ' + f.district : ''}`,
       `${G.ICON[f.type]} Сатылат: ${nameKy(f)}${inDKy(f)}`
     ], k));
-    if (f.price) L.push(`💰 ${moneyKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`);
+    if (f.oldPrice) L.push('🔻 Баасы түштү');
+    if (f.price) L.push(`💰 ${moneyKy(f)}${wasKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`);
+    if (f.monthly) L.push('🏦 ' + monthlyKy(f));
     L.push('');
     const sz = szKy(f);
     if (sz) L.push(`📐 ${cap(sz)}`);
@@ -583,7 +647,9 @@ if (typeof module !== 'undefined') module.exports = G;
   function storyKy(d, k = 0) {
     const f = G.facts(d), L = [];
     L.push(pick([`${G.ICON[f.type]} ${cap(nameKy(f))}${f.district ? ' · ' + f.district : ''}`, `🔥 Сатылат: ${nameKy(f)}${inDKy(f)}`, `🔑 ${cap(nameKy(f))}${f.district ? ' · ' + f.district : ''}`], k));
-    if (f.price) L.push(`💰 ${moneyKy(f)}`);
+    if (f.oldPrice) L.push('🔻 Баасы түштү');
+    if (f.price) L.push(`💰 ${moneyKy(f)}${wasKy(f)}`);
+    if (f.monthly) L.push(`🏦 айына ${G.moneyN(f, f.monthly.pay)}`);
     const row = [sizeKy(f), floorKy(f), f.condition ? map(KY_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const plk = [utilKy(f), landKy(f) ? 'жердин багыты: ' + landKy(f) : ''].filter(Boolean).join(' · ');
@@ -637,14 +703,19 @@ if (typeof module !== 'undefined') module.exports = G;
     return t;
   }
   const szEn = f => f.type === 'house' ? [f.area ? `house ${numEn(f.area)} m²` : '', f.land ? `land ${size({ ...f, area: null })}` : ''].filter(Boolean).join(', ') : [f.area && f.type !== 'plot' ? `${numEn(f.area)} m²` : '', f.kitchen ? `kitchen ${numEn(f.kitchen)} m²` : '', f.land ? size({ ...f, area: null }) : ''].filter(Boolean).join(', ');
+  const moneyNE = (f, n) => f.cur === '$' ? '$' + fmtEn(n) : fmtEn(n) + ' KGS';
+  const was = f => f.oldPrice ? ` (was ${moneyNE(f, f.oldPrice)})` : '';
+  const monthly = f => !f.monthly ? '' : `From ${moneyNE(f, f.monthly.pay)}/month with ${f.monthly.kind === 'installment' ? 'an installment plan' : 'a mortgage'} (${numEn(f.monthly.down)}% down, ${numEn(f.monthly.years)} ${f.monthly.years === 1 ? 'year' : 'years'}${f.monthly.rate ? ', ' + numEn(f.monthly.rate) + '% a year' : ''})`;
   const ppm = f => f.ppm ? (f.cur === '$' ? '$' + fmtEn(f.ppm) : fmtEn(f.ppm) + ' KGS') + '/m²' : '';
 
   function lalafoEn(d, k = 0) {
     const f = G.facts(d), L = [];
     const title = [cap(name(f)), size(f), floor(f), f.district].filter(Boolean).join(', ');
     L.push(`${act(f)}: ${name(f)}${f.district ? ', ' + f.district : ''}${f.condition ? ', ' + map(EN_COND, f.condition) : ''}.`);
-    if (f.price) L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
+    if (f.oldPrice) L.push('🔻 Price reduced');
+    if (f.price) L.push(`💰 ${money(f)}${was(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
     else if (terms(f).length) L.push('💰 ' + cap(terms(f).join(' · ')));
+    if (f.monthly) L.push('🏦 ' + monthly(f));
     const key = [];
     const sz = szEn(f);
     if (sz) key.push(sz);
@@ -670,7 +741,9 @@ if (typeof module !== 'undefined') module.exports = G;
       `${G.ICON[f.type]} ${cap(name(f))}${size(f) ? ', ' + size(f) : ''}${f.district ? ' · ' + f.district : ''}`,
       `${G.ICON[f.type]} For sale: ${name(f)}${f.district ? ', ' + f.district : ''}`
     ], k));
-    if (f.price) L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
+    if (f.oldPrice) L.push('🔻 Price reduced');
+    if (f.price) L.push(`💰 ${money(f)}${was(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
+    if (f.monthly) L.push('🏦 ' + monthly(f));
     L.push('');
     const sz = szEn(f);
     if (sz) L.push(`📐 ${cap(sz)}`);
@@ -695,7 +768,9 @@ if (typeof module !== 'undefined') module.exports = G;
   function storyEn(d, k = 0) {
     const f = G.facts(d), L = [];
     L.push(pick([`${G.ICON[f.type]} ${cap(name(f))}${f.district ? ' · ' + f.district : ''}`, `🔥 For sale: ${name(f)}${f.district ? ', ' + f.district : ''}`, `🔑 ${cap(name(f))}${f.district ? ' · ' + f.district : ''}`], k));
-    if (f.price) L.push(`💰 ${money(f)}`);
+    if (f.oldPrice) L.push('🔻 Price reduced');
+    if (f.price) L.push(`💰 ${money(f)}${was(f)}`);
+    if (f.monthly) L.push(`🏦 from ${moneyNE(f, f.monthly.pay)}/month`);
     const row = [size(f), floor(f), f.condition ? map(EN_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const ple = [util(f), land(f) ? 'land use: ' + land(f) : ''].filter(Boolean).join(' · ');
@@ -767,6 +842,7 @@ function show(){
   const kn=[];if(kv&&/ky/.test(lang))kn.push('Кыргызский текст собран по шаблону, проверьте его перед публикацией.');if(kv&&/en/.test(lang))kn.push('Английский текст собран по шаблону. Район, ориентир и то, что вы пишете своими словами, останутся на русском.');
   $('#kynote').textContent=kn.join(' ');$('#kynote').hidden=!kn.length;
   for(const b of $$('#lang button'))b.setAttribute('aria-pressed',b.dataset.v===lang);
+  if(typeof tools==='function')tools();
 }
 function summary(){
   const fa=G.facts(st),el=$('#sum');el.textContent='';
@@ -890,6 +966,124 @@ function localLoad(){
 function localSave(){try{localStorage.setItem(HKEY,JSON.stringify(hist));return true}catch(e){return false}}
 function canStore(){try{localStorage.setItem('lg.test','1');localStorage.removeItem('lg.test');return true}catch(e){return false}}
 function snapItem(){const s={...st};delete s.example;return {st:s,res:JSON.parse(JSON.stringify(res)),k,ed:[...ed]}}
+/* ===== Статус, «пора поднять», копия, быстрый ввод, аналоги, платёж ===== */
+const DAY=86400000;
+const ago=ts=>{const n=Math.floor((Date.now()-ts)/DAY);return n<=0?'сегодня':n===1?'вчера':n+' дн.'};
+const PUBS=[['house','house.kg'],['lalafo','lalafo'],['insta','Instagram']];
+function dueOf(it){
+  if((it.status||'sale')!=='sale')return '';
+  const p=it.pub||{},old=PUBS.filter(([x])=>p[x]&&Date.now()-p[x]>=7*DAY).map(([x,t])=>`${t} (${ago(p[x])})`);
+  if(old.length)return 'Пора поднять: '+old.join(', ');
+  if(!PUBS.some(([x])=>p[x])&&Date.now()-(it.created||Date.now())>=2*DAY)return 'Отметьте, где опубликовано';
+  return '';
+}
+async function setMeta(id,patch,msg){
+  const it=hist.find(x=>x.id===id);if(!it)return;
+  const n={...it,...patch,updated:Date.now()};
+  try{await put(n);if(store==='db'){const i=hist.findIndex(x=>x.id===id);if(i>=0)hist[i]=n}renderHist();$('#st').textContent=msg||'Сохранено.'}
+  catch(e){$('#st').textContent='Не удалось сохранить. Попробуйте ещё раз.'}
+}
+function copyItem(id){
+  const it=hist.find(x=>x.id===id);if(!it)return;
+  if(unsaved&&!twice('copy'+id,'Несохранённые изменения пропадут. Нажмите «Копия» ещё раз, чтобы продолжить.'))return;
+  cur=null;armed=null;st={...EMPTY,...it.st,oldPrice:'',example:false};dirty=true;k=it.k||0;unsaved=true;pics=[];updPics();
+  fill();save();show();res={};ed=new Set();stale=new Set();gen();saveEd();renderHist();
+  $('#st').textContent='Это копия. Поменяйте этаж, площадь и цену, потом сохраните как новое объявление.';
+  try{$('form').scrollIntoView({behavior:'auto',block:'start'})}catch(e){}
+}
+function histExtras(li,it){
+  if((it.status||'sale')==='sold')li.classList.add('sold');
+  const ctl=document.createElement('div');ctl.className='ctl';
+  const sel=document.createElement('select');sel.setAttribute('aria-label','Статус объекта');
+  for(const [v,t] of [['sale','В продаже'],['deposit','Задаток'],['sold','Продано']]){const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)}
+  sel.value=it.status||'sale';sel.onchange=()=>setMeta(it.id,{status:sel.value},'Статус: '+sel.options[sel.selectedIndex].text.toLowerCase()+'.');
+  ctl.append(sel);
+  for(const [x,t] of PUBS){const b=document.createElement('button');b.type='button';const ts=it.pub&&it.pub[x];b.className='pub'+(ts?' on':'');
+    b.textContent=ts?`${t} ✓ ${ago(ts)}`:t;b.setAttribute('aria-label',ts?`${t}: опубликовано ${ago(ts)}. Нажмите, если подняли сегодня`:`Отметить, что опубликовано на ${t}`);
+    b.onclick=()=>setMeta(it.id,{pub:{...(it.pub||{}),[x]:Date.now()}},`Отмечено: ${t}, сегодня.`);ctl.append(b)}
+  const cp=document.createElement('button');cp.type='button';cp.className='pub';cp.textContent='Копия';cp.onclick=()=>copyItem(it.id);ctl.append(cp);
+  li.append(ctl);
+  const due=dueOf(it);if(due){const p=document.createElement('small');p.className='due';p.textContent=due;li.append(p)}
+}
+function dueSummary(){
+  const n=hist.filter(it=>dueOf(it)).length,el=$('#hdue');
+  el.hidden=!n;el.textContent=n?`Пора поднять или отметить: ${n} ${pl(n,'объект','объекта','объектов')}.`:'';
+}
+
+/* Быстрый ввод одной строкой */
+function parseQuick(raw){
+  const NW='(?![а-яёa-z])',BW='(?<![а-яёa-z])';
+  let s=' '+String(raw||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ')+' ';
+  const p={},got=[];const take=(re,fn)=>{const m=s.match(re);if(!m)return false;fn(m);s=s.replace(m[0],' ');return true};
+  const n=v=>parseFloat(String(v).replace(/\s/g,'').replace(',','.'));
+  if(new RegExp(BW+'(дом|коттедж|особняк)'+NW).test(s))p.type='house';
+  else if(new RegExp(BW+'(участ|сот(ок|ки|ка|ых)?'+NW+')').test(s))p.type='plot';
+  else if(/помещ|офис|коммерч|магазин/.test(s))p.type='commercial';
+  else if(new RegExp('\\d\\s*-?\\s*к(омн[а-я]*|\\.)?'+NW+'|'+BW+'кв(артир[а-я]*|\\.)?'+NW).test(s))p.type='flat';
+  take(/(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/,m=>{p.floor=m[1];p.floors=m[2]})||take(new RegExp('(\\d{1,2})\\s*-?\\s*эт[а-я]*\\.?'+NW),m=>{p.floor=m[1]});
+  take(new RegExp('(\\d)\\s*-?\\s*к(омн[а-я]*|\\.)?'+NW),m=>{p.rooms=m[1]});
+  take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*сот[а-я]*\\.?'+NW),m=>{p.land=m[1].replace(',','.')});
+  take(/кух[а-я]*\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:м2?|м²)?\s*кух[а-я]*/,m=>{p.kitchen=(m[1]||m[2]).replace(',','.')});
+  take(/(?:20[0-3]\d|19[5-9]\d)\s*(?:г\.?|год[а-я]*)(?![а-я])/,m=>{p.year=m[0].match(/\d{4}/)[0]});
+  let cur=null;if(/сом|kgs/.test(s))cur='som';else if(/\$|долл|usd|у\.?\s?е/.test(s))cur='usd';
+  const price=v=>{p.price=String(Math.round(v));};
+  take(/(\d+(?:[.,]\d+)?)\s*млн[а-я]*\.?/,m=>{price(n(m[1])*1e6);if(!cur)cur='som'})||
+  take(/\$\s*(\d[\d\s]*(?:[.,]\d+)?)\s*(к|k|тыс[а-я]*\.?)?(?![а-я\d])/,m=>{price(n(m[1])*(m[2]?1000:1))})||
+  take(/(\d[\d\s]*(?:[.,]\d+)?)\s*(к|k|тыс[а-я]*\.?)(?![а-яa-z])/,m=>{price(n(m[1])*1000)})||
+  take(/(\d[\d\s]{3,}\d|\d{5,})\s*(\$|долл[а-я]*|usd|у\.?\s?е\.?|сом[а-я]*|kgs)?/,m=>{price(n(m[1]))});
+  take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*(м2|м²|кв\\.?\\s*м\\.?|кв\\.?|м'+NW+')'),m=>{p.area=m[1].replace(',','.')});
+  if(p.price)p.currency=cur||'usd';
+  const sm=s.match(/(10[4-7])\s*-?\s*(сер[а-я]*)|сер[а-я]*\s*(10[4-7])/);if(sm)p.series=sm[1]||sm[3];
+  else if(/элит/.test(s))p.series='Элитка';else if(/хрущ/.test(s))p.series='Хрущёвка';else if(/сталин/.test(s))p.series='Сталинка';else if(/малосем/.test(s))p.series='Малосемейка';
+  if(/евро/.test(s))p.condition='Евроремонт';else if(/хорош[а-я]*\s*ремонт/.test(s))p.condition='Хороший ремонт';else if(/средн[а-я]*\s*ремонт/.test(s))p.condition='Средний ремонт';
+  else if(/псо|самоотдел/.test(s))p.condition='ПСО (под самоотделку)';else if(/чернов/.test(s))p.condition='Черновая отделка';else if(/треб[а-я]*\s*ремонт|без\s*ремонта/.test(s))p.condition='Требует ремонта';
+  if(/автоном/.test(s))p.heating='Автономное';else if(/газ[а-я]*\s*отоп|отоп[а-я]*\s*газ/.test(s))p.heating='Газовое';else if(/центр[а-я]*\s*отоп|отоп[а-я]*\s*центр/.test(s))p.heating='Центральное';else if(/электр[а-я]*\s*отоп|отоп[а-я]*\s*электр/.test(s))p.heating='Электрическое';
+  if(/красн[а-я]*\s*книг|кр\.?\s*кн/.test(s))p.docs='Красная книга';else if(/дду/.test(s))p.docs='ДДУ (договор долевого участия)';else if(/купли/.test(s))p.docs='Договор купли-продажи';
+  if(/ипотек/.test(s))p.mortgage=true;if(/рассроч/.test(s))p.installment=true;
+  const FW={'мебел':'Мебель','техник':'Бытовая техника','балкон':'Балкон','лоджи':'Лоджия','парков':'Парковка','лифт':'Лифт','охран':'Охрана','видеонаб':'Видеонаблюдение','детск[а-я]*\\s*площ':'Детская площадка','кладов':'Кладовка'};
+  const feat=Object.keys(FW).filter(x=>new RegExp(x).test(s)).map(x=>FW[x]);if(feat.length)p.feat=feat;
+  if(p.type==='plot'||(!p.type&&st.type==='plot')){if(/свет|электр/.test(s))p.power='yes';if(new RegExp(BW+'вод').test(s))p.water='yes';if(/газ/.test(s)&&!p.heating)p.gas='yes';if(/ижс/.test(s))p.landuse='ИЖС'}
+  const low=' '+String(raw||'').toLowerCase().replace(/ё/g,'е')+' ';
+  const ds=[...$$('#dl option')].map(o=>o.value).filter(v=>v&&low.includes(v.toLowerCase().replace(/ё/g,'е'))).sort((a,b)=>b.length-a.length);
+  if(ds.length)p.district=ds[0];
+  const L={type:'тип',rooms:'комнаты',area:'площадь',kitchen:'кухня',land:'участок',floor:'этаж',year:'год',price:'цена',series:'серия',condition:'ремонт',heating:'отопление',docs:'документы',district:'район',mortgage:'ипотека',installment:'рассрочка',feat:'что есть',power:'свет',water:'вода',gas:'газ',landuse:'назначение'};
+  for(const x in L)if(p[x]!==undefined)got.push(L[x]);
+  return {p,got};
+}
+$('#quickgo').onclick=()=>{
+  const raw=$('#quick').value.trim(),note=$('#quicknote');
+  if(!raw){note.hidden=false;note.textContent='Напишите объект одной строкой, например: 2к 65м 5/9 Джал 82к евро ипотека.';return}
+  const {p,got}=parseQuick(raw);
+  if(!got.length){note.hidden=false;note.textContent='Не удалось ничего распознать. Пример: 2к 65м 5/9 Джал 82к евро ипотека.';return}
+  const base=st.example?{...EMPTY,contact:st.contact||''}:st;
+  st={...base,...p,example:false};dirty=true;fill();update();
+  note.hidden=false;note.textContent='Заполнено: '+got.join(', ')+'. Проверьте поля ниже, особенно цену и площадь.';
+};
+$('#quick').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#quickgo').click()}});
+
+/* Платёж в месяц и цена по аналогам: считаются при каждом изменении формы */
+function tools(){
+  const fa=G.facts(st),money=n=>G.moneyN(fa,n);
+  const m=G.facts({...st,monthlyOn:true}).monthly,co=$('#calcout');
+  if(!fa.price)co.textContent='Укажите цену объекта выше.';
+  else if(!m)co.textContent='Укажите взнос, ставку и срок.';
+  else{const P=fa.price*(1-m.down/100),n=Math.round(m.years*12);
+    co.textContent=`Платёж около ${money(m.pay)} в месяц. Взнос ${money(fa.price*m.down/100)}, сумма ${m.kind==='installment'?'рассрочки':'кредита'} ${money(P)}, ${n} ${pl(n,'месяц','месяца','месяцев')}${m.rate?`, переплата около ${money(Math.max(0,m.pay*n-P))}`:''}.`}
+  const pts=[];for(let i=1;i<=6;i++){const a=G.num(st['an_a'+i]),pr=G.num(st['an_p'+i]);if(a&&pr)pts.push(pr/a)}
+  const ao=$('#anout'),au=$('#anuse');au.hidden=true;
+  if(pts.length<3){ao.textContent=pts.length?`Нужно минимум 3 аналога, сейчас ${pts.length}.`:'';return}
+  pts.sort((a,b)=>a-b);const med=pts.length%2?pts[(pts.length-1)/2]:(pts[pts.length/2-1]+pts[pts.length/2])/2;
+  const unit=fa.cur==='$'?'$':'сом';const pm=v=>(unit==='$'?'$'+G.fmt(v):G.fmt(v)+' сом')+'/м²';
+  let t=`Середина ${pm(med)} по ${pts.length} ${pl(pts.length,'аналогу','аналогам','аналогам')}, разброс ${pm(pts[0])} – ${pm(pts[pts.length-1])}.`;
+  const area=fa.area||null;
+  if(area){const est=area*med;t+=` Для ${G.fmtA(area)} м² это около ${money(est)}, коридор ${money(area*pts[0])} – ${money(area*pts[pts.length-1])}.`;
+    if(fa.price){const d=Math.round((fa.price/est-1)*100);t+=d===0?' Ваша цена совпадает с серединой.':` Ваша цена на ${Math.abs(d)}% ${d>0?'выше':'ниже'} середины.`}
+    au.hidden=false;au.dataset.v=String(Math.round(est/(unit==='$'?100:10000))*(unit==='$'?100:10000));}
+  else t+=' Укажите площадь объекта, чтобы посчитать цену.';
+  ao.textContent=t;
+}
+$('#anuse').onclick=()=>{const v=$('#anuse').dataset.v;if(!v)return;f.elements.price.value=v;f.elements.oldPrice.value=st.oldPrice||'';dirty=true;update();$('#st').textContent='В цену подставлена середина по аналогам. Проверьте её.'};
+
 function renderHist(){
   const q=$('#hq').value.trim().toLowerCase(),ul=$('#hl');ul.textContent='';
   const list=[...hist].sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(it=>!q||(label(it)+' '+(it.res?.house?.text||'')+' '+(it.res?.insta?.text||'')).toLowerCase().includes(q));
@@ -901,8 +1095,9 @@ function renderHist(){
     const bx=document.createElement('div');bx.className='b';
     const o=document.createElement('button');o.type='button';o.textContent='Открыть';o.onclick=()=>openItem(it.id);
     const del=document.createElement('button');del.type='button';del.className='del';del.textContent=armed===it.id?'Точно удалить?':'Удалить';del.onclick=()=>delItem(it.id);
-    bx.append(o,del);li.append(b,bx,sm);ul.append(li);
+    bx.append(o,del);li.append(b,bx,sm);histExtras(li,it);ul.append(li);
   }
+  dueSummary();
   const noStore=store==='local'&&!canStore();
   if(noStore)$('#hs').textContent='Этот браузер не сохраняет историю (например, приватный режим или просмотр в мессенджере). Откройте файл в Safari или Chrome.';
   else if(!hist.length)$('#hs').textContent=store==='db'?'Пока пусто. Нажмите «Сохранить в историю», и объявление появится здесь. История хранится в вашем аккаунте Claude и видна только вам.':'Пока пусто. История хранится только в этом браузере на этом устройстве.';
@@ -925,8 +1120,10 @@ let dbx=null;
 $('#save').onclick=async()=>{
   const b=$('#save');b.disabled=true;
   const now=Date.now(),old=hist.find(x=>x.id===cur);
-  const it={id:cur||idgen(),created:old?.created||now,updated:now,...snapItem()};
-  try{await put(it);cur=it.id;unsaved=false;if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();$('#st').textContent=old?'Изменения сохранены.':'Сохранено в историю.'}
+  let dropped=false;
+  if(old){const op=G.num(old.st?.price),np=G.num(st.price);if(op&&np&&np<op&&(old.st?.currency||'usd')===(st.currency||'usd')&&!G.num(st.oldPrice)){st.oldPrice=String(old.st.price);fill();save();gen(true);dropped=true}}
+  const it={id:cur||idgen(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...snapItem()};
+  try{await put(it);cur=it.id;unsaved=false;if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();$('#st').textContent=(old?'Изменения сохранены.':'Сохранено в историю.')+(dropped?' Цена ниже прежней, в тексты добавлено «Цена снижена». Если не нужно, очистите поле «Цена до снижения».':'')}
   catch(e){$('#st').textContent=store==='db'?'Не удалось сохранить. Проверьте интернет и нажмите ещё раз.':'Не сохранено: браузер не даёт хранить данные или в нём нет места. Скопируйте текст, чтобы не потерять его.'}
   finally{b.disabled=false}
 };
@@ -990,6 +1187,8 @@ function cleanItem(x){
   const it={id:typeof x.id==='string'&&x.id?x.id.slice(0,40):idgen(),created:num(x.created),updated:num(x.updated)||num(x.created),st:x.st,k:+x.k||0};
   if(x.res&&typeof x.res==='object'&&!Array.isArray(x.res))it.res=x.res;
   if(Array.isArray(x.ed))it.ed=x.ed.filter(v=>typeof v==='string');
+  if(['sale','deposit','sold'].includes(x.status))it.status=x.status;
+  if(x.pub&&typeof x.pub==='object'){const pb={};for(const y of ['house','lalafo','insta'])if(typeof x.pub[y]==='number'&&isFinite(x.pub[y]))pb[y]=x.pub[y];it.pub=pb}
   return it;
 }
 $('#himp').addEventListener('change',async e=>{
