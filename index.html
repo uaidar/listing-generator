@@ -106,7 +106,7 @@ main{max-width:760px}
 #hl li.obj .pill{margin:0}
 .vgal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:18px;margin:4px 0 12px;-webkit-overflow-scrolling:touch}
 .vgal img,.vgal .ph0{flex:0 0 86%;max-width:520px;aspect-ratio:4/3;object-fit:cover;border-radius:18px;scroll-snap-align:start;background:var(--field);cursor:zoom-in}
-.vgal .ph0{display:flex;align-items:center;justify-content:center;font-size:56px;cursor:default;flex-basis:100%}
+.vgal .ph0{display:flex;align-items:center;justify-content:center;font-size:44px;cursor:default;flex-basis:100%;aspect-ratio:auto;height:120px}
 .vhead .num{font-size:13px;font-weight:800;color:var(--mut)}
 .vhead h2{font-size:22px;color:var(--ink);font-weight:800;margin:2px 0 4px;line-height:1.2}
 .vprice{font-size:24px;font-weight:800}.vprice s{font-size:16px;color:var(--mut);font-weight:600;margin-left:8px}
@@ -1215,7 +1215,7 @@ $('#quickgo').onclick=()=>{
   const {p,got}=parseQuick(raw);
   if(!got.length){note.hidden=false;note.textContent='Не удалось ничего распознать. Пример: 2к 65м 5/9 Джал 82к евро ипотека.';return}
   if(cur){st={...st,...p,example:false};dirty=true;fill();update();note.hidden=false;note.textContent='Обновлено в этом объекте: '+got.join(', ')+'. Проверьте поля и сохраните. Для нового объекта нажмите «Новый объект».';return}
-  const keep={contact:st.contact||''};for(const x of ['mkind','mdown','mrate','myears'])if(st[x])keep[x]=st[x];
+  const keep={contact:st.contact||''};for(const x of ['mkind','mdown','mrate','myears','tags','note',...OWNER_KEYS])if(st[x])keep[x]=st[x];
   cur=null;armed=null;st={...EMPTY,...keep,...p,example:false};dirty=true;k=0;pics=[];updPics();res={};ed=new Set();stale=new Set();
   fill();update();renderHist();
   note.hidden=false;note.textContent='Заполнено: '+got.join(', ')+'. Проверьте поля ниже, особенно цену и площадь.';
@@ -1573,7 +1573,7 @@ async function delItem(id){
     hist=hist.filter(x=>x.id!==id);if(cur===id)cur=null;renderHist();$('#st').textContent='Объект удалён.';
   }catch(e){$('#st').textContent='Не удалось удалить. Попробуйте ещё раз.'}
 }
-function newAd(force){if(!force&&unsaved&&!twice('new','Несохранённые изменения пропадут. Нажмите «Новый объект» ещё раз, чтобы продолжить.'))return false;cur=null;st={...EMPTY,contact:st.contact||''};k=0;dirty=true;unsaved=false;pics=[];updPics();resetEd();fill();save();show();gen();renderHist();$('#st').textContent='Новое объявление. Старое осталось в истории.';keepCur();edHead();return true}
+function newAd(force){if(!force&&unsaved&&!twice('new','Несохранённые изменения пропадут. Нажмите «Новый объект» ещё раз, чтобы продолжить.'))return false;cur=null;st={...EMPTY,contact:st.contact||''};k=0;dirty=true;unsaved=false;pics=[];updPics();resetEd();fill();save();show();gen();renderHist();$('#st').textContent='Новый объект. Заполните его и сохраните.';keepCur();edHead();return true}
 $('#new').onclick=()=>newAd();
 $('#hq').addEventListener('input',renderHist);
 
