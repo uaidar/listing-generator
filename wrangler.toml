@@ -1,0 +1,6 @@
+# Настройки Cloudflare Worker для фото и документов.
+# Секреты (BOT_TOKEN, OWNER_ID, CHANNEL_ID) задаются в панели Cloudflare, не здесь.
+name = "listing-generator"
+main = "worker/index.js"
+compatibility_date = "2026-11-01"
+keep_vars = true

@@ -1253,7 +1253,7 @@ function renderHist(){
   const list=[...hist].sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(passFilter).filter(it=>!q||norm(label(it)+' '+(it.st?.district||'')+' '+(it.st?.price||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' '+(it.res?.insta?.text||'')).includes(norm(q)));
   $('#hn').textContent=hist.length?'· '+hist.length:'';
   for(const it of list){
-    const li=document.createElement('li');if(it.id===cur)li.className='on';
+    const li=document.createElement('li');li.dataset.id=it.id;if(it.id===cur)li.className='on';
     const th=document.createElement('span');th.className='thumb';th.textContent=G.ICON[(it.st&&it.st.type)||'flat']||'🏠';th.onclick=()=>openItem(it.id);
     const b=document.createElement('b');const pill=document.createElement('span');const sv=it.status||'sale';pill.className='pill '+sv;pill.textContent=stName(sv);b.append(pill,document.createTextNode(label(it)));b.onclick=()=>openItem(it.id);
     const sm=document.createElement('small');const m=G.money(G.facts(it.st||{}));sm.textContent=(m?m+' · ':'')+'сохранено '+day(it.updated||it.created);
@@ -1569,6 +1569,136 @@ if(CS){
       chain=chain.then(()=>{if(pdel.size){pdel.clear();savePdel()}});
     }catch(e){say('Облако Телеграма сейчас недоступно, история сохраняется только в этом телефоне.')}
   })();
+}
+
+/* ===== Фото и документы объекта на своём сервере (Cloudflare Worker + бот) ===== */
+if(TG&&CS&&TG.initData){
+  const cs=(m,...a)=>new Promise((ok,no)=>{try{CS[m](...a,(err,v)=>err?no(err):ok(v))}catch(e){no(e)}});
+  const DEFAULT_API=''; /* адрес сервера можно вписать сюда после настройки */
+  let API='';try{API=localStorage.getItem('lg.api')||DEFAULT_API}catch(e){API=DEFAULT_API}
+  const say=m=>$('#st').textContent=m;
+  const thumbs=new Map(); /* file_id -> objectURL на время работы */
+  const api=async(path,opt={})=>{
+    if(!API)throw new Error('noapi');
+    const r=await fetch(API.replace(/\/+$/,'')+path,{...opt,headers:{...(opt.headers||{}),'X-Init-Data':TG.initData}});
+    if(!r.ok){let j={};try{j=await r.json()}catch(e){}const e=new Error(j.error||('http'+r.status));e.info=j;throw e}
+    return r;
+  };
+  const errText=e=>({noapi:'Сервер для фото ещё не подключён.',not_configured:'Сервер не настроен: в Cloudflare не заданы токен бота и ID владельца.',not_owner:'Сервер настроен на другой Telegram ID.',bad_init:'Телеграм не подтвердил вход. Закройте и снова откройте бота.',too_big:'Файл больше 20 МБ.',telegram:'Телеграм не принял файл.'}[e&&e.message]||'Нет связи с сервером для фото. Проверьте интернет.');
+  async function blobOf(fid){if(thumbs.has(fid))return thumbs.get(fid).blob;const r=await api('/api/file?f='+encodeURIComponent(fid));const b=await r.blob();thumbs.set(fid,{blob:b,url:URL.createObjectURL(b)});return b}
+  async function urlOf2(fid){await blobOf(fid);return thumbs.get(fid).url}
+  async function shrinkImg(file){
+    try{const bmp=await createImageBitmap(file);const max=1600,sc=Math.min(1,max/Math.max(bmp.width,bmp.height));
+      const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));if(b&&b.size<file.size)return new File([b],(file.name||'photo').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'});}catch(e){}
+    return file;
+  }
+  const filesOf=()=>Array.isArray(st.files)?st.files:[];
+  function setFiles(list,autosave){st={...st,files:list};save();unsaved=true;drawFiles();if(autosave&&cur)$('#save').click()}
+
+  /* Блок в карточке объекта */
+  const box=document.createElement('div');box.className='phwrap';box.id='fbox';
+  box.innerHTML='<div class="row"><span>Фото и документы объекта</span><span class="fbtns"><label class="pick">+ Фото<input type="file" id="fadd" accept="image/*" multiple></label> <label class="pick">+ Документ<input type="file" id="dadd"></label></span></div><div id="fgrid"></div><ul id="dlist"></ul><button type="button" id="fuse" hidden>Взять фото объекта в публикацию</button><p class="note" id="fnote"></p>';
+  $('.phwrap').before(box);
+  const css=document.createElement('style');css.textContent='#fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}#dlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}#dlist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px}#dlist li span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dlist button{min-height:36px;padding:0 10px;font-size:13px}#fuse{margin-top:8px;width:100%}.fbtns{display:flex;gap:6px}.fbtns .pick{min-height:36px;padding:0 12px;font-size:14px}#fset{margin-top:16px}';
+  document.head.append(css);
+  let delArm=null;
+  function drawFiles(){
+    const g=$('#fgrid'),dl=$('#dlist'),fs=filesOf();g.textContent='';dl.textContent='';
+    const photos=fs.filter(f=>f.kind==='photo'),docs=fs.filter(f=>f.kind==='doc');
+    photos.forEach((f,i)=>{
+      const d=document.createElement('div');d.className='ph';const im=document.createElement('img');im.alt='Фото объекта '+(i+1);d.append(im);
+      if(i===0){const c=document.createElement('span');c.className='cov';c.textContent='Главное';d.append(c)}
+      urlOf2(f.tfid||f.fid).then(u=>{im.src=u}).catch(()=>{im.alt='Не загрузилось'});
+      const bx=document.createElement('div');bx.className='phb';
+      const mb=(t,lab,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',lab);b.onclick=fn;bx.append(b)};
+      const move=(a,b)=>{const all=filesOf().slice(),ia=all.indexOf(photos[a]),ib=all.indexOf(photos[b]);[all[ia],all[ib]]=[all[ib],all[ia]];setFiles(all,true)};
+      if(i>0)mb('◀','Сдвинуть раньше',()=>move(i-1,i));
+      if(i<photos.length-1)mb('▶','Сдвинуть позже',()=>move(i+1,i));
+      mb(delArm===f.fid?'Точно?':'✕','Удалить фото',()=>delFile(f));
+      d.append(bx);g.append(d);
+    });
+    for(const f of docs){
+      const li=document.createElement('li');const sp=document.createElement('span');sp.textContent='📄 '+(f.name||'документ');
+      const o=document.createElement('button');o.type='button';o.textContent='Открыть';o.onclick=()=>openDoc(f);
+      const x=document.createElement('button');x.type='button';x.textContent=delArm===f.fid?'Точно удалить?':'Удалить';x.onclick=()=>delFile(f);
+      li.append(sp,o,x);dl.append(li);
+    }
+    $('#fuse').hidden=!photos.length;$('#fuse').textContent=`Взять фото объекта в публикацию (${photos.length})`;
+    $('#fnote').textContent=!API?'Сервер для фото ещё не подключён: фото и документы объекта пока не сохраняются. Настройка внизу экрана «Объекты».':
+      (fs.length?'Файлы хранятся в вашем чате с ботом и видны с любого вашего телефона.':'Фото сжимаются до 1600 точек, документы до 20 МБ. Файлы хранятся в вашем чате с ботом.');
+    for(const id of ['fadd','dadd'])$('#'+id).disabled=!API;
+  }
+  async function upload(files,kind){
+    if(!API){say('Сначала подключите сервер для фото: настройка внизу экрана «Объекты».');return}
+    const list=filesOf().slice();let n=0;
+    for(const f0 of files){
+      say(`Загружаю ${kind==='photo'?'фото':'документ'} ${++n} из ${files.length}…`);
+      try{const f=kind==='photo'?await shrinkImg(f0):f0;
+        if(f.size>20*1024*1024){say(`«${f.name}» больше 20 МБ, пропускаю.`);continue}
+        const fd=new FormData();fd.append('file',f,f.name||'file');fd.append('kind',kind);
+        const j=await (await api('/api/upload',{method:'POST',body:fd})).json();
+        list.push({fid:j.fid,tfid:j.tfid||'',mid:j.mid,kind,name:String(f.name||'').slice(0,80),size:f.size});
+        setFiles(list.slice(),false);
+      }catch(e){say(errText(e));return}
+    }
+    setFiles(list,true);
+    say(cur?'Файлы сохранены в объекте.':'Файлы загружены. Сохраните объект, чтобы они остались в нём.');
+  }
+  $('#fadd').addEventListener('change',e=>{const a=[...e.target.files].filter(x=>/^image\//.test(x.type));e.target.value='';if(a.length)upload(a,'photo')});
+  $('#dadd').addEventListener('change',e=>{const a=[...e.target.files];e.target.value='';if(a.length)upload(a,'doc')});
+  async function delFile(f){
+    if(delArm!==f.fid){delArm=f.fid;drawFiles();setTimeout(()=>{if(delArm===f.fid){delArm=null;drawFiles()}},4000);return}
+    delArm=null;setFiles(filesOf().filter(x=>x!==f),true);
+    try{await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mid:f.mid})})}catch(e){}
+    say('Файл удалён из объекта.');
+  }
+  async function openDoc(f){
+    try{say('Открываю…');const b=await blobOf(f.fid);const file=new File([b],f.name||'document',{type:b.type||'application/octet-stream'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});say('')}
+      else say('Этот телефон не открывает файлы из мини-приложения. Документ лежит в вашем чате с ботом, откройте его там.')}
+    catch(e){say(e&&e.name==='AbortError'?'':errText(e))}
+  }
+  $('#fuse').onclick=async()=>{
+    const photos=filesOf().filter(f=>f.kind==='photo');say('Загружаю фото…');
+    try{const out=[];for(const [i,f] of photos.entries()){const b=await blobOf(f.fid);out.push(new File([b],`foto-${i+1}.jpg`,{type:b.type||'image/jpeg'}))}
+      pics=out.slice(0,10);afterPics();say(`В публикацию взято фото: ${pics.length}. Порядок можно поменять ниже.`)}catch(e){say(errText(e))}
+  };
+  /* перерисовываем при открытии объекта и при смене формы */
+  const _show=show;show=function(){_show();drawFiles()};
+  /* при удалении объекта убираем и его файлы из чата */
+  const _di2=delItem;delItem=async function(id){const it=armed===id&&hist.find(x=>x.id===id);const r=await _di2(id);
+    if(it&&!hist.some(x=>x.id===id)&&Array.isArray(it.st?.files))for(const f of it.st.files){try{await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mid:f.mid})})}catch(e){}}
+    return r};
+  /* копия объекта не забирает чужие файлы */
+  const _cp=copyItem;copyItem=function(id){_cp(id);if(st.files){st={...st,files:[]};save();drawFiles()}};
+
+  /* Обложка в списке объектов */
+  const _rh2=renderHist;renderHist=function(){_rh2();if(!API)return;
+    for(const li of $$('#hl li[data-id]')){const it=hist.find(x=>x.id===li.dataset.id);const ph=(it&&Array.isArray(it.st?.files)?it.st.files:[]).find(f=>f.kind==='photo');
+      const th=li.querySelector('.thumb');if(!ph||!th)continue;
+      urlOf2(ph.tfid||ph.fid).then(u=>{th.textContent='';th.style.backgroundImage=`url("${u}")`;th.style.backgroundSize='cover';th.style.backgroundPosition='center'}).catch(()=>{});}
+  };
+
+
+  /* Настройка сервера: внизу экрана «Объекты» */
+  const set=document.createElement('details');set.className='tool';set.id='fset';
+  const uid=(TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id)||'';
+  set.innerHTML='<summary>Сервер для фото и документов</summary><p class="note">Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p>';
+  $('#hist').append(set);$('#myid').textContent=String(uid||'не видно, откройте через бота');
+  $('#apiurl').value=API;
+  const check=async()=>{const n=$('#apinote');if(!API){n.textContent='Адрес не указан.';return false}
+    try{const j=await (await api('/api/whoami')).json();n.textContent='Сервер работает. Файлы будут приходить в ваш чат с ботом.';return true}
+    catch(e){n.textContent=errText(e);return false}};
+  $('#apisave').onclick=async()=>{
+    let v=$('#apiurl').value.trim();if(v&&!/^https:\/\/[a-z0-9.-]+(\/.*)?$/i.test(v)){$('#apinote').textContent='Адрес должен начинаться с https://';return}
+    API=v.replace(/\/+$/,'');try{localStorage.setItem('lg.api',API)}catch(e){}
+    try{await cs('setItem','cfg_api',API||'')}catch(e){}
+    drawFiles();await check();
+  };
+  /* адрес общий для всех её устройств через облако Телеграма */
+  cs('getItem','cfg_api').then(v=>{if(v&&v!==API&&/^https:\/\//.test(v)){API=v;try{localStorage.setItem('lg.api',API)}catch(e){}$('#apiurl').value=API;drawFiles()}}).catch(()=>{});
+  drawFiles();
 }
 
 
