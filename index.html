@@ -900,7 +900,8 @@ let pics=[];
 function updPics(){$('#picn').hidden=!pics.length;$('#picn span').textContent=pics.length?'Фото к публикации: '+pics.length+'. Они никуда не загружаются и не сохраняются.':''}
 $('#pics').addEventListener('change',e=>{const all=[...e.target.files].filter(x=>x.type.startsWith('image/'));pics=all.slice(0,10);e.target.value='';updPics();if(all.length>10)$('#st').textContent='Можно приложить до 10 фото. Взяты первые 10.'});
 $('#nopics').onclick=()=>{pics=[];updPics()};
-function shareText(){const t=$('#title').value.trim(),x=$('#text').value.trim();return (tab==='house'||tab==='lalafo'||tab==='story')&&t?(tab==='story'?x+'\n\n'+t:t+'\n\n'+x):x}
+/* Для отправки берём только текст: он сам начинается с объекта, заголовок нужен лишь в поле сайта. Для сторис добавляем хэштеги. */
+function shareText(){const t=$('#title').value.trim(),x=$('#text').value.trim();return tab==='story'&&t?x+'\n\n'+t:x}
 function copySync(txt){const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='0';t.style.opacity='0';document.body.append(t);t.select();try{t.setSelectionRange(0,txt.length)}catch(e){}let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.parentNode.removeChild(t);return ok}
 $('#share').onclick=()=>{
   const txt=shareText(),say=m=>$('#st').textContent=m;
