@@ -27,7 +27,7 @@ textarea{resize:vertical}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{flex:1 1 auto}
-button{font:600 15px/1.2 Manrope,system-ui,sans-serif;min-height:44px;padding:6px 14px;white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button{font:600 15px/1.2 Manrope,system-ui,sans-serif;min-height:44px;padding:6px 14px;white-space:normal;overflow-wrap:break-word;max-width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
 button.main{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -72,7 +72,7 @@ details.tool[open]{padding-bottom:12px}
 .anr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .share{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.share button{flex:1 1 30%}
 .share>*{flex:1 1 0}
-.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;line-height:1.2;overflow-wrap:anywhere;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
+.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;line-height:1.2;overflow-wrap:break-word;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
 .pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .pick:has(input:disabled){opacity:.45;pointer-events:none}
@@ -141,7 +141,8 @@ main{max-width:760px}
 #lightbox button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;color:#fff;border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.4)}
 .topbar{display:flex;align-items:center;gap:10px;margin:8px 0 4px}
 .topbar b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.topbar select{width:auto;margin:0;min-height:40px}
+.topbar select{width:auto;flex:0 0 auto;margin:0;min-height:40px;padding-right:28px}
+.topbar button{flex:0 0 auto;white-space:nowrap}
 .flt{margin-top:10px}.flt button{min-height:36px;padding:0 12px;font-size:14px;border-radius:999px}
 #hl li{grid-template-columns:56px minmax(0,1fr) auto;align-items:start}
 #hl .thumb{grid-row:1/3;width:56px;height:56px;border-radius:10px;background:var(--field);display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer}
