@@ -78,7 +78,67 @@ details.tool[open]{padding-bottom:12px}
 .pick:has(input:disabled){opacity:.45;pointer-events:none}
 button.link{border:0;background:none;padding:0 4px;min-height:44px;text-decoration:underline;color:inherit;font:inherit;cursor:pointer}
 [hidden]{display:none!important}
-body[data-screen=list] #editScr,body[data-screen=edit] #listScr{display:none}
+#homeScr,#listScr,#viewScr,#editScr{display:none}
+body[data-screen=home] #homeScr,body[data-screen=list] #listScr,body[data-screen=view] #viewScr,body[data-screen=edit] #editScr{display:block}
+main{max-width:760px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr)}#out{position:static}}
+.hello{margin:6px 0 2px;color:var(--mut);font-weight:600}
+.htitle{font-size:26px;font-weight:800;margin:0 0 14px;line-height:1.15}
+.tiles{display:grid;gap:12px}
+.tile{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:84px;padding:16px 18px;border-radius:20px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-weight:700}
+.tile .ic{flex:0 0 52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--bg)}
+.tile b{display:block;font-size:18px;font-weight:800}.tile small{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:2px}
+.tile.acc{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.tile.acc small{color:inherit;opacity:.75}.tile.acc .ic{background:rgba(255,255,255,.55)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.stat{border:1px solid var(--line);border-radius:16px;padding:12px;text-align:left;background:transparent;min-height:72px;display:block}
+.stat b{display:block;font-size:24px;font-weight:800;line-height:1.1}.stat small{display:block;font-size:13px;color:var(--mut);font-weight:600;margin-top:4px}
+#homeScr .note{margin-top:14px}
+.topbar .main{flex:0 0 auto}
+#hl li.obj{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:10px;border-radius:18px;align-items:stretch;cursor:pointer;background:var(--bg)}
+#hl li.obj .thumb{grid-row:auto;width:88px;height:100%;min-height:88px;border-radius:14px;font-size:34px;background-color:var(--field)}
+#hl .oi{display:flex;flex-direction:column;gap:2px;min-width:0}
+#hl .ot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#hl .num{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.02em}
+#hl .on{font-weight:800;font-size:16px;line-height:1.25;cursor:pointer}
+#hl .op{font-weight:800;font-size:17px}
+#hl .oi small{color:var(--mut);font-size:13px}
+#hl .shb{align-self:flex-start;margin-top:6px;min-height:36px;padding:4px 14px;border-radius:999px;font-size:14px;flex:0 0 auto}
+#hl li.obj .pill{margin:0}
+.vgal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:18px;margin:4px 0 12px;-webkit-overflow-scrolling:touch}
+.vgal img,.vgal .ph0{flex:0 0 86%;max-width:520px;aspect-ratio:4/3;object-fit:cover;border-radius:18px;scroll-snap-align:start;background:var(--field);cursor:zoom-in}
+.vgal .ph0{display:flex;align-items:center;justify-content:center;font-size:56px;cursor:default;flex-basis:100%}
+.vhead .num{font-size:13px;font-weight:800;color:var(--mut)}
+.vhead h2{font-size:22px;color:var(--ink);font-weight:800;margin:2px 0 4px;line-height:1.2}
+.vprice{font-size:24px;font-weight:800}.vprice s{font-size:16px;color:var(--mut);font-weight:600;margin-left:8px}
+.vprice small{display:block;font-size:14px;color:var(--mut);font-weight:600}
+.vacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.vacts .wide{grid-column:1/-1}
+.vcard{border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:12px}
+.vcard h3{font-size:14px;color:var(--mut);margin:0 0 8px;font-weight:700}
+.vrows{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 12px;margin:0}
+.vrows dt{color:var(--mut);font-size:14px}.vrows dd{margin:0;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.vchips{display:flex;flex-wrap:wrap;gap:6px}.vchips span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.owner .ph{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.owner .ph:first-of-type{border-top:0}
+.owner .ph b{flex:1 1 100%;font-size:17px;letter-spacing:.02em}
+.owner .ph a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.owner .ph a.wa{background:#25d366;border-color:#25d366;color:#fff}.owner .ph a.tgl{background:#2aabee;border-color:#2aabee;color:#fff}
+.vdocs{list-style:none;margin:0;padding:0;display:grid;gap:6px}.vdocs button{width:100%;text-align:left;justify-content:flex-start}
+.vpub{display:flex;flex-wrap:wrap;gap:6px}.vpub button{flex:0 0 auto;min-height:36px;border-radius:999px;font-size:14px}.vpub button.on{background:var(--field);border-color:var(--ink)}
+.vdue{color:var(--danger);font-weight:600;margin:8px 0 0}
+.own{display:grid;gap:10px}
+.ownr{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.ownr .chips label{font-weight:600}
+#sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+#sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#sheet .box{position:relative;width:100%;max-width:560px;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+#sheet .box b{font-size:17px;font-weight:800;text-align:center;margin-bottom:4px}
+#sheet .box button{width:100%;min-height:50px;font-size:16px;border-radius:14px}
+#sheet .note{text-align:center;margin:2px 0 0}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#lightbox{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+#lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+#lightbox button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;color:#fff;border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.4)}
 .topbar{display:flex;align-items:center;gap:10px;margin:8px 0 4px}
 .topbar b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topbar select{width:auto;margin:0;min-height:40px}
@@ -104,9 +164,20 @@ body[data-screen=list] #editScr,body[data-screen=edit] #listScr{display:none}
 <p class="note" id="nojs">Если тексты не появляются, откройте файл в Safari или Chrome: в просмотре мессенджера он не работает.</p>
 </header>
 <main>
+<div id="homeScr">
+<p class="hello" id="hello">Добрый день</p>
+<p class="htitle">Мои объекты</p>
+<div class="tiles">
+<button type="button" class="tile" id="goBase"><span class="ic" aria-hidden="true">🏠</span><span><b>База объектов</b><small id="baseCount">Пока пусто</small></span></button>
+<button type="button" class="tile acc" id="goNew"><span class="ic" aria-hidden="true">＋</span><span><b>Новый объект</b><small>Заполнить и получить готовые тексты</small></span></button>
+</div>
+<div class="stats" id="hstats"></div>
+<p class="note vdue" id="hdue2" hidden></p>
+<div id="homeMore"></div>
+</div>
 <div id="listScr">
 <section id="hist">
-<div class="row"><h2 style="margin:0">Объекты <span id="hn"></span></h2><button type="button" class="main" id="newobj">+ Новый объект</button></div>
+<div class="topbar"><button type="button" id="toHome">← Меню</button><b>База объектов <span id="hn"></span></b><button type="button" class="main" id="newobj">+ Новый</button></div>
 <p class="note" id="hs2" role="status"></p>
 <input id="hq" type="search" placeholder="Поиск по району, цене, тексту" aria-label="Поиск в истории">
 <div class="chips flt" id="flt"></div>
@@ -117,8 +188,26 @@ body[data-screen=list] #editScr,body[data-screen=edit] #listScr{display:none}
 <p class="note">Файл нужен как запасная копия: если браузер очистится или вы смените телефон, загрузите его обратно. Объявления из файла добавятся к тем, что уже есть.</p>
 </section>
 </div>
+<div id="viewScr">
+<div class="topbar"><button type="button" id="vBack">← База</button><b id="vnum"></b><select id="vstatus" aria-label="Статус объекта"><option value="sale">В продаже</option><option value="deposit">Задаток</option><option value="sold">Продано</option><option value="off">Снято</option></select></div>
+<div class="vgal" id="vgal"></div>
+<div class="vhead"><h2 id="vtitle"></h2><p class="note" id="vsub"></p></div>
+<div class="vprice" id="vprice"></div>
+<div class="vacts">
+<button type="button" class="main wide" id="vShare">Поделиться</button>
+<button type="button" id="vEdit">Редактировать</button>
+<button type="button" id="vTexts">Тексты для площадок</button>
+</div>
+<div class="vcard owner" id="vowner" hidden><h3>Собственник · видно только вам</h3><p id="vownname" style="margin:0 0 4px;font-weight:800"></p><div id="vphones"></div></div>
+<div class="vcard" id="vdocsc" hidden><h3>Документы</h3><ul class="vdocs" id="vdocs"></ul></div>
+<div class="vcard"><h3>Подробно</h3><dl class="vrows" id="vrows"></dl><div class="vchips" id="vfeat" style="margin-top:10px"></div><p id="vextra" style="margin:10px 0 0"></p></div>
+<div class="vcard" id="vnotec" hidden><h3>Заметки и теги</h3><p id="vnote" style="margin:0;white-space:pre-wrap"></p><p class="note" id="vtags" style="margin:6px 0 0"></p></div>
+<div class="vcard"><h3>Где опубликовано</h3><div class="vpub" id="vpub"></div><p class="vdue" id="vdue" hidden></p></div>
+<div class="acts" style="margin-top:14px"><button type="button" id="vCopy">Сделать копию</button><button type="button" class="del" id="vDel">Удалить объект</button></div>
+<p class="note" id="vst" role="status"></p>
+</div>
 <div id="editScr">
-<div class="topbar"><button type="button" id="toList">← Объекты</button><b id="edtitle">Новый объект</b><select id="mstatus" aria-label="Статус объекта" hidden><option value="sale">В продаже</option><option value="deposit">Задаток</option><option value="sold">Продано</option><option value="off">Снято</option></select></div>
+<div class="topbar"><button type="button" id="toList">← Назад</button><b id="edtitle">Новый объект</b><select id="mstatus" aria-label="Статус объекта" hidden><option value="sale">В продаже</option><option value="deposit">Задаток</option><option value="sold">Продано</option><option value="off">Снято</option></select></div>
 <form id="f" autocomplete="off">
 <section>
 <h2>Объект</h2>
@@ -202,6 +291,15 @@ body[data-screen=list] #editScr,body[data-screen=edit] #listScr{display:none}
 <label>Теги через запятую<input name="tags" placeholder="эксклюзив, срочно, ЖК Ала-Тоо"></label>
 <label style="margin-top:12px">Заметки (в объявление не попадают)<textarea name="note" rows="2" placeholder="Ключи у соседки, собственник на связи после 18:00"></textarea></label>
 </section>
+<section>
+<h2>Собственник (видно только вам, в объявления и «Поделиться» не попадает)</h2>
+<div class="own">
+<label>Имя собственника<input name="ownerName" autocomplete="off" placeholder="Например, Бакыт"></label>
+<div class="ownr"><label>Телефон 1<input name="ownerPhone1" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa1">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg1">Есть Телеграм</label></div></div>
+<div class="ownr"><label>Телефон 2<input name="ownerPhone2" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa2">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg2">Есть Телеграм</label></div></div>
+<div class="ownr"><label>Телефон 3<input name="ownerPhone3" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa3">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg3">Есть Телеграм</label></div></div>
+</div>
+</section>
 </form>
 
 <div id="out">
@@ -241,6 +339,17 @@ body[data-screen=list] #editScr,body[data-screen=edit] #listScr{display:none}
 </div>
 </div>
 </main>
+<div id="sheet" hidden><div class="bg" id="sheetBg"></div><div class="box" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+<b id="sheetT">Поделиться</b>
+<button type="button" class="main" id="soPost" hidden>Пост с фото в чат с ботом</button>
+<button type="button" id="soWa">WhatsApp</button>
+<button type="button" id="soTg">Телеграм</button>
+<button type="button" id="soCopy">Скопировать текст</button>
+<button type="button" id="soX">Отмена</button>
+<p class="note">Имя и телефоны собственника не передаются.</p>
+</div></div>
+<div id="toast" role="status" hidden></div>
+<div id="lightbox" hidden><img id="lbimg" alt="Фото объекта"><button type="button" id="lbx">Закрыть</button></div>
 <script>// Генерация текстов объявлений. Чистые функции: на входе объект d, на выходе тексты.
 const G = (() => {
   // Число из поля: «82 000», «82,000», «82.000», «$82000», «от 50000», «82к». Ноль и минус не считаются.
@@ -1025,7 +1134,7 @@ async function setMeta(id,patch,msg){
 function copyItem(id){
   const it=hist.find(x=>x.id===id);if(!it)return;
   if(unsaved&&!twice('copy'+id,'Несохранённые изменения пропадут. Нажмите «Копия» ещё раз, чтобы продолжить.'))return;
-  cur=null;armed=null;st={...EMPTY,...it.st,oldPrice:'',note:'',example:false};dirty=true;k=it.k||0;unsaved=true;pics=[];updPics();
+  cur=null;armed=null;st={...EMPTY,...it.st,oldPrice:'',note:'',example:false};for(const x of OWNER_KEYS)delete st[x];dirty=true;k=it.k||0;unsaved=true;pics=[];updPics();
   fill();save();show();res={};ed=new Set();stale=new Set();gen();saveEd();renderHist();
   screen('edit');$('#st').textContent='Это копия. Поменяйте этаж, площадь и цену, потом сохраните как новое объявление.';
   try{$('form').scrollIntoView({behavior:'auto',block:'start'})}catch(e){}
@@ -1151,14 +1260,126 @@ const STATUS=[['sale','В продаже'],['deposit','Задаток'],['sold',
 const stName=v=>(STATUS.find(x=>x[0]===v)||STATUS[0])[1];
 const tagsOf=s=>[...new Set(String(s||'').split(/[,;#]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))].slice(0,12);
 let onScreen=null;
-function screen(n){document.body.dataset.screen=n;try{localStorage.setItem(KEY+'.screen',n)}catch(e){}try{window.scrollTo(0,0)}catch(e){}if(n==='list')renderHist();else edHead();if(onScreen)onScreen(n)}
+const SCREENS=['home','list','view','edit'];
+function screen(n){if(!SCREENS.includes(n))n='home';if(n==='view'&&!(cur&&hist.some(x=>x.id===cur)))n='list';document.body.dataset.screen=n;try{localStorage.setItem(KEY+'.screen',n)}catch(e){}try{window.scrollTo(0,0)}catch(e){}if(n==='list')renderHist();else if(n==='home')renderHome();else if(n==='view')renderView();else edHead();if(onScreen)onScreen(n)}
 function edHead(){
   const it=cur&&hist.find(x=>x.id===cur);
   $('#edtitle').textContent=it?label(it):'Новый объект';
   const ms=$('#mstatus');ms.hidden=!it;if(it)ms.value=it.status||'sale';
 }
 $('#mstatus').onchange=()=>{if(cur)setMeta(cur,{status:$('#mstatus').value},'Статус: '+stName($('#mstatus').value).toLowerCase()+'.')};
-$('#toList').onclick=()=>screen('list');
+$('#toList').onclick=()=>screen(cur&&hist.some(x=>x.id===cur)?'view':'home');
+$('#toHome').onclick=()=>screen('home');
+$('#vBack').onclick=()=>screen('list');
+$('#goBase').onclick=()=>{flt='all';tagF='';screen('list')};
+$('#goNew').onclick=()=>$('#newobj').click();
+$('#vEdit').onclick=()=>{screen('edit');$('#st').textContent='Поправьте данные и нажмите «Сохранить изменения».'};
+$('#vTexts').onclick=()=>{screen('edit');try{$('#out').scrollIntoView({block:'start'})}catch(e){}};
+$('#vShare').onclick=()=>openShare(cur);
+$('#vCopy').onclick=()=>{if(cur)copyItem(cur)};
+$('#vDel').onclick=async()=>{const id=cur;if(!id)return;await delItem(id);if(!hist.some(x=>x.id===id))screen('list');else renderView()};
+$('#vstatus').onchange=()=>{if(cur)setMeta(cur,{status:$('#vstatus').value},'Статус: '+stName($('#vstatus').value).toLowerCase()+'.')};
+
+/* ===== Номер объекта ===== */
+function numOf(it){if(!it)return 0;if(+it.num)return +it.num;const max=hist.reduce((m,x)=>Math.max(m,+x.num||0),0);const rest=hist.filter(x=>!+x.num).sort((a,b)=>(a.created||0)-(b.created||0)||String(a.id).localeCompare(String(b.id)));return max+rest.indexOf(it)+1}
+function nextNum(){return hist.reduce((m,x)=>Math.max(m,numOf(x)),0)+1}
+const capF=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function shortTitle(s){try{const fa=G.facts(s||{});const n=capF(G.objName(fa)),z=G.sizeShort(fa);return n+(z?', '+z:'')}catch(e){return 'Объект'}}
+function subLine(s){try{const fa=G.facts(s||{});return [s.district,s.landmark,fa.floor?G.floorStr(fa):''].filter(Boolean).join(' · ')}catch(e){return s&&s.district||''}}
+
+/* ===== Собственник: телефоны и ссылки ===== */
+function phoneNorm(v){let d=String(v||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('00'))d=d.slice(2);if(d.length===10&&d[0]==='0')d='996'+d.slice(1);else if(d.length===9)d='996'+d;return d}
+function ownerOf(s){s=s||{};const ph=[1,2,3].map(i=>({raw:String(s['ownerPhone'+i]||'').trim(),wa:!!s['ownerWa'+i],tg:!!s['ownerTg'+i]})).filter(x=>x.raw);return {name:String(s.ownerName||'').trim(),phones:ph}}
+const OWNER_KEYS=['ownerName','ownerPhone1','ownerPhone2','ownerPhone3','ownerWa1','ownerWa2','ownerWa3','ownerTg1','ownerTg2','ownerTg3'];
+
+/* ===== Главный экран ===== */
+function renderHome(){
+  const h=new Date().getHours();$('#hello').textContent=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+  const n=hist.length;$('#baseCount').textContent=n?`${n} ${pl(n,'объект','объекта','объектов')}`:(store?'Пока пусто':'Загружаю…');
+  const box=$('#hstats');box.textContent='';
+  for(const [v,t] of [['sale','В продаже'],['deposit','Задаток'],['sold','Продано']]){
+    const c=hist.filter(it=>(it.status||'sale')===v).length;const b=document.createElement('button');b.type='button';b.className='stat';
+    const bb=document.createElement('b');bb.textContent=c;const sm=document.createElement('small');sm.textContent=t;b.append(bb,sm);
+    b.onclick=()=>{flt=v;tagF='';screen('list')};box.append(b)}
+  const d=hist.filter(it=>dueOf(it)).length,el=$('#hdue2');el.hidden=!d;
+  if(d){el.textContent=`Пора поднять или отметить публикацию: ${d} ${pl(d,'объект','объекта','объектов')}.`;el.onclick=()=>{flt='due';screen('list')};el.style.cursor='pointer'}
+}
+
+/* ===== Карточка объекта ===== */
+let onView=null,onThumb=null;
+function fieldLabel(el){const l=el.closest('label');if(!l)return el.getAttribute('aria-label')||el.name;let t='';for(const n of l.childNodes)if(n.nodeType===3)t+=n.textContent;return t.trim()||l.textContent.trim()}
+function rowsFor(s){
+  const out=[],SKIP=new Set(['tags','note','contact','extra','oldPrice','price','currency',...OWNER_KEYS]);
+  for(const el of f.elements){
+    if(!el.name||SKIP.has(el.name)||el.closest('.tool'))continue;
+    const fr=el.closest('[data-for]');if(fr&&!fr.dataset.for.split(' ').includes(s.type||'flat'))continue;
+    const v=s[el.name];
+    if(el.type==='checkbox'){if(v)out.push([fieldLabel(el),'да']);continue}
+    if(v===undefined||v===null||String(v).trim()==='')continue;
+    let txt=String(v);if(el.tagName==='SELECT'){const o=[...el.options].find(o=>o.value===String(v));if(o&&o.textContent)txt=o.textContent}
+    out.push([fieldLabel(el),txt]);
+  }
+  return out;
+}
+function renderView(){
+  const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const s=it.st||{};
+  $('#vnum').textContent='№ '+numOf(it);$('#vstatus').value=it.status||'sale';
+  $('#vtitle').textContent=shortTitle(s);$('#vsub').textContent=subLine(s);
+  const pr=$('#vprice');pr.textContent='';const fa=G.facts(s),m=G.money(fa);
+  pr.append(document.createTextNode(m||'Цена не указана'));
+  if(G.num(s.oldPrice)&&m){const o=document.createElement('s');o.textContent=G.money(G.facts({...s,price:s.oldPrice}));pr.append(o)}
+  if(fa.ppm){const sm=document.createElement('small');sm.textContent=(fa.cur==='$'?'$'+G.fmt(fa.ppm):G.fmt(fa.ppm)+' сом')+' за м²';pr.append(sm)}
+  const gal=$('#vgal');gal.textContent='';const ph0=document.createElement('div');ph0.className='ph0';ph0.textContent=G.ICON[s.type||'flat']||'🏠';gal.append(ph0);
+  /* собственник */
+  const ow=ownerOf(s);$('#vowner').hidden=!ow.name&&!ow.phones.length;$('#vownname').textContent=ow.name;$('#vownname').hidden=!ow.name;
+  const pb=$('#vphones');pb.textContent='';
+  for(const x of ow.phones){const d=phoneNorm(x.raw),row=document.createElement('div');row.className='ph';
+    const b=document.createElement('b');b.textContent=x.raw;row.append(b);
+    const a=(cls,txt,href,fn)=>{const l=document.createElement('a');l.className=cls;l.textContent=txt;l.href=href;if(fn)l.onclick=e=>{e.preventDefault();fn()};row.append(l)};
+    if(d){a('call','Позвонить','tel:+'+d);
+      if(x.wa)a('wa','WhatsApp','https://wa.me/'+d,()=>openOut('https://wa.me/'+d,false));
+      if(x.tg)a('tgl','Телеграм','https://t.me/+'+d,()=>openOut('https://t.me/+'+d,true));}
+    pb.append(row)}
+  /* подробно */
+  const dl=$('#vrows');dl.textContent='';
+  for(const [k,v] of rowsFor(s)){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd)}
+  const fe=$('#vfeat');fe.textContent='';for(const x of (s.feat||[])){const c=document.createElement('span');c.textContent=x;fe.append(c)}
+  $('#vextra').textContent=s.extra||'';$('#vextra').hidden=!s.extra;
+  const tg=tagsOf(s.tags);$('#vnotec').hidden=!s.note&&!tg.length;$('#vnote').textContent=s.note||'';$('#vnote').hidden=!s.note;$('#vtags').textContent=tg.map(x=>'#'+x).join(' ');
+  /* публикации */
+  const vp=$('#vpub');vp.textContent='';
+  for(const [x,t] of PUBS){const b=document.createElement('button');b.type='button';const ts=it.pub&&it.pub[x];b.className=ts?'on':'';
+    b.textContent=ts?`${t} ✓ ${ago(ts)}`:t;const today=ts&&ago(ts)==='сегодня';
+    b.setAttribute('aria-label',ts?(today?`${t}: отмечено сегодня. Нажмите, чтобы снять отметку`:`${t}: опубликовано ${ago(ts)}. Нажмите, если подняли сегодня`):`Отметить, что опубликовано на ${t}`);
+    b.onclick=()=>setMeta(it.id,f=>{const pb={...(f.pub||{})};if(today)delete pb[x];else pb[x]=Date.now();return {pub:pb}},today?`Отметка ${t} снята.`:`Отмечено: ${t}, сегодня.`);vp.append(b)}
+  const due=dueOf(it);$('#vdue').hidden=!due;$('#vdue').textContent=due;
+  $('#vDel').textContent=armed===it.id?'Точно удалить?':'Удалить объект';
+  $('#vdocsc').hidden=true;
+  if(onView)onView(it);
+}
+
+/* ===== Поделиться: выбор куда ===== */
+function openShare(id){
+  if(id&&id!==cur){if(unsaved&&!twice('share'+id,'Есть несохранённые правки другого объекта. Нажмите «Поделиться» ещё раз, чтобы их отменить.'))return;loadItem(id)}
+  if(!cur&&!id)return;
+  $('#soPost').hidden=!(document.getElementById('shpost')&&!document.getElementById('shpost').hidden);
+  const it=hist.find(x=>x.id===cur);$('#sheetT').textContent=it?`Поделиться: № ${numOf(it)}`:'Поделиться';
+  $('#sheet').hidden=false;try{$('#soWa').focus()}catch(e){}
+}
+const closeShare=()=>{$('#sheet').hidden=true};
+$('#sheetBg').onclick=closeShare;$('#soX').onclick=closeShare;
+$('#soWa').onclick=()=>{closeShare();sendTo('wa')};
+$('#soTg').onclick=()=>{closeShare();sendTo('tg')};
+$('#soPost').onclick=()=>{closeShare();const b=document.getElementById('shpost');if(b)b.click()};
+$('#soCopy').onclick=()=>{closeShare();const t=msgText(true);const ok=copySync(t);try{navigator.clipboard?.writeText?.(t)?.catch?.(()=>{})}catch(e){}$('#st').textContent=ok?'Текст скопирован. Имя и телефоны собственника в него не входят.':'Не получилось скопировать. Откройте «Тексты для площадок» и скопируйте вручную.'};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#sheet').hidden)closeShare();if(!$('#lightbox').hidden)$('#lightbox').hidden=true}});
+
+/* ===== Всплывающие сообщения вне формы ===== */
+{let tt=null;const show=()=>{const t=$('#st').textContent.trim();if(!t||document.body.dataset.screen==='edit')return;const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{el.hidden=true},4500)};
+ try{new MutationObserver(show).observe($('#st'),{childList:true,characterData:true,subtree:true})}catch(e){}
+ $('#toast').onclick=()=>{$('#toast').hidden=true}}
+$('#lbx').onclick=()=>{$('#lightbox').hidden=true};$('#lightbox').onclick=e=>{if(e.target.id==='lightbox')$('#lightbox').hidden=true};
+function showPhoto(src){$('#lbimg').src=src;$('#lightbox').hidden=false}
 $('#newobj').onclick=()=>{
   if(unsaved&&(cur||!st.example)&&!twice('newobj','Есть несохранённые изменения. Нажмите «Новый объект» ещё раз, чтобы начать новый, или откройте черновик и сохраните его.')){$('#hs2').textContent=$('#st').textContent;return}
   pend=null;newAd(true);screen('edit');
@@ -1274,19 +1495,25 @@ function renderHist(){
   const norm=s=>String(s).toLowerCase().replace(/[\s\u00a0]/g,'');
   const TN={flat:'квартира',house:'дом',plot:'участок сотки',commercial:'помещение офис'};
   let qq=norm(q).replace(/^#/,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
-  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||''));
+  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>String(it.st?.['ownerPhone'+i]||'').replace(/\D/g,'')).join(' '));
   const list=[...hist].sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(passFilter).filter(it=>!qq||hay(it).includes(qq));
   $('#hn').textContent=hist.length?'· '+hist.length:'';
   for(const it of list){
-    const li=document.createElement('li');li.dataset.id=it.id;if(it.id===cur)li.className='on';
-    const th=document.createElement('span');th.className='thumb';th.textContent=G.ICON[(it.st&&it.st.type)||'flat']||'🏠';th.onclick=()=>openItem(it.id);
-    const b=document.createElement('b');const pill=document.createElement('span');const sv=it.status||'sale';pill.className='pill '+sv;pill.textContent=stName(sv);b.append(pill,document.createTextNode(label(it)));b.onclick=()=>openItem(it.id);
-    const sm=document.createElement('small');const m=G.money(G.facts(it.st||{}));sm.textContent=(m?m+' · ':'')+'сохранено '+day(it.updated||it.created);
-    const bx=document.createElement('div');bx.className='b';
-    const o=document.createElement('button');o.type='button';o.textContent='Открыть';o.onclick=()=>openItem(it.id);
-    const del=document.createElement('button');del.type='button';del.className='del';del.textContent=armed===it.id?'Точно удалить?':'Удалить';del.onclick=()=>delItem(it.id);
-    bx.append(o,del);li.append(th,b,bx,sm);histExtras(li,it);
-    const tg=tagsOf(it.st?.tags);if(tg.length){const t=document.createElement('small');t.className='tg';t.textContent=tg.map(x=>'#'+x).join(' ');li.append(t)}
+    const s=it.st||{},sv=it.status||'sale';
+    const li=document.createElement('li');li.dataset.id=it.id;li.className='obj'+(it.id===cur?' on':'')+(['sold','off'].includes(sv)?' sold':'');
+    li.onclick=e=>{if(e.target.closest('button'))return;openItem(it.id)};
+    const th=document.createElement('span');th.className='thumb';th.textContent=G.ICON[s.type||'flat']||'🏠';th.setAttribute('aria-hidden','true');
+    const oi=document.createElement('div');oi.className='oi';
+    const ot=document.createElement('div');ot.className='ot';const nm=document.createElement('span');nm.className='num';nm.textContent='№ '+numOf(it);
+    const pill=document.createElement('span');pill.className='pill '+sv;pill.textContent=stName(sv);ot.append(nm,pill);
+    const b=document.createElement('b');b.className='on';b.textContent=shortTitle(s);b.setAttribute('role','link');b.tabIndex=0;b.onkeydown=e=>{if(e.key==='Enter')openItem(it.id)};
+    const pr=document.createElement('div');pr.className='op';pr.textContent=G.money(G.facts(s))||'Цена не указана';
+    const sm=document.createElement('small');sm.textContent=[subLine(s),'обновлено '+day(it.updated||it.created)].filter(Boolean).join(' · ');
+    oi.append(ot,b,pr,sm);
+    const tg=tagsOf(s.tags);if(tg.length){const t=document.createElement('small');t.className='tg';t.textContent=tg.map(x=>'#'+x).join(' ');oi.append(t)}
+    const due=dueOf(it);if(due){const p2=document.createElement('small');p2.className='due';p2.textContent=due;oi.append(p2)}
+    const sh=document.createElement('button');sh.type='button';sh.className='shb';sh.textContent='Поделиться';sh.onclick=()=>openShare(it.id);oi.append(sh);
+    li.append(th,oi);if(onThumb)onThumb(it,th);
     ul.append(li);
   }
   dueSummary();
@@ -1299,6 +1526,9 @@ function renderHist(){
   keepCur();edHead();if(!unsaved){try{localStorage.removeItem(KEY+'.dirty')}catch(e){}}
   $('#save').textContent=cur?'Сохранить изменения':'Сохранить объект';
   $('#new').hidden=!cur;
+  const sc=document.body.dataset.screen;
+  if(sc==='home')renderHome();
+  else if(sc==='view'){if(cur&&hist.some(x=>x.id===cur))renderView();else if(store){document.body.dataset.screen='list';if(onScreen)onScreen('list')}}
 }
 async function put(it){
   if(store==='db'){await dbx.doc(`data/users/${uid}/${it.id}`).set(it)}
@@ -1309,27 +1539,30 @@ async function put(it){
     renderHist();
   }
 }
-let dbx=null;
+let dbx=null,saveQuiet=false;
 $('#save').onclick=async()=>{
   const b=$('#save');b.disabled=true;
   const now=Date.now(),old=hist.find(x=>x.id===cur);
   let dropped=false;
   if(old){const op=G.num(old.st?.price),np=G.num(st.price);if(op&&np&&np<op&&(old.st?.currency||'usd')===(st.currency||'usd')&&!G.num(st.oldPrice)){st.oldPrice=String(old.st.price);fill();save();gen(true);dropped=true}}
-  const it={id:cur||idgen(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...snapItem()};
-  try{await put(it);cur=it.id;unsaved=false;if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();$('#st').textContent=(old?'Изменения сохранены.':'Объект сохранён.')+(dropped?' Цена ниже прежней, в тексты добавлено «Цена снижена». Если не нужно, очистите поле «Цена до снижения».':'')}
+  const it={id:cur||idgen(),num:old?numOf(old):nextNum(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...snapItem()};
+  try{await put(it);cur=it.id;unsaved=false;if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();if(document.body.dataset.screen==='edit'&&!saveQuiet)screen('view');$('#st').textContent=(old?'Изменения сохранены.':'Объект сохранён.')+(dropped?' Цена ниже прежней, в тексты добавлено «Цена снижена». Если не нужно, очистите поле «Цена до снижения».':'')}
   catch(e){$('#st').textContent=store==='db'?'Не удалось сохранить. Проверьте интернет и нажмите ещё раз.':'Не сохранено: браузер не даёт хранить данные или в нём нет места. Скопируйте текст, чтобы не потерять его.'}
   finally{b.disabled=false}
 };
-function openItem(id){
-  const it=hist.find(x=>x.id===id);if(!it)return;
-  if(id===cur&&unsaved){screen('edit');$('#st').textContent='Вы вернулись к своим несохранённым правкам.';return}
-  if(unsaved&&id!==cur&&!twice('open'+id,'Несохранённые изменения пропадут. Нажмите «Открыть» ещё раз, чтобы продолжить.'))return;
+function loadItem(id){
+  const it=hist.find(x=>x.id===id);if(!it)return false;
   cur=id;armed=null;st={...EMPTY,...it.st,example:false};dirty=true;k=it.k||0;unsaved=false;pics=[];updPics();fill();save();show();
   res=JSON.parse(JSON.stringify(it.res||{}));stale=new Set();
   {const b=build();ed=new Set(Object.keys(res).filter(x=>b[x]&&res[x]&&(res[x].text!==b[x].text||(res[x].title||'')!==(b[x].title||''))))}
-  saveEd();if(!res.house)gen();else render();
-  renderHist();screen('edit');$('#st').textContent='Объект от '+day(it.updated||it.created)+'. Поправьте и сохраните изменения.';
-  $('#out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  saveEd();if(!res.house)gen();else render();keepCur();
+  return true;
+}
+function openItem(id){
+  const it=hist.find(x=>x.id===id);if(!it)return;
+  if(id===cur&&unsaved){screen('edit');$('#st').textContent='Вы вернулись к своим несохранённым правкам.';return}
+  if(unsaved&&id!==cur&&!twice('open'+id,'Несохранённые изменения пропадут. Нажмите на объект ещё раз, чтобы продолжить.'))return;
+  loadItem(id);renderHist();screen('view');
 }
 async function delItem(id){
   if(armed!==id){armed=id;renderHist();setTimeout(()=>{if(armed===id){armed=null;renderHist()}},4000);return}
@@ -1337,7 +1570,7 @@ async function delItem(id){
   try{
     if(store==='db')await dbx.doc(`data/users/${uid}/${id}`).delete();
     else{hist=(badHist?hist:localLoad()).filter(x=>x.id!==id);if(!localSave())throw new Error('nospace')}
-    hist=hist.filter(x=>x.id!==id);if(cur===id)cur=null;renderHist();$('#st').textContent='Объявление удалено из истории.';
+    hist=hist.filter(x=>x.id!==id);if(cur===id)cur=null;renderHist();$('#st').textContent='Объект удалён.';
   }catch(e){$('#st').textContent='Не удалось удалить. Попробуйте ещё раз.'}
 }
 function newAd(force){if(!force&&unsaved&&!twice('new','Несохранённые изменения пропадут. Нажмите «Новый объект» ещё раз, чтобы продолжить.'))return false;cur=null;st={...EMPTY,contact:st.contact||''};k=0;dirty=true;unsaved=false;pics=[];updPics();resetEd();fill();save();show();gen();renderHist();$('#st').textContent='Новое объявление. Старое осталось в истории.';keepCur();edHead();return true}
@@ -1432,7 +1665,7 @@ st=load();
  if(b&&b.o&&typeof b.o==='object')for(const x in b.o){const v=b.o[x];if(v&&typeof v.text==='string'&&res[x]){res[x]=v;ed.add(x)}}
  if(b&&Array.isArray(b.stale))for(const x of b.stale)if(ed.has(x))stale.add(x);
  render()}
-try{unsaved=localStorage.getItem(KEY+'.dirty')==='1'}catch(e){}document.body.dataset.screen=(()=>{try{return localStorage.getItem(KEY+'.screen')==='edit'?'edit':'list'}catch(e){return 'list'}})();renderHist();$('#hs').textContent='Загружаю историю…';useLocal();
+try{unsaved=localStorage.getItem(KEY+'.dirty')==='1'}catch(e){}document.body.dataset.screen=(()=>{try{const v=localStorage.getItem(KEY+'.screen');return SCREENS.includes(v)?(v==='edit'&&!unsaved?'home':v):'home'}catch(e){return 'home'}})();renderHist();$('#hs').textContent='Загружаю историю…';useLocal();
 /* ===== Телеграм: тема, облачная история, отправка с фото ===== */
 const TG=(()=>{try{const w=window.Telegram&&window.Telegram.WebApp;return w&&w.platform&&w.platform!=='unknown'?w:null}catch(e){return null}})();
 const CS=TG&&typeof TG.isVersionAtLeast==='function'&&TG.isVersionAtLeast('6.9')&&TG.CloudStorage?TG.CloudStorage:null;
@@ -1478,10 +1711,11 @@ if(TG){
   try{
     const MB=TG.MainButton,BB=TG.BackButton;
     if(MB&&BB){
-      MB.onClick(()=>{if(document.body.dataset.screen==='list')$('#newobj').click();else $('#save').click()});
-      BB.onClick(()=>screen('list'));
-      onScreen=n=>{try{if(n==='list'){MB.setText('+ Новый объект');BB.hide()}else{MB.setText('Сохранить');BB.show()}MB.show()}catch(e){}};
-      onScreen(document.body.dataset.screen||'list');
+      const sc=()=>document.body.dataset.screen||'home';
+      MB.onClick(()=>{const n=sc();if(n==='list')$('#newobj').click();else if(n==='view')$('#vShare').click();else if(n==='edit')$('#save').click();else $('#goNew').click()});
+      BB.onClick(()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen('list');else if(n==='edit')$('#toList').click()});
+      onScreen=n=>{try{if(n==='home'){MB.hide();BB.hide();return}MB.setText(n==='list'?'+ Новый объект':n==='view'?'Поделиться':'Сохранить');MB.show();BB.show()}catch(e){}};
+      onScreen(sc());
     }
   }catch(e){}
   const say=m=>$('#st').textContent=m;
@@ -1643,7 +1877,7 @@ if(TG&&CS&&TG.initData){
     return file;
   }
   const filesOf=()=>Array.isArray(st.files)?st.files.filter(f=>f&&f.fid):[];
-  function setFiles(list,autosave){st={...st,files:list};save();unsaved=true;drawFiles();if(autosave&&cur)$('#save').click()}
+  function setFiles(list,autosave){st={...st,files:list};save();unsaved=true;drawFiles();if(autosave&&cur){saveQuiet=true;Promise.resolve($('#save').onclick()).finally(()=>{saveQuiet=false})}}
 
   /* Блок в карточке объекта */
   const box=document.createElement('div');box.className='phwrap';box.id='fbox';
@@ -1684,7 +1918,7 @@ if(TG&&CS&&TG.initData){
     if(!API){say('Сначала подключите сервер для фото: настройка внизу экрана «Объекты».');return Promise.resolve()}
     /* файлы привязываются к объекту, который открыт сейчас; новый объект сначала сохраняем */
     let pre=Promise.resolve();
-    if(!cur){cur=idgen();pre=Promise.resolve($('#save').onclick())}
+    if(!cur){cur=idgen();saveQuiet=true;pre=Promise.resolve($('#save').onclick()).finally(()=>{saveQuiet=false})}
     const target=cur;queued+=files.length;
     const p=upQ.then(()=>pre).then(()=>doUpload(files,kind,target)).finally(()=>{queued-=files.length});upQ=p.catch(()=>{});return p}
   async function doUpload(files,kind,target){
@@ -1746,7 +1980,7 @@ if(TG&&CS&&TG.initData){
   const set=document.createElement('details');set.className='tool';set.id='fset';
   const uid=(TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id)||'';
   set.innerHTML='<summary>Сервер для фото и документов</summary><p class="note">Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p>';
-  $('#hist').append(set);$('#myid').textContent=String(uid||'не видно, откройте через бота');
+  ($('#homeMore')||$('#hist')).append(set);$('#myid').textContent=String(uid||'не видно, откройте через бота');
   $('#apiurl').value=API;
   const check=async()=>{const n=$('#apinote');if(!API){n.textContent='Адрес не указан.';return false}
     try{const j=await (await api('/api/whoami')).json();n.textContent='Сервер работает. Файлы будут приходить в ваш чат с ботом.';return true}
@@ -1760,6 +1994,16 @@ if(TG&&CS&&TG.initData){
   /* адрес общий для всех её устройств через облако Телеграма */
   cs('getItem','cfg_api').then(v=>{if(v&&v!==API&&/^https:\/\//.test(v)){API=v;try{localStorage.setItem('lg.api',API)}catch(e){}$('#apiurl').value=API;drawFiles()}}).catch(()=>{});
   if(!fileShareOK)onCover=file=>{upload([file],'photo').then(()=>say('Обложка сохранена в объект и в чат с ботом: перешлите её оттуда.'))};
+  /* Фото и документы в карточке объекта */
+  {const _rv=renderView;renderView=function(){_rv();const it=cur&&hist.find(x=>x.id===cur);if(!it)return;
+    const fs=(Array.isArray(it.st?.files)?it.st.files:[]).filter(f=>f&&f.fid),ph=fs.filter(f=>f.kind==='photo'),dc=fs.filter(f=>f.kind!=='photo');
+    const gal=$('#vgal');
+    if(ph.length&&API){gal.textContent='';for(const f of ph){const im=document.createElement('img');im.alt='Фото объекта';im.loading='lazy';gal.append(im);
+      urlOf2(f.tfid||f.fid).then(u=>{if(!im.src)im.src=u}).catch(()=>{im.alt='Фото не загрузилось'});
+      im.onclick=()=>{showPhoto(im.src);urlOf2(f.fid).then(u=>{$('#lbimg').src=u}).catch(()=>{})}}}
+    const ul=$('#vdocs');ul.textContent='';$('#vdocsc').hidden=!dc.length;
+    for(const f of dc){const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.textContent='📄 '+(f.name||'Документ');b.onclick=()=>openDoc(f);li.append(b);ul.append(li)}
+  }}
   /* Пост с фото: бот присылает альбом с текстом в чат с ботом, оттуда его пересылают */
   {const sb=$('#sharebox');const pb=document.createElement('button');pb.type='button';pb.id='shpost';pb.className='main';pb.textContent='Пост с фото в чат с ботом';
    sb.after(pb);const pn=document.createElement('p');pn.className='note';pn.id='shpostnote';pn.textContent='Фото объекта и текст придут одним альбомом в чат с ботом. Оттуда его можно переслать клиенту или в канал.';pb.after(pn);
