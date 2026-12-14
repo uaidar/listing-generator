@@ -875,8 +875,8 @@ function render(){
 function count(){const n=$('#text').value.length;$('#cnt').textContent='Текст · '+n+' '+pl(n,'знак','знака','знаков')}
 function update(){st={...st,...read()};st.example=st.example&&!dirty?true:false;unsaved=true;save();show();gen(true);saveEd();$('#st').textContent=''}
 let dirty=false;
-f.addEventListener('input',()=>{dirty=true;update()});
-f.addEventListener('change',()=>{dirty=true;update()});
+f.addEventListener('input',e=>{if(e.target&&e.target.id==='quick')return;dirty=true;update()});
+f.addEventListener('change',e=>{if(e.target&&e.target.id==='quick')return;dirty=true;update()});
 f.addEventListener('submit',e=>e.preventDefault());
 for(const b of $$('#type button'))b.onclick=()=>{dirty=true;st.type=b.dataset.v;update()};
 for(const b of $$('.tabs button'))b.onclick=()=>{tab=b.dataset.t;try{localStorage.setItem(KEY+'.tab',tab)}catch(e){};show();render()};
@@ -1021,17 +1021,23 @@ function parseQuick(raw){
   else if(new RegExp(BW+'(участ|сот(ок|ки|ка|ых)?'+NW+')').test(s))p.type='plot';
   else if(/помещ|офис|коммерч|магазин/.test(s))p.type='commercial';
   else if(new RegExp('\\d\\s*-?\\s*к(омн[а-я]*|\\.)?'+NW+'|'+BW+'кв(артир[а-я]*|\\.)?'+NW).test(s))p.type='flat';
-  take(/(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/,m=>{p.floor=m[1];p.floors=m[2]})||take(new RegExp('(\\d{1,2})\\s*-?\\s*эт[а-я]*\\.?'+NW),m=>{p.floor=m[1]});
-  take(new RegExp('(\\d)\\s*-?\\s*к(омн[а-я]*|\\.)?'+NW),m=>{p.rooms=m[1]});
-  take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*сот[а-я]*\\.?'+NW),m=>{p.land=m[1].replace(',','.')});
-  take(/кух[а-я]*\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:м2?|м²)?\s*кух[а-я]*/,m=>{p.kitchen=(m[1]||m[2]).replace(',','.')});
+  const isHouse=p.type==='house'||(!p.type&&st.type==='house');
+  take(/(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/,m=>{p.floor=m[1];p.floors=m[2]})||
+  (isHouse?take(/(\d)\s*-?\s*(этаж(а|ей|ный|ный дом)?|эт\.?)(?![а-я])/,m=>{p.floors=m[1]}):take(new RegExp('(\\d{1,2})\\s*-?\\s*эт[а-я]*\\.?'+NW),m=>{p.floor=m[1]}));
+  if(/студи/.test(s)){p.rooms='1';if(!p.type)p.type='flat'}
+  take(new RegExp('(?<![\\d.,])([1-9])\\s*-?\\s*(к(омн[а-я]*|\\.)?|ком\\.?)'+NW),m=>{p.rooms=m[1]});
+  take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*сот[а-я]*\\.?'+NW),m=>{p.land=m[1].replace(',','.')})||
+  take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*га'+NW),m=>{p.land=String(Math.round(n(m[1])*100*10)/10)});
+  take(/кух[а-я]*\s*(\d+(?:[.,]\d+)?)/,m=>{p.kitchen=m[1].replace(',','.')})||take(/(\d+(?:[.,]\d+)?)\s*(?:м2|м²|м)?\s*кух[а-я]*/,m=>{p.kitchen=m[1].replace(',','.')});
   take(/(?:20[0-3]\d|19[5-9]\d)\s*(?:г\.?|год[а-я]*)(?![а-я])/,m=>{p.year=m[0].match(/\d{4}/)[0]});
   let cur=null;if(/сом|kgs/.test(s))cur='som';else if(/\$|долл|usd|у\.?\s?е/.test(s))cur='usd';
   const price=v=>{p.price=String(Math.round(v));};
-  take(/(\d+(?:[.,]\d+)?)\s*млн[а-я]*\.?/,m=>{price(n(m[1])*1e6);if(!cur)cur='som'})||
-  take(/\$\s*(\d[\d\s]*(?:[.,]\d+)?)\s*(к|k|тыс[а-я]*\.?)?(?![а-я\d])/,m=>{price(n(m[1])*(m[2]?1000:1))})||
-  take(/(\d[\d\s]*(?:[.,]\d+)?)\s*(к|k|тыс[а-я]*\.?)(?![а-яa-z])/,m=>{price(n(m[1])*1000)})||
-  take(/(\d[\d\s]{3,}\d|\d{5,})\s*(\$|долл[а-я]*|usd|у\.?\s?е\.?|сом[а-я]*|kgs)?/,m=>{price(n(m[1]))});
+  const NUM='(\\d{1,3}(?:[ \\u00a0]\\d{3})+|\\d+(?:[.,]\\d+)?)';
+  take(new RegExp(NUM+'\\s*млн[а-я]*\\.?'),m=>{price(n(m[1])*1e6);if(!cur)cur='som'})||
+  take(new RegExp('\\$\\s*'+NUM+'\\s*(к|k|тыс[а-я]*\\.?)?(?![а-яa-z\\d])'),m=>{price(n(m[1])*(m[2]?1000:1))})||
+  take(new RegExp('(?<![\\d.,])(\\d{2,4}(?:[.,]\\d+)?)\\s*(к|k|тыс[а-я]*\\.?)(?![а-яa-z])'),m=>{price(n(m[1])*1000)})||
+  take(new RegExp(NUM+'\\s*(\\$|долл[а-я]*|usd|у\\.?\\s?е\\.?|сом[а-я]*|kgs)'),m=>{price(n(m[1]))})||
+  take(/(?<![\d.,])(\d{1,3}(?:[  ]\d{3})+|\d{5,})(?![\d.,])/,m=>{price(n(m[1]))});
   take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*(м2|м²|кв\\.?\\s*м\\.?|кв\\.?|м'+NW+')'),m=>{p.area=m[1].replace(',','.')});
   if(p.price)p.currency=cur||'usd';
   const sm=s.match(/(10[4-7])\s*-?\s*(сер[а-я]*)|сер[а-я]*\s*(10[4-7])/);if(sm)p.series=sm[1]||sm[3];
@@ -1056,8 +1062,10 @@ $('#quickgo').onclick=()=>{
   if(!raw){note.hidden=false;note.textContent='Напишите объект одной строкой, например: 2к 65м 5/9 Джал 82к евро ипотека.';return}
   const {p,got}=parseQuick(raw);
   if(!got.length){note.hidden=false;note.textContent='Не удалось ничего распознать. Пример: 2к 65м 5/9 Джал 82к евро ипотека.';return}
-  const base=st.example?{...EMPTY,contact:st.contact||''}:st;
-  st={...base,...p,example:false};dirty=true;fill();update();
+  if(unsaved&&cur&&!twice('quick','Несохранённые изменения пропадут. Нажмите «Заполнить» ещё раз, чтобы начать новое объявление.'))return;
+  const keep={contact:st.contact||''};for(const x of ['mkind','mdown','mrate','myears'])if(st[x])keep[x]=st[x];
+  cur=null;armed=null;st={...EMPTY,...keep,...p,example:false};dirty=true;k=0;pics=[];updPics();res={};ed=new Set();stale=new Set();
+  fill();update();renderHist();
   note.hidden=false;note.textContent='Заполнено: '+got.join(', ')+'. Проверьте поля ниже, особенно цену и площадь.';
 };
 $('#quick').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#quickgo').click()}});
