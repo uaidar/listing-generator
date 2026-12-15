@@ -70,9 +70,9 @@ details.tool{margin-top:12px;border:1px solid var(--line);border-radius:12px;pad
 details.tool summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 details.tool[open]{padding-bottom:12px}
 .anr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.share{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.share button{flex:1 1 30%}
-.share>*{flex:1 1 0}
-.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;line-height:1.2;overflow-wrap:break-word;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
+.share{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}.share button{overflow-wrap:normal;word-break:keep-all}
+#shpost{width:100%;margin-top:8px}
+.pick{color:var(--ink);position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;line-height:1.2;overflow-wrap:break-word;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
 .pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .pick:has(input:disabled){opacity:.45;pointer-events:none}
@@ -99,7 +99,7 @@ main{max-width:760px}
 #hl .oi{display:flex;flex-direction:column;gap:2px;min-width:0}
 #hl .ot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #hl .num{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.02em}
-#hl .on{font-weight:800;font-size:16px;line-height:1.25;cursor:pointer}
+#hl .onm{font-weight:800;font-size:16px;line-height:1.25;cursor:pointer}
 #hl .op{font-weight:800;font-size:17px}
 #hl .oi small{color:var(--mut);font-size:13px}
 #hl .shb{align-self:flex-start;margin-top:6px;min-height:36px;padding:4px 14px;border-radius:999px;font-size:14px;flex:0 0 auto}
@@ -118,11 +118,11 @@ main{max-width:760px}
 .vrows{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 12px;margin:0}
 .vrows dt{color:var(--mut);font-size:14px}.vrows dd{margin:0;font-weight:600;font-size:15px;overflow-wrap:anywhere}
 .vchips{display:flex;flex-wrap:wrap;gap:6px}.vchips span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
-.owner .ph{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
-.owner .ph:first-of-type{border-top:0}
-.owner .ph b{flex:1 1 100%;font-size:17px;letter-spacing:.02em}
-.owner .ph a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
-.owner .ph a.wa{background:#25d366;border-color:#25d366;color:#fff}.owner .ph a.tgl{background:#2aabee;border-color:#2aabee;color:#fff}
+.owner .oph{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.owner .oph:first-of-type{border-top:0}
+.owner .oph b{flex:1 1 100%;font-size:17px;letter-spacing:.02em}
+.owner .oph a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.owner .oph a.wa{background:#25d366;border-color:#25d366;color:#fff}.owner .oph a.tgl{background:#2aabee;border-color:#2aabee;color:#fff}
 .vdocs{list-style:none;margin:0;padding:0;display:grid;gap:6px}.vdocs button{width:100%;text-align:left;justify-content:flex-start}
 .vpub{display:flex;flex-wrap:wrap;gap:6px}.vpub button{flex:0 0 auto;min-height:36px;border-radius:999px;font-size:14px}.vpub button.on{background:var(--field);border-color:var(--ink)}
 .vdue{color:var(--danger);font-weight:600;margin:8px 0 0}
@@ -186,7 +186,7 @@ main{max-width:760px}
 <ul id="hl"></ul>
 <p class="note" id="hs">Загружаю историю…</p>
 <div class="acts"><button type="button" id="hexp">Сохранить все объекты в файл</button><label class="pick">Загрузить из файла<input type="file" id="himp" accept=".json,application/json"></label></div>
-<p class="note">Файл нужен как запасная копия: если браузер очистится или вы смените телефон, загрузите его обратно. Объявления из файла добавятся к тем, что уже есть.</p>
+<p class="note">Файл нужен как запасная копия: если вы смените телефон или что-то пропадёт, загрузите его обратно. Объекты из файла добавятся к тем, что уже есть. В файле есть имена и телефоны собственников и ваши заметки, никому его не пересылайте.</p>
 </section>
 </div>
 <div id="viewScr">
@@ -342,7 +342,8 @@ main{max-width:760px}
 </main>
 <div id="sheet" hidden><div class="bg" id="sheetBg"></div><div class="box" role="dialog" aria-modal="true" aria-labelledby="sheetT">
 <b id="sheetT">Поделиться</b>
-<button type="button" class="main" id="soPost" hidden>Пост с фото в чат с ботом</button>
+<button type="button" class="main" id="soPost" hidden>Альбом для пересылки</button>
+<p class="note" id="soPostNote" hidden>Бот пришлёт фото и текст в ваш чат с ним. Оттуда перешлите в WhatsApp, клиенту или в канал.</p>
 <button type="button" id="soWa">WhatsApp</button>
 <button type="button" id="soTg">Телеграм</button>
 <button type="button" id="soCopy">Скопировать текст</button>
@@ -1334,7 +1335,7 @@ function renderView(){
   /* собственник */
   const ow=ownerOf(s);$('#vowner').hidden=!ow.name&&!ow.phones.length;$('#vownname').textContent=ow.name;$('#vownname').hidden=!ow.name;
   const pb=$('#vphones');pb.textContent='';
-  for(const x of ow.phones){const d=phoneNorm(x.raw),row=document.createElement('div');row.className='ph';
+  for(const x of ow.phones){const d=phoneNorm(x.raw),row=document.createElement('div');row.className='oph';
     const b=document.createElement('b');b.textContent=x.raw;row.append(b);
     const a=(cls,txt,href,fn)=>{const l=document.createElement('a');l.className=cls;l.textContent=txt;l.href=href;if(fn)l.onclick=e=>{e.preventDefault();fn()};row.append(l)};
     if(d){a('call','Позвонить','tel:+'+d);
@@ -1363,9 +1364,10 @@ function renderView(){
 function openShare(id){
   if(id&&id!==cur){if(unsaved&&!twice('share'+id,'Есть несохранённые правки другого объекта. Нажмите «Поделиться» ещё раз, чтобы их отменить.'))return;loadItem(id)}
   if(!cur&&!id)return;
-  $('#soPost').hidden=!(document.getElementById('shpost')&&!document.getElementById('shpost').hidden);
+  $('#soPost').hidden=$('#soPostNote').hidden=!(document.getElementById('shpost')&&!document.getElementById('shpost').hidden);
+  {const t=!fileShareOK0&&!$('#soPost').hidden?' (только текст)':'';$('#soWa').textContent='WhatsApp'+t;$('#soTg').textContent='Телеграм'+t}
   const it=hist.find(x=>x.id===cur);$('#sheetT').textContent=it?`Поделиться: № ${numOf(it)}`:'Поделиться';
-  $('#sheet').hidden=false;try{$('#soWa').focus()}catch(e){}
+  $('#toast').hidden=true;$('#sheet').hidden=false;try{$('#soWa').focus()}catch(e){}
 }
 const closeShare=()=>{$('#sheet').hidden=true};
 $('#sheetBg').onclick=closeShare;$('#soX').onclick=closeShare;
@@ -1507,7 +1509,7 @@ function renderHist(){
     const oi=document.createElement('div');oi.className='oi';
     const ot=document.createElement('div');ot.className='ot';const nm=document.createElement('span');nm.className='num';nm.textContent='№ '+numOf(it);
     const pill=document.createElement('span');pill.className='pill '+sv;pill.textContent=stName(sv);ot.append(nm,pill);
-    const b=document.createElement('b');b.className='on';b.textContent=shortTitle(s);b.setAttribute('role','link');b.tabIndex=0;b.onkeydown=e=>{if(e.key==='Enter')openItem(it.id)};
+    const b=document.createElement('b');b.className='onm';b.textContent=shortTitle(s);b.setAttribute('role','link');b.tabIndex=0;b.onkeydown=e=>{if(e.key==='Enter')openItem(it.id)};
     const pr=document.createElement('div');pr.className='op';pr.textContent=G.money(G.facts(s))||'Цена не указана';
     const sm=document.createElement('small');sm.textContent=[subLine(s),'обновлено '+day(it.updated||it.created)].filter(Boolean).join(' · ');
     oi.append(ot,b,pr,sm);
@@ -1587,12 +1589,12 @@ function dlNS(){if(!(window.claude&&typeof window.claude.use==='function'))retur
   if(!dlP)dlP=Promise.race([window.claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),3000))]);return dlP}
 setTimeout(()=>{dlNS().then(x=>{if(!x)dlP=null})},0);
 $('#hexp').onclick=async()=>{
-  if(!hist.length){$('#st').textContent='История пуста, сохранять в файл пока нечего.';return}
+  if(!hist.length){$('#st').textContent='В базе пока нет объектов, сохранять в файл нечего.';return}
   const name=fileName();
   const data=JSON.stringify({app:'generator-obyavleniy',v:1,exported:Date.now(),items:hist},null,1);
   const blob=new Blob([data],{type:'application/json'});
   let file=null;try{file=new File([blob],name,{type:'application/json'})}catch(e){}
-  const n=hist.length+' '+pl(hist.length,'объявление','объявления','объявлений');
+  const n=hist.length+' '+pl(hist.length,'объект','объекта','объектов');
   const dl=await dlNS();
   if(dl){
     try{await dl.save({filename:name,data:blob});$('#st').textContent=`Файл «${name}» (${n}) сохранён. На телефоне ищите его в приложении «Файлы» или там, куда вы его отправили.`;return}
@@ -1603,7 +1605,7 @@ $('#hexp').onclick=async()=>{
     }
   }
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:name});$('#st').textContent=`Файл с историей (${n}) готов. Сохраните его в «Файлы» или отправьте себе в мессенджер.`;return}
+    try{await navigator.share({files:[file],title:name});$('#st').textContent=`Файл с объектами (${n}) готов. Сохраните его в «Файлы» или отправьте себе в мессенджер.`;return}
     catch(e){if(e&&e.name==='AbortError'){$('#st').textContent='Сохранение файла отменено.';return}}
   }
   try{download(blob,name);$('#st').textContent=`Файл «${name}» (${n}) скачивается. Ищите его в «Загрузках» или в приложении «Файлы».`}
@@ -1625,7 +1627,7 @@ $('#himp').addEventListener('change',async e=>{
   if(fl.size>5e6){$('#st').textContent='Файл слишком большой. Выберите файл, который сохранил этот генератор.';return}
   let items=null;
   try{const j=JSON.parse(await readText(fl));const a=Array.isArray(j)?j:j&&Array.isArray(j.items)?j.items:null;if(a)items=a.map(cleanItem).filter(Boolean)}catch(err){}
-  if(!items||!items.length){$('#st').textContent='В этом файле нет объявлений из генератора. Выберите файл, который сохранила кнопка «Сохранить историю в файл».';return}
+  if(!items||!items.length){$('#st').textContent='В этом файле нет объектов из приложения. Выберите файл, который сохранила кнопка «Сохранить все объекты в файл».';return}
   let add=0,upd=0,same=0;
   const base=store==='db'?hist:(badHist?hist:localLoad());
   const next=[...base],todo=[];
@@ -1639,8 +1641,8 @@ $('#himp').addEventListener('change',async e=>{
     if(store==='db'){for(const it of todo)await dbx.doc(`data/users/${uid}/${it.id}`).set(it);hist=next}
     else{const prev=hist;hist=next;if(!localSave()){hist=prev;throw new Error('nospace')}}
     renderHist();
-    const parts=[];if(add)parts.push(add+' '+pl(add,'новое','новых','новых'));if(upd)parts.push(upd+' '+pl(upd,'обновлено','обновлено','обновлено'));
-    $('#st').textContent=(parts.length?'Загружено из файла: '+parts.join(', ')+'.':'Новых объявлений в файле нет.')+(same?` ${same} ${pl(same,'объявление уже было','объявления уже были','объявлений уже были')} в истории.`:'');
+    const parts=[];if(add)parts.push(add+' '+pl(add,'новый','новых','новых'));if(upd)parts.push(upd+' '+pl(upd,'обновлено','обновлено','обновлено'));
+    $('#st').textContent=(parts.length?'Загружено из файла: '+parts.join(', ')+'.':'Новых объектов в файле нет.')+(same?` ${same} ${pl(same,'объект уже был','объекта уже были','объектов уже были')} в базе.`:'');
   }catch(err){$('#st').textContent=store==='db'?'Не удалось загрузить: проверьте интернет и попробуйте ещё раз.':'Не удалось загрузить: в браузере нет места или он не даёт хранить данные.'}
 });
 function useLocal(){if(store)return;store='local';hist=localLoad();renderHist()}
@@ -1677,7 +1679,7 @@ const goneFids=new Set(); /* файлы, удалённые на этом тел
 /* Перенос объявления в браузер через адрес страницы (#ad=...) */
 function handoffURL(){
   const o={};for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
-  const s={...st};delete s.example;
+  const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];
   return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o}));
 }
 (function readHandoff(){
@@ -1870,6 +1872,8 @@ if(TG&&CS&&TG.initData){
     return ({noapi:'Сервер для фото ещё не подключён.',not_configured:'Сервер не настроен: в Cloudflare не заданы токен бота и ID владельца.',bad_init:'Телеграм не подтвердил вход. Закройте и снова откройте бота.',too_big:'Файл больше 20 МБ.',telegram:'Телеграм не принял файл.'})[m]||'Нет связи с сервером для фото. Проверьте интернет.'};
   function getF(fid){if(!thumbs.has(fid)){const p=api('/api/file?f='+encodeURIComponent(fid)).then(r=>r.blob()).then(b=>({blob:b,url:URL.createObjectURL(b)}));thumbs.set(fid,p);p.catch(()=>setTimeout(()=>thumbs.delete(fid),60000))}return thumbs.get(fid)}
   const blobOf=fid=>getF(fid).then(x=>x.blob);
+  const MIME={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',txt:'text/plain'};
+  const typeOf=(name,b)=>{const t=b&&b.type;if(t&&t!=='application/octet-stream')return t;const e=String(name||'').split('.').pop().toLowerCase();return MIME[e]||'application/octet-stream'};
   const urlOf2=fid=>getF(fid).then(x=>x.url);
   async function shrinkImg(file){
     try{const bmp=await createImageBitmap(file);const max=1600,sc=Math.min(1,max/Math.max(bmp.width,bmp.height));
@@ -1950,14 +1954,14 @@ if(TG&&CS&&TG.initData){
     say(gone?'Файл удалён из объекта и из чата с ботом.':'Файл убран из объекта. В чате с ботом он остался, его можно удалить там вручную.');
   }
   async function openDoc(f){
-    try{say('Открываю…');const b=await blobOf(f.fid);const file=new File([b],f.name||'document',{type:b.type||'application/octet-stream'});
+    try{say('Открываю…');const b=await blobOf(f.fid);const file=new File([b],f.name||'document',{type:typeOf(f.name,b)});
       if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});say('')}
       else say('Этот телефон не открывает файлы из мини-приложения. Документ лежит в вашем чате с ботом, откройте его там.')}
     catch(e){say(e&&e.name==='AbortError'?'':errText(e))}
   }
   $('#fuse').onclick=async()=>{
     const photos=filesOf().filter(f=>f.kind==='photo');say('Загружаю фото…');
-    try{const out=[];for(const [i,f] of photos.entries()){const b=await blobOf(f.fid);out.push(new File([b],`foto-${i+1}.jpg`,{type:b.type||'image/jpeg'}))}
+    try{const out=[];for(const [i,f] of photos.entries()){const b=await blobOf(f.fid);out.push(new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'}))}
       pics=out.slice(0,10);afterPics();say(`В публикацию взято фото: ${pics.length}. Порядок можно поменять ниже.`)}catch(e){say(errText(e))}
   };
   /* перерисовываем при открытии объекта и при смене формы */
@@ -2006,24 +2010,25 @@ if(TG&&CS&&TG.initData){
     for(const f of dc){const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.textContent='📄 '+(f.name||'Документ');b.onclick=()=>openDoc(f);li.append(b);ul.append(li)}
   }}
   /* Пост с фото: бот присылает альбом с текстом в чат с ботом, оттуда его пересылают */
-  {const sb=$('#sharebox');const pb=document.createElement('button');pb.type='button';pb.id='shpost';pb.className='main';pb.textContent='Пост с фото в чат с ботом';
-   sb.after(pb);const pn=document.createElement('p');pn.className='note';pn.id='shpostnote';pn.textContent='Фото объекта и текст придут одним альбомом в чат с ботом. Оттуда его можно переслать клиенту или в канал.';pb.after(pn);
+  {const sb=$('#sharebox');const pb=document.createElement('button');pb.type='button';pb.id='shpost';pb.className='main';pb.textContent='Альбом для пересылки';
+   sb.after(pb);const pn=document.createElement('p');pn.className='note';pn.id='shpostnote';pn.textContent='Бот пришлёт фото объекта и текст одним альбомом в ваш чат с ним. Оттуда перешлите в WhatsApp, клиенту или в канал.';pb.after(pn);
    const vis=()=>{pb.hidden=pn.hidden=!API};vis();
    pb.onclick=async()=>{
      if(!API){say('Сначала подключите сервер для фото: настройка внизу экрана «Объекты».');return}
      pb.disabled=true;const was=pb.textContent;pb.textContent='Отправляю…';
+     const copied=copySync(msgText(false));
      try{
        if(!filesOf().some(f=>f.kind==='photo')&&typeof pics!=='undefined'&&pics.length){await upload(pics.slice(),'photo')}
        const fs=filesOf();const ph=fs.filter(f=>f.kind==='photo').map(f=>f.fid),dc=fs.filter(f=>f.kind!=='photo').map(f=>f.fid);
-       const txt=msgText(false);copySync(txt);
+       const txt=msgText(false);
        const j=await (await api('/api/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:ph,docs:dc,text:txt})})).json();
-       say((j.photos?`Готово: ${j.photos} фото с текстом в чате с ботом.`:'Готово: текст в чате с ботом. Фото у объекта пока нет.')+' Перешлите альбом клиенту. Для WhatsApp откройте альбом, нажмите «Поделиться», выберите WhatsApp и вставьте текст: он скопирован.');
+       say((j.photos?`Готово: ${j.photos} фото с текстом в чате с ботом.`:'Готово: текст в чате с ботом. Фото у объекта пока нет.')+' Перешлите альбом клиенту. Для WhatsApp откройте альбом, нажмите «Поделиться», выберите WhatsApp и вставьте текст'+(copied?': он скопирован.':' из сообщения бота.'));
        try{TG.HapticFeedback.notificationOccurred('success')}catch(e){}
      }catch(e){say(errText(e))}
      finally{pb.disabled=false;pb.textContent=was}
    };
    const _apiSet=$('#apisave').onclick;if(_apiSet)$('#apisave').addEventListener('click',()=>setTimeout(vis,1500));
-   if(!fileShareOK){for(const id of ['shwa','shtg']){const b=$('#'+id),f=b.onclick;b.onclick=async()=>{await f();if(API)$('#st').textContent+=' Чтобы отправить вместе с фото, нажмите «Пост с фото в чат с ботом».'}}}
+   if(!fileShareOK){for(const id of ['shwa','shtg']){const b=$('#'+id),f=b.onclick;b.onclick=async()=>{await f();if(API)$('#st').textContent+=' Чтобы отправить вместе с фото, нажмите «Альбом для пересылки».'}}}
   }
   drawFiles();
 }
