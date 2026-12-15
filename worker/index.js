@@ -151,7 +151,7 @@ async function handle(req, env, url, json, cors) {
 };
 
 // Проверка подписи Telegram: страница открыта из этого бота и этим пользователем
-export async function verifyInitData(init, token, maxAgeSec = 2 * 86400) {
+export async function verifyInitData(init, token, maxAgeSec = 7 * 86400) {
   if (!init) return null;
   const p = new URLSearchParams(init);
   const hash = p.get('hash');

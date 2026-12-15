@@ -157,6 +157,43 @@ main{max-width:760px}
 .phb button{min-height:30px;padding:0 8px;font-size:13px;color:#fff;border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.35)}
 #mkcover{margin-top:8px;width:100%}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+/* 1: заголовок генератора не занимает место на экранах приложения */
+body[data-screen] header{display:none}
+body[data-screen] main{padding-top:10px}
+/* 2: редактирование на двух вкладках */
+.etabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 4px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.etabs button{min-height:40px;border-radius:999px}
+body[data-etab=texts] #f,body[data-etab=data] #out{display:none}
+#fActs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+/* 11: кнопки на фото по размеру пальца */
+.phb{padding:6px}.phb button{min-height:36px;min-width:36px;padding:0 6px;font-size:15px;border-radius:10px}
+#phgrid,#fgrid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))!important}
+/* 4: блок «Сегодня» */
+.today{margin-top:16px;border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.today h3{font-size:14px;color:var(--mut);margin:0 0 6px;font-weight:700}
+.today ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.today li button{width:100%;text-align:left;border:0;padding:8px 0;min-height:44px;display:flex;gap:10px;align-items:center;border-radius:0;border-top:1px solid var(--line)}
+.today li:first-child button{border-top:0}
+.today li span{flex:1 1 auto;min-width:0}.today li small{display:block;color:var(--mut);font-weight:500;font-size:13px}
+.today li .due{color:var(--danger)}
+/* 8: сортировка и фильтры */
+.lsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.lsel select{margin:0;min-height:40px;font-size:14px;padding:0 4px 0 10px}
+body[data-screen] #hist{border-top:0;padding-top:0}
+/* 6: звонок из списка */
+#hl .obtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#hl .obtn .shb{margin-top:0;padding:4px 12px}
+#hl .callb{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+/* 9, 10: подсказки в карточке и текстах */
+.ask{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--field);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ask span{flex:1 1 100%;font-weight:600;font-size:14px}
+.ask button{min-height:36px;border-radius:999px;font-size:14px}
+/* 5: просмотр фото со свайпом */
+#lightbox{display:block}
+#lbstrip{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+#lbstrip img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
+#lbcnt{position:absolute;top:calc(18px + env(safe-area-inset-top));left:16px;color:#fff;font-weight:700;background:rgba(0,0,0,.4);padding:4px 10px;border-radius:999px}
+.vgal{position:relative}
 </style>
 </head>
 <body>
@@ -181,6 +218,7 @@ main{max-width:760px}
 <div class="topbar"><button type="button" id="toHome">← Меню</button><b>База объектов <span id="hn"></span></b><button type="button" class="main" id="newobj">+ Новый</button></div>
 <p class="note" id="hs2" role="status"></p>
 <input id="hq" type="search" placeholder="Поиск по району, цене, тексту" aria-label="Поиск в истории">
+<div class="lsel"><select id="lsort" aria-label="Сортировка"><option value="upd">Сначала свежие</option><option value="cheap">Дешевле</option><option value="dear">Дороже</option><option value="num">По номеру</option></select><select id="ldist" aria-label="Район"><option value="">Район</option></select><select id="lrooms" aria-label="Комнат"><option value="">Комнаты</option><option value="1">1 комната</option><option value="2">2 комнаты</option><option value="3">3 комнаты</option><option value="4">4 и больше</option></select></div>
 <div class="chips flt" id="flt"></div>
 <p class="note" id="hdue" hidden></p>
 <ul id="hl"></ul>
@@ -199,6 +237,7 @@ main{max-width:760px}
 <button type="button" id="vEdit">Редактировать</button>
 <button type="button" id="vTexts">Тексты для площадок</button>
 </div>
+<div class="ask" id="vunsaved" hidden><span>Есть несохранённые правки этого объекта.</span><button type="button" id="vBackEd">Вернуться к правкам</button></div>
 <div class="vcard owner" id="vowner" hidden><h3>Собственник · видно только вам</h3><p id="vownname" style="margin:0 0 4px;font-weight:800"></p><div id="vphones"></div></div>
 <div class="vcard" id="vdocsc" hidden><h3>Документы</h3><ul class="vdocs" id="vdocs"></ul></div>
 <div class="vcard"><h3>Подробно</h3><dl class="vrows" id="vrows"></dl><div class="vchips" id="vfeat" style="margin-top:10px"></div><p id="vextra" style="margin:10px 0 0"></p></div>
@@ -209,6 +248,7 @@ main{max-width:760px}
 </div>
 <div id="editScr">
 <div class="topbar"><button type="button" id="toList">← Назад</button><b id="edtitle">Новый объект</b><select id="mstatus" aria-label="Статус объекта" hidden><option value="sale">В продаже</option><option value="deposit">Задаток</option><option value="sold">Продано</option><option value="off">Снято</option></select></div>
+<div class="etabs" role="tablist"><button type="button" data-e="data">Данные</button><button type="button" data-e="texts">Тексты</button></div>
 <form id="f" autocomplete="off">
 <section>
 <h2>Объект</h2>
@@ -301,6 +341,7 @@ main{max-width:760px}
 <div class="ownr"><label>Телефон 3<input name="ownerPhone3" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa3">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg3">Есть Телеграм</label></div></div>
 </div>
 </section>
+<div id="fActs"><button type="button" class="main" id="save2">Сохранить</button><button type="button" id="goTexts">Тексты →</button></div>
 </form>
 
 <div id="out">
@@ -318,6 +359,7 @@ main{max-width:760px}
 <div id="tarea">
 <div class="row"><span id="cnt">Текст</span><button type="button" data-copy="text">Скопировать</button></div>
 <textarea id="text" aria-label="Текст объявления"></textarea>
+<div class="ask" id="markPub" hidden><span></span><button type="button" id="markPubB">Отметить</button></div>
 <p class="note" id="edn" hidden>Вы правили этот текст вручную, а потом изменили данные в форме. Новые данные в него не попали. <button type="button" class="link" id="rebuild">Собрать текст заново</button></p>
 </div>
 <div class="phwrap"><div class="row"><span>Фото к публикации</span><label class="pick">+ Фото<input type="file" id="pics" accept="image/*" multiple></label></div>
@@ -351,7 +393,7 @@ main{max-width:760px}
 <p class="note">Имя и телефоны собственника не передаются.</p>
 </div></div>
 <div id="toast" role="status" hidden></div>
-<div id="lightbox" hidden><img id="lbimg" alt="Фото объекта"><button type="button" id="lbx">Закрыть</button></div>
+<div id="lightbox" hidden><div id="lbstrip"><img id="lbimg" alt="Фото объекта"></div><span id="lbcnt" hidden></span><button type="button" id="lbx">Закрыть</button></div>
 <script>// Генерация текстов объявлений. Чистые функции: на входе объект d, на выходе тексты.
 const G = (() => {
   // Число из поля: «82 000», «82,000», «82.000», «$82000», «от 50000», «82к». Ноль и минус не считаются.
@@ -955,7 +997,7 @@ const EMPTY={deal:'sale',type:'flat',currency:'usd',feat:[]};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const f=$('#f');
 $('#feat').innerHTML=FEAT.map(x=>`<label><input type="checkbox" value="${x}">${x}</label>`).join('');
-let st={},tab='house',k=0,ai=null,lang='ru';
+let st={},tab='house',k=0,lang='ru';
 let ed=new Set(),stale=new Set(),unsaved=false,pend=null;
 function twice(key,msg){if(pend===key){pend=null;return true}pend=key;document.getElementById('st').textContent=msg;{const h=document.getElementById('hs2');if(h)h.textContent=msg}setTimeout(()=>{if(pend===key)pend=null},6000);return false}
 const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c};
@@ -1027,7 +1069,7 @@ f.addEventListener('input',e=>{if(e.target&&e.target.id==='quick')return;dirty=t
 f.addEventListener('change',e=>{if(e.target&&e.target.id==='quick')return;dirty=true;update()});
 f.addEventListener('submit',e=>e.preventDefault());
 for(const b of $$('#type button'))b.onclick=()=>{dirty=true;st.type=b.dataset.v;update()};
-for(const b of $$('.tabs button'))b.onclick=()=>{tab=b.dataset.t;try{localStorage.setItem(KEY+'.tab',tab)}catch(e){};show();render()};
+for(const b of $$('.tabs button'))b.onclick=()=>{tab=b.dataset.t;$('#markPub').hidden=true;try{localStorage.setItem(KEY+'.tab',tab)}catch(e){};show();render()};
 $('#again').onclick=()=>{
   if(ed.size&&!twice('again','Тексты, которые вы правили вручную, заменятся новым вариантом. Нажмите «Другой вариант» ещё раз, чтобы продолжить.'))return;
   k++;resetEd();gen();$('#st').textContent='Другой вариант начала и концовки.'};
@@ -1045,7 +1087,7 @@ function copy(txt,btn){
 }
 
 let pics=[];
-function updPics(){$('#picn').hidden=!pics.length;$('#picn span').textContent=pics.length?'Фото к публикации: '+pics.length+'. Они никуда не загружаются и не сохраняются.':''}
+function updPics(){{const r=$('#phgrid').previousElementSibling,pk=$('#pics').closest('label');if(r&&pk)r.hidden=pk.hidden&&!pics.length}$('#picn').hidden=!pics.length;$('#picn span').textContent=pics.length?'Фото для отправки: '+pics.length+'.':''}
 $('#pics').addEventListener('change',e=>{const all=[...pics,...[...e.target.files].filter(x=>x.type.startsWith('image/'))];pics=all.slice(0,10);e.target.value='';afterPics();if(all.length>10)$('#st').textContent='Можно приложить до 10 фото. Взяты первые 10.'});
 $('#nopics').onclick=()=>{pics=[];afterPics()};
 /* Для отправки берём только текст: он сам начинается с объекта, заголовок нужен лишь в поле сайта. Для сторис добавляем хэштеги. */
@@ -1062,42 +1104,13 @@ $('#share').onclick=()=>{
   navigator.share(data).then(()=>cp.then(ok=>say((noFiles?'Этот браузер не может передать фото, добавьте их в приложении. ':'')+(ok?'Текст скопирован. Если приложение не подставило его само, вставьте в подпись.':after(ok)))),
     e=>cp.then(ok=>say(e&&e.name==='AbortError'?'Отменено. '+after(ok):'Меню «Поделиться» не открылось. '+after(ok))));
 };
-for(const b of $$('[data-copy]'))b.onclick=()=>copy(b.dataset.copy==='title'?$('#title').value:$('#text').value,b);
-
-function prompt(){
-  const d={...st};delete d.contact;delete d.example;
-  const fa=G.facts(d);
-  const facts={сделка:'продажа',тип:{flat:'квартира',house:'дом',plot:'участок',commercial:'коммерческое помещение'}[fa.type],комнат:fa.rooms,площадь_м2:fa.area,кухня_м2:fa.kitchen,участок_соток:fa.land,коммуникации:G.utilRu(fa),назначение_земли:fa.landuse,этаж:fa.floor,этажей:fa.floors,серия:fa.series,год:fa.year,ремонт:fa.condition,отопление:fa.heating,документы:fa.docs,район:fa.district,ориентир:fa.landmark,рядом:fa.nearby,удобства:fa.feat,особенности:fa.extra,цена:G.money(fa),цена_за_м2:fa.ppm?(fa.cur==='$'?'$'+G.fmt(fa.ppm):G.fmt(fa.ppm)+' сом'):null,торг:fa.bargain,ипотека:fa.mortgage,рассрочка:fa.installment};
-  for(const x in facts)if(facts[x]===null||facts[x]===''||facts[x]===false||(Array.isArray(facts[x])&&!facts[x].length))delete facts[x];
-  return `Ты опытный риелтор в Бишкеке. Напиши объявление о недвижимости на русском языке по данным ниже.
-Правила: используй только эти факты, ничего не придумывай (ни площадь, ни вид из окна, ни инфраструктуру, ни сроки). Пиши живо и конкретно, без штампов вроде «уникальное предложение» и без восклицательных знаков подряд. Не указывай телефон и имя.
-house.kg: заголовок до 70 знаков; текст 500–1000 знаков, абзацы, без эмодзи.
-lalafo: заголовок до 50 знаков; текст до 450 знаков, коротко, можно списком.
-instagram: первая строка цепляет; 5–10 коротких строк с уместными эмодзи; цена; призыв написать в директ; без хэштегов.
-Данные: ${JSON.stringify(facts)}
-Верни только JSON без пояснений: {"house":{"title":"","text":""},"lalafo":{"title":"","text":""},"insta":{"text":""}}`;
-}
-function tail(){
-  const fa=G.facts(st),t=G.insta(st,k).text.split('\n'),i=t.findIndex(x=>x.startsWith('#'));
-  return (fa.contact?'\n📞 '+fa.contact:'')+(i>=0?'\n\n'+t[i]:'');
-}
-async function runAI(){
-  const b=$('#ai');b.disabled=true;$('#st').textContent='ИИ пишет текст…';
-  try{
-    const r=await ai(prompt(),{modelTier:'default'});
-    let s=r.text.trim().replace(/^```(?:json)?\s*/,'').replace(/```\s*$/,'');
-    const j=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1));
-    const str=v=>typeof v==='string'?v.trim():'';
-    res={house:{title:str(j.house?.title),text:str(j.house?.text)},lalafo:{title:str(j.lalafo?.title),text:str(j.lalafo?.text)},insta:{text:str(j.insta?.text)+tail()}};
-    render();$('#st').textContent='Готово. Это вариант от ИИ: проверьте факты перед публикацией.';
-  }catch(e){
-    if(e&&e.code==='not_granted'){b.hidden=true;$('#ainote').hidden=true;$('#st').textContent='ИИ на этой странице сейчас недоступен.'}
-    else if(e&&e.code==='rate_limited')$('#st').textContent='Слишком много запросов. Попробуйте через минуту.';
-    else $('#st').textContent='ИИ не ответил как нужно. Нажмите ещё раз или используйте обычный вариант.';
-  }finally{b.disabled=false}
-}
-
-
+for(const b of $$('[data-copy]'))b.onclick=()=>{copy(b.dataset.copy==='title'?$('#title').value:$('#text').value,b);askMark()};
+const PUBN={house:'house.kg',lalafo:'lalafo',insta:'Instagram',story:'Instagram'};
+function askMark(){const it=cur&&hist.find(x=>x.id===cur),box=$('#markPub');if(!it){box.hidden=true;return}
+  const x=tab==='story'?'insta':tab,ts=it.pub&&it.pub[x];if(ts&&Date.now()-ts<DAY){box.hidden=true;return}
+  box.querySelector('span').textContent=`Опубликовали на ${PUBN[tab]}? Отметьте, и подсказка «пора поднять» сработает через неделю.`;
+  $('#markPubB').textContent=`Отметить ${PUBN[tab]}, сегодня`;box.hidden=false;
+  $('#markPubB').onclick=()=>{box.hidden=true;setMeta(it.id,f=>({pub:{...(f.pub||{}),[x]:Date.now()}}),`Отмечено: ${PUBN[tab]}, сегодня.`)}}
 
 const HKEY='lg.hist';
 let hist=[],cur=null,store=null,uid=null,armed=null;
@@ -1138,23 +1151,8 @@ function copyItem(id){
   if(unsaved&&!twice('copy'+id,'Несохранённые изменения пропадут. Нажмите «Копия» ещё раз, чтобы продолжить.'))return;
   cur=null;armed=null;st={...EMPTY,...it.st,oldPrice:'',note:'',example:false};for(const x of OWNER_KEYS)delete st[x];dirty=true;k=it.k||0;unsaved=true;pics=[];updPics();
   fill();save();show();res={};ed=new Set();stale=new Set();gen();saveEd();renderHist();
-  screen('edit');$('#st').textContent='Это копия. Поменяйте этаж, площадь и цену, потом сохраните как новое объявление.';
+  etab('data');screen('edit');$('#st').textContent='Это копия. Поменяйте этаж, площадь и цену, потом сохраните как новое объявление.';
   try{$('form').scrollIntoView({behavior:'auto',block:'start'})}catch(e){}
-}
-function histExtras(li,it){
-  if(['sold','off'].includes(it.status||'sale'))li.classList.add('sold');
-  const ctl=document.createElement('div');ctl.className='ctl';
-  const sel=document.createElement('select');sel.setAttribute('aria-label','Статус объекта');
-  for(const [v,t] of STATUS){const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)}
-  sel.value=it.status||'sale';sel.onchange=()=>{const v=sel.value;setMeta(it.id,()=>({status:v}),'Статус: '+sel.options[sel.selectedIndex].text.toLowerCase()+'.')};
-  ctl.append(sel);
-  for(const [x,t] of PUBS){const b=document.createElement('button');b.type='button';const ts=it.pub&&it.pub[x];b.className='pub'+(ts?' on':'');
-    b.textContent=ts?`${t} ✓ ${ago(ts)}`:t;b.setAttribute('aria-label',ts?(ago(ts)==='сегодня'?`${t}: отмечено сегодня. Нажмите, чтобы снять отметку`:`${t}: опубликовано ${ago(ts)}. Нажмите, если подняли сегодня`):`Отметить, что опубликовано на ${t}`);
-    const today=ts&&ago(ts)==='сегодня';
-    b.onclick=()=>setMeta(it.id,f=>{const pb={...(f.pub||{})};if(today)delete pb[x];else pb[x]=Date.now();return {pub:pb}},today?`Отметка ${t} снята.`:`Отмечено: ${t}, сегодня.`);ctl.append(b)}
-  const cp=document.createElement('button');cp.type='button';cp.className='pub';cp.textContent='Копия';cp.onclick=()=>copyItem(it.id);ctl.append(cp);
-  li.append(ctl);
-  const due=dueOf(it);if(due){const p=document.createElement('small');p.className='due';p.textContent=due;li.append(p)}
 }
 function dueSummary(){
   const n=hist.filter(it=>dueOf(it)).length,el=$('#hdue');
@@ -1264,6 +1262,11 @@ const tagsOf=s=>[...new Set(String(s||'').split(/[,;#]+/).map(x=>x.trim().toLowe
 let onScreen=null;
 const SCREENS=['home','list','view','edit'];
 function screen(n){if(!SCREENS.includes(n))n='home';if(n==='view'&&!(cur&&hist.some(x=>x.id===cur)))n='list';document.body.dataset.screen=n;try{localStorage.setItem(KEY+'.screen',n)}catch(e){}try{window.scrollTo(0,0)}catch(e){}if(n==='list')renderHist();else if(n==='home')renderHome();else if(n==='view')renderView();else edHead();if(onScreen)onScreen(n)}
+function etab(t){document.body.dataset.etab=t==='texts'?'texts':'data';for(const b of $$('.etabs button'))b.setAttribute('aria-pressed',b.dataset.e===document.body.dataset.etab);try{window.scrollTo(0,0)}catch(e){}}
+for(const b of $$('.etabs button'))b.onclick=()=>etab(b.dataset.e);
+etab('data');
+$('#save2').onclick=()=>$('#save').click();
+$('#goTexts').onclick=()=>etab('texts');
 function edHead(){
   const it=cur&&hist.find(x=>x.id===cur);
   $('#edtitle').textContent=it?label(it):'Новый объект';
@@ -1273,10 +1276,11 @@ $('#mstatus').onchange=()=>{if(cur)setMeta(cur,{status:$('#mstatus').value},'С�
 $('#toList').onclick=()=>screen(cur&&hist.some(x=>x.id===cur)?'view':'home');
 $('#toHome').onclick=()=>screen('home');
 $('#vBack').onclick=()=>screen('list');
+$('#vBackEd').onclick=()=>{etab('data');screen('edit')};
 $('#goBase').onclick=()=>{flt='all';tagF='';screen('list')};
 $('#goNew').onclick=()=>$('#newobj').click();
-$('#vEdit').onclick=()=>{screen('edit');$('#st').textContent='Поправьте данные и нажмите «Сохранить изменения».'};
-$('#vTexts').onclick=()=>{screen('edit');try{$('#out').scrollIntoView({block:'start'})}catch(e){}};
+$('#vEdit').onclick=()=>{etab('data');screen('edit');$('#st').textContent='Поправьте данные и нажмите «Сохранить изменения».'};
+$('#vTexts').onclick=()=>{screen('edit');etab('texts')};
 $('#vShare').onclick=()=>openShare(cur);
 $('#vCopy').onclick=()=>{if(cur)copyItem(cur)};
 $('#vDel').onclick=async()=>{const id=cur;if(!id)return;await delItem(id);if(!hist.some(x=>x.id===id))screen('list');else renderView()};
@@ -1305,21 +1309,36 @@ function renderHome(){
     b.onclick=()=>{flt=v;tagF='';screen('list')};box.append(b)}
   const d=hist.filter(it=>dueOf(it)).length,el=$('#hdue2');el.hidden=!d;
   if(d){el.textContent=`Пора поднять или отметить публикацию: ${d} ${pl(d,'объект','объекта','объектов')}.`;el.onclick=()=>{flt='due';screen('list')};el.style.cursor='pointer'}
+  el.hidden=true;
+  const tb=$('#today')||(()=>{const x=document.createElement('div');x.id='today';$('#hstats').after(x);return x})();tb.textContent='';
+  const row=(ul,it,sub,cls)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';
+    const ic=document.createElement('b');ic.textContent=G.ICON[it.st?.type||'flat']||'🏠';ic.setAttribute('aria-hidden','true');
+    const sp=document.createElement('span');sp.textContent='№ '+numOf(it)+' · '+shortTitle(it.st)+(G.money(G.facts(it.st||{}))?' · '+G.money(G.facts(it.st||{})):'');
+    const sm=document.createElement('small');sm.textContent=sub;if(cls)sm.className=cls;sp.append(sm);b.append(ic,sp);b.onclick=()=>openItem(it.id);li.append(b);ul.append(li)};
+  const block=(title,items,sub,cls)=>{if(!items.length)return;const c=document.createElement('div');c.className='today';const h=document.createElement('h3');h.textContent=title;const ul=document.createElement('ul');for(const it of items)row(ul,it,sub(it),cls);c.append(h,ul);tb.append(c)};
+  const due=hist.filter(it=>dueOf(it)).sort((a,b)=>(a.updated||0)-(b.updated||0));
+  block('Сегодня: пора поднять или отметить',due.slice(0,5),it=>dueOf(it),'due');
+  if(due.length>5){const m=document.createElement('button');m.type='button';m.className='link';m.textContent='Все '+due.length+' в базе';m.onclick=()=>{flt='due';screen('list')};tb.lastChild.append(m)}
+  block('Недавно изменённые',[...hist].filter(it=>!due.slice(0,5).includes(it)).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,3),it=>'обновлено '+day(it.updated||it.created));
 }
 
 /* ===== Карточка объекта ===== */
 let onView=null,onThumb=null;
 function fieldLabel(el){const l=el.closest('label');if(!l)return el.getAttribute('aria-label')||el.name;let t='';for(const n of l.childNodes)if(n.nodeType===3)t+=n.textContent;return t.trim()||l.textContent.trim()}
+const SHORT={district:'Район',landmark:'Ориентир',nearby:'Рядом',year:'Год',floors:'Этажей',landuse:'Назначение',kitchen:'Кухня, м²',land:'Участок, соток'};
 function rowsFor(s){
-  const out=[],SKIP=new Set(['tags','note','contact','extra','oldPrice','price','currency',...OWNER_KEYS]);
+  const out=[],SKIP=new Set(['tags','note','contact','extra','oldPrice','price','currency','monthlyOn',...OWNER_KEYS]);
+  const fl=G.int(s.floor),fls=G.int(s.floors);
   for(const el of f.elements){
     if(!el.name||SKIP.has(el.name)||el.closest('.tool'))continue;
     const fr=el.closest('[data-for]');if(fr&&!fr.dataset.for.split(' ').includes(s.type||'flat'))continue;
     const v=s[el.name];
-    if(el.type==='checkbox'){if(v)out.push([fieldLabel(el),'да']);continue}
+    if(el.name==='floor'&&fl&&fls){out.push(['Этаж',fl+' из '+fls]);continue}
+    if(el.name==='floors'&&fl&&fls&&(s.type||'flat')!=='house')continue;
+    if(el.type==='checkbox'){if(v)out.push([SHORT[el.name]||fieldLabel(el),'да']);continue}
     if(v===undefined||v===null||String(v).trim()==='')continue;
     let txt=String(v);if(el.tagName==='SELECT'){const o=[...el.options].find(o=>o.value===String(v));if(o&&o.textContent)txt=o.textContent}
-    out.push([fieldLabel(el),txt]);
+    out.push([SHORT[el.name]||fieldLabel(el),txt]);
   }
   return out;
 }
@@ -1357,6 +1376,7 @@ function renderView(){
   const due=dueOf(it);$('#vdue').hidden=!due;$('#vdue').textContent=due;
   $('#vDel').textContent=armed===it.id?'Точно удалить?':'Удалить объект';
   $('#vdocsc').hidden=true;
+  $('#vunsaved').hidden=!(unsaved&&cur===it.id);
   if(onView)onView(it);
 }
 
@@ -1381,11 +1401,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#sheet').hid
 {let tt=null;const show=()=>{const t=$('#st').textContent.trim();if(!t||document.body.dataset.screen==='edit')return;const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{el.hidden=true},4500)};
  try{new MutationObserver(show).observe($('#st'),{childList:true,characterData:true,subtree:true})}catch(e){}
  $('#toast').onclick=()=>{$('#toast').hidden=true}}
-$('#lbx').onclick=()=>{$('#lightbox').hidden=true};$('#lightbox').onclick=e=>{if(e.target.id==='lightbox')$('#lightbox').hidden=true};
-function showPhoto(src){$('#lbimg').src=src;$('#lightbox').hidden=false}
+$('#lbx').onclick=()=>{$('#lightbox').hidden=true};$('#lightbox').onclick=e=>{if(e.target.id==='lightbox'||e.target.id==='lbstrip')$('#lightbox').hidden=true};
+function showPhoto(src){const st0=$('#lbstrip');st0.textContent='';const im=document.createElement('img');im.id='lbimg';im.alt='Фото объекта';im.src=src;st0.append(im);$('#lbcnt').hidden=true;$('#lightbox').hidden=false}
+/* несколько фото: листаются пальцем, сверху счётчик */
+function showPhotos(list,start){const st0=$('#lbstrip'),cnt=$('#lbcnt');st0.textContent='';
+  list.forEach((x,i)=>{const im=document.createElement('img');im.alt='Фото объекта '+(i+1);if(i===start)im.id='lbimg';Promise.resolve(x.src).then(u=>{if(u&&!im.src)im.src=u});if(x.full)x.full().then(u=>{if(u)im.src=u}).catch(()=>{});st0.append(im)});
+  const upd=()=>{const i=Math.round(st0.scrollLeft/Math.max(1,st0.clientWidth));cnt.textContent=(i+1)+' / '+list.length};
+  cnt.hidden=list.length<2;$('#lightbox').hidden=false;st0.scrollLeft=start*st0.clientWidth;upd();st0.onscroll=upd}
 $('#newobj').onclick=()=>{
   if(unsaved&&(cur||!st.example)&&!twice('newobj','Есть несохранённые изменения. Нажмите «Новый объект» ещё раз, чтобы начать новый, или откройте черновик и сохраните его.')){$('#hs2').textContent=$('#st').textContent;return}
-  pend=null;newAd(true);screen('edit');
+  pend=null;newAd(true);etab('data');screen('edit');
 };
 function renderFilters(){
   const box=$('#flt');box.textContent='';if(!hist.length)return;
@@ -1397,7 +1422,23 @@ function renderFilters(){
   const tg={};for(const it of hist)for(const t of tagsOf(it.st?.tags))tg[t]=(tg[t]||0)+1;
   for(const t of Object.keys(tg).sort((a,b)=>tg[b]-tg[a]).slice(0,12))mk('t','#'+t,tagF===t,()=>{tagF=tagF===t?'':t;renderHist()});
 }
-const passFilter=it=>(flt==='all'||(flt==='due'?!!dueOf(it):(it.status||'sale')===flt))&&(!tagF||tagsOf(it.st?.tags).includes(tagF));
+const passFilter=it=>(flt==='all'||(flt==='due'?!!dueOf(it):(it.status||'sale')===flt))&&(!tagF||tagsOf(it.st?.tags).includes(tagF))&&passSel(it);
+/* Район, комнаты, сортировка. Сомы для сортировки грубо переводятся в доллары. */
+const SOM_PER_USD=87;
+function passSel(it){const d=$('#ldist').value,r=$('#lrooms').value,s=it.st||{};
+  if(d&&String(s.district||'').trim().toLowerCase()!==d)return false;
+  if(r){const n=G.int(s.rooms)||0;if(r==='4'?n<4:n!==+r)return false}return true}
+function usdOf(it){const fa=G.facts(it.st||{});if(!fa.price)return null;return fa.cur==='$'?fa.price:fa.price/SOM_PER_USD}
+function sortList(a){const m=$('#lsort').value;
+  if(m==='num')return a.sort((x,y)=>numOf(y)-numOf(x));
+  if(m==='cheap'||m==='dear'){const k=m==='cheap'?1:-1;return a.sort((x,y)=>{const px=usdOf(x),py=usdOf(y);if(px===null)return 1;if(py===null)return -1;return k*(px-py)})}
+  return a.sort((x,y)=>(y.updated||0)-(x.updated||0))}
+function fillDist(){const sel=$('#ldist'),cur0=sel.value,seen=new Map();
+  for(const it of hist){const v=String(it.st?.district||'').trim();if(v&&!seen.has(v.toLowerCase()))seen.set(v.toLowerCase(),v)}
+  sel.textContent='';const o0=document.createElement('option');o0.value='';o0.textContent='Район';sel.append(o0);
+  for(const [k,v] of [...seen].sort((a,b)=>a[1].localeCompare(b[1],'ru'))){const o=document.createElement('option');o.value=k;o.textContent=v;sel.append(o)}
+  sel.value=seen.has(cur0)?cur0:''}
+for(const id of ['lsort','ldist','lrooms'])$('#'+id).addEventListener('change',()=>renderHist());
 /* открытый объект переживает перезапуск, чтобы «Сохранить» не создавало дубль */
 let curRestored=false;
 function keepCur(){if(!curRestored&&!cur)return;try{if(cur)localStorage.setItem(KEY+'.cur',cur);else localStorage.removeItem(KEY+'.cur')}catch(e){}}
@@ -1464,16 +1505,16 @@ function drawPics(){
     mb('✕','Убрать фото',()=>{pics.splice(i,1);afterPics()});
     d.append(bx);g.append(d);
   });
-  $('#mkcover').hidden=!pics.length||(!fileShareOK0&&!onCover);
+  $('#mkcover').hidden=!(pics.length||(coverSrc&&$('#fgrid')&&$('#fgrid').children.length))||(!fileShareOK0&&!onCover);
 }
 let afterPics=()=>{updPics();drawPics()};
-let onCover=null;
+let onCover=null,coverSrc=null;
 function wrapText(ctx,text,maxW){const words=text.split(' ');const lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(ctx.measureText(t).width>maxW&&l){lines.push(l);l=w}else l=t}if(l)lines.push(l);return lines}
 async function makeCover(){
   if(!pics.length)return;
   const say=m=>$('#st').textContent=m;
   try{
-    const src=pics.find(f=>!f.__cover);if(!src)throw new Error('nosrc');const bmp=await createImageBitmap(src);
+    const src=pics.find(f=>!f.__cover)||(coverSrc&&await coverSrc());if(!src)throw new Error('nosrc');const bmp=await createImageBitmap(src);
     const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
     const sc=Math.max(W/bmp.width,H/bmp.height),dw=bmp.width*sc,dh=bmp.height*sc;x.drawImage(bmp,(W-dw)/2,(H-dh)/2,dw,dh);
     const gr=x.createLinearGradient(0,H*0.5,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.78)');x.fillStyle=gr;x.fillRect(0,H*0.5,W,H*0.5);
@@ -1494,17 +1535,17 @@ $('#mkcover').onclick=makeCover;
 
 function renderHist(){
   const q=$('#hq').value.trim().toLowerCase(),ul=$('#hl');ul.textContent='';
-  restoreCur();renderFilters();
+  restoreCur();renderFilters();fillDist();
   const norm=s=>String(s).toLowerCase().replace(/[\s\u00a0]/g,'');
   const TN={flat:'квартира',house:'дом',plot:'участок сотки',commercial:'помещение офис'};
   let qq=norm(q).replace(/^#/,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
   const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>String(it.st?.['ownerPhone'+i]||'').replace(/\D/g,'')).join(' '));
-  const list=[...hist].sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(passFilter).filter(it=>!qq||hay(it).includes(qq));
+  const list=sortList([...hist].filter(passFilter).filter(it=>!qq||hay(it).includes(qq)));
   $('#hn').textContent=hist.length?'· '+hist.length:'';
   for(const it of list){
     const s=it.st||{},sv=it.status||'sale';
     const li=document.createElement('li');li.dataset.id=it.id;li.className='obj'+(it.id===cur?' on':'')+(['sold','off'].includes(sv)?' sold':'');
-    li.onclick=e=>{if(e.target.closest('button'))return;openItem(it.id)};
+    li.onclick=e=>{if(e.target.closest('button,a'))return;openItem(it.id)};
     const th=document.createElement('span');th.className='thumb';th.textContent=G.ICON[s.type||'flat']||'🏠';th.setAttribute('aria-hidden','true');
     const oi=document.createElement('div');oi.className='oi';
     const ot=document.createElement('div');ot.className='ot';const nm=document.createElement('span');nm.className='num';nm.textContent='№ '+numOf(it);
@@ -1515,17 +1556,20 @@ function renderHist(){
     oi.append(ot,b,pr,sm);
     const tg=tagsOf(s.tags);if(tg.length){const t=document.createElement('small');t.className='tg';t.textContent=tg.map(x=>'#'+x).join(' ');oi.append(t)}
     const due=dueOf(it);if(due){const p2=document.createElement('small');p2.className='due';p2.textContent=due;oi.append(p2)}
-    const sh=document.createElement('button');sh.type='button';sh.className='shb';sh.textContent='Поделиться';sh.onclick=()=>openShare(it.id);oi.append(sh);
+    const bt=document.createElement('div');bt.className='obtn';
+    const sh=document.createElement('button');sh.type='button';sh.className='shb';sh.textContent='Поделиться';sh.onclick=()=>openShare(it.id);bt.append(sh);
+    {const ph=ownerOf(s).phones.map(x=>phoneNorm(x.raw)).find(Boolean);if(ph){const a=document.createElement('a');a.className='callb';a.href='tel:+'+ph;a.textContent='📞 Звонок';a.setAttribute('aria-label','Позвонить собственнику');bt.append(a)}}
+    oi.append(bt);
     li.append(th,oi);if(onThumb)onThumb(it,th);
     ul.append(li);
   }
   dueSummary();
   const noStore=store==='local'&&!canStore();
   if(noStore)$('#hs').textContent='Этот браузер не сохраняет историю (например, приватный режим или просмотр в мессенджере). Откройте файл в Safari или Chrome.';
-  else if(!hist.length)$('#hs').textContent=store==='db'?'Пока пусто. Нажмите «+ Новый объект», заполните его и сохраните. Объекты хранятся в вашем аккаунте Claude и видны только вам.':'Пока пусто. Нажмите «+ Новый объект», заполните его и сохраните. Объекты хранятся только в этом браузере на этом устройстве.';
-  else $('#hs').textContent=store==='db'?'История хранится в вашем аккаунте Claude и видна только вам, с любого устройства.':'История хранится только в этом браузере на этом устройстве.';
+  else if(!hist.length)$('#hs').textContent='Пока пусто. Нажмите «+ Новый», заполните объект и сохраните. Объекты хранятся только в этом браузере на этом устройстве.';
+  else $('#hs').textContent='Объекты хранятся только в этом браузере на этом устройстве.';
   if(badHist&&!noStore)$('#hs').textContent+=' Старую историю не удалось прочитать, её копия сохранена в браузере.';
-  if(q&&hist.length&&!list.length)$('#hs').textContent='Ничего не нашлось.';
+  if(hist.length&&!list.length)$('#hs').textContent='Ничего не нашлось. Измените поиск или фильтры.';
   keepCur();edHead();if(!unsaved){try{localStorage.removeItem(KEY+'.dirty')}catch(e){}}
   $('#save').textContent=cur?'Сохранить изменения':'Сохранить объект';
   $('#new').hidden=!cur;
@@ -1534,15 +1578,14 @@ function renderHist(){
   else if(sc==='view'){if(cur&&hist.some(x=>x.id===cur))renderView();else if(store){document.body.dataset.screen='list';if(onScreen)onScreen('list')}}
 }
 async function put(it){
-  if(store==='db'){await dbx.doc(`data/users/${uid}/${it.id}`).set(it)}
-  else{
+  {
     const prev=hist;hist=badHist?hist:localLoad();
     const i=hist.findIndex(x=>x.id===it.id);if(i>=0)hist[i]=it;else hist.push(it);
     if(!localSave()){hist=prev;throw new Error('nospace')}
     renderHist();
   }
 }
-let dbx=null,saveQuiet=false;
+let saveQuiet=false;
 $('#save').onclick=async()=>{
   const b=$('#save');b.disabled=true;
   const now=Date.now(),old=hist.find(x=>x.id===cur);
@@ -1571,8 +1614,7 @@ async function delItem(id){
   if(armed!==id){armed=id;renderHist();setTimeout(()=>{if(armed===id){armed=null;renderHist()}},4000);return}
   armed=null;
   try{
-    if(store==='db')await dbx.doc(`data/users/${uid}/${id}`).delete();
-    else{hist=(badHist?hist:localLoad()).filter(x=>x.id!==id);if(!localSave())throw new Error('nospace')}
+    {hist=(badHist?hist:localLoad()).filter(x=>x.id!==id);if(!localSave())throw new Error('nospace')}
     hist=hist.filter(x=>x.id!==id);if(cur===id)cur=null;renderHist();$('#st').textContent='Объект удалён.';
   }catch(e){$('#st').textContent='Не удалось удалить. Попробуйте ещё раз.'}
 }
@@ -1584,10 +1626,6 @@ $('#hq').addEventListener('input',renderHist);
 const pad=n=>String(n).padStart(2,'0');
 function fileName(){const d=new Date();return `istoriya-obyavleniy-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`}
 function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
-let dlP=null;
-function dlNS(){if(!(window.claude&&typeof window.claude.use==='function'))return Promise.resolve(null);
-  if(!dlP)dlP=Promise.race([window.claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),3000))]);return dlP}
-setTimeout(()=>{dlNS().then(x=>{if(!x)dlP=null})},0);
 $('#hexp').onclick=async()=>{
   if(!hist.length){$('#st').textContent='В базе пока нет объектов, сохранять в файл нечего.';return}
   const name=fileName();
@@ -1595,15 +1633,6 @@ $('#hexp').onclick=async()=>{
   const blob=new Blob([data],{type:'application/json'});
   let file=null;try{file=new File([blob],name,{type:'application/json'})}catch(e){}
   const n=hist.length+' '+pl(hist.length,'объект','объекта','объектов');
-  const dl=await dlNS();
-  if(dl){
-    try{await dl.save({filename:name,data:blob});$('#st').textContent=`Файл «${name}» (${n}) сохранён. На телефоне ищите его в приложении «Файлы» или там, куда вы его отправили.`;return}
-    catch(e){const c=e&&e.code;
-      if(c==='declined'){$('#st').textContent='Сохранение файла отменено.';return}
-      if(c==='rate_limited'){$('#st').textContent='Окно сохранения уже открыто. Подтвердите его или попробуйте через минуту.';return}
-      if(c==='host_unavailable'){$('#st').textContent='Это приложение не умеет сохранять файлы. Откройте генератор в браузере на телефоне или на компьютере.';return}
-    }
-  }
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:name});$('#st').textContent=`Файл с объектами (${n}) готов. Сохраните его в «Файлы» или отправьте себе в мессенджер.`;return}
     catch(e){if(e&&e.name==='AbortError'){$('#st').textContent='Сохранение файла отменено.';return}}
@@ -1638,31 +1667,13 @@ $('#himp').addEventListener('change',async e=>{
     else same++;
   }
   try{
-    if(store==='db'){for(const it of todo)await dbx.doc(`data/users/${uid}/${it.id}`).set(it);hist=next}
-    else{const prev=hist;hist=next;if(!localSave()){hist=prev;throw new Error('nospace')}}
+    {const prev=hist;hist=next;if(!localSave()){hist=prev;throw new Error('nospace')}}
     renderHist();
     const parts=[];if(add)parts.push(add+' '+pl(add,'новый','новых','новых'));if(upd)parts.push(upd+' '+pl(upd,'обновлено','обновлено','обновлено'));
     $('#st').textContent=(parts.length?'Загружено из файла: '+parts.join(', ')+'.':'Новых объектов в файле нет.')+(same?` ${same} ${pl(same,'объект уже был','объекта уже были','объектов уже были')} в базе.`:'');
   }catch(err){$('#st').textContent=store==='db'?'Не удалось загрузить: проверьте интернет и попробуйте ещё раз.':'Не удалось загрузить: в браузере нет места или он не даёт хранить данные.'}
 });
 function useLocal(){if(store)return;store='local';hist=localLoad();renderHist()}
-async function initStore(){
-  const tm=setTimeout(useLocal,10000);
-  try{
-    const [d,u]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
-    const id=d&&u?await u.id():null;
-    if(!d||!id){clearTimeout(tm);useLocal();return}
-    dbx=d;uid=id;
-    d.collection(`data/users/${uid}`).onSnapshot(snap=>{
-      clearTimeout(tm);
-      if(store==='local')return;
-      store='db';
-      hist=snap.docs.map(x=>{const v=x.data();return {...v,id:v.id||x.id}});
-      renderHist();
-    },()=>{clearTimeout(tm);useLocal()});
-  }catch(e){clearTimeout(tm);useLocal()}
-}
-
 st=load();
 {let b=null;try{b=JSON.parse(localStorage.getItem(KEY+'.ed'))}catch(e){}if(b&&typeof b==='object'){k=+b.k||0}fill();show();gen();
  if(b&&b.o&&typeof b.o==='object')for(const x in b.o){const v=b.o[x];if(v&&typeof v.text==='string'&&res[x]){res[x]=v;ed.add(x)}}
@@ -1706,7 +1717,7 @@ if(TG){
   try{TG.ready();TG.expand()}catch(e){}
   const applyTheme=()=>{const p=TG.themeParams||{},r=document.documentElement.style,set=(v,c)=>{if(c)r.setProperty(v,c)};
     set('--bg',p.bg_color);set('--ink',p.text_color);set('--mut',p.hint_color);set('--field',p.secondary_bg_color);
-    set('--line',p.section_separator_color||p.hint_color);set('--acc',p.button_color);set('--acc-ink',p.button_text_color);
+    set('--line',p.section_separator_color||p.hint_color);
     set('--sel',p.button_color);set('--sel-ink',p.button_text_color);set('--danger',p.destructive_text_color);
     if(p.bg_color)document.body.style.background=p.bg_color;if(p.text_color)document.body.style.color=p.text_color};
   applyTheme();try{TG.onEvent('themeChanged',applyTheme)}catch(e){}
@@ -1717,6 +1728,7 @@ if(TG){
       const sc=()=>document.body.dataset.screen||'home';
       MB.onClick(()=>{const n=sc();if(n==='list')$('#newobj').click();else if(n==='view')$('#vShare').click();else if(n==='edit')$('#save').click();else $('#goNew').click()});
       BB.onClick(()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen('list');else if(n==='edit')$('#toList').click()});
+      try{MB.setParams({color:'#ffd84a',text_color:'#101418'})}catch(e){}
       onScreen=n=>{try{if(n==='home'){MB.hide();BB.hide();return}MB.setText(n==='list'?'+ Новый объект':n==='view'?'Поделиться':'Сохранить');MB.show();BB.show()}catch(e){}};
       onScreen(sc());
     }
@@ -1796,7 +1808,7 @@ if(CS){
   const _ls=localSave;localSave=function(){const r=_ls();if(!tgReady)return r;tgSync();return true};
   const _ll=localLoad;localLoad=function(){return tgReady?hist:_ll()};
   const _rh=renderHist;renderHist=function(){_rh();if(!tgReady||($('#hq').value.trim()&&!$('#hl').children.length))return;
-    $('#hs').textContent=hist.length?'Объекты хранятся в облаке Телеграма и видны только вам, на любом вашем устройстве с этим ботом.':'Пока пусто. Нажмите «+ Новый объект», заполните его и сохраните. Объекты хранятся в облаке Телеграма и видны только вам.'};
+    $('#hs').textContent=hist.length?'Объекты хранятся в облаке Телеграма и видны только вам, на любом вашем устройстве с этим ботом.':'Пока пусто. Нажмите «+ Новый», заполните объект и сохраните. Объекты хранятся в облаке Телеграма и видны только вам.'};
   /* Удаления, сделанные до загрузки облака, не должны вернуться */
   const PDEL='lg.pdel';let pdel=new Set();try{pdel=new Set(JSON.parse(localStorage.getItem(PDEL)||'[]'))}catch(e){}
   const savePdel=()=>{try{localStorage.setItem(PDEL,JSON.stringify([...pdel]))}catch(e){}};
@@ -1886,11 +1898,14 @@ if(TG&&CS&&TG.initData){
 
   /* Блок в карточке объекта */
   const box=document.createElement('div');box.className='phwrap';box.id='fbox';
-  box.innerHTML='<div class="row"><span>Фото и документы объекта</span><span class="fbtns"><label class="pick">+ Фото<input type="file" id="fadd" accept="image/*" multiple></label> <label class="pick">+ Документ<input type="file" id="dadd"></label></span></div><div id="fgrid"></div><ul id="dlist"></ul><button type="button" id="fuse" hidden>Взять фото объекта в публикацию</button><p class="note" id="fnote"></p>';
-  $('.phwrap').before(box);
+  box.innerHTML='<div class="row"><span>Фото объекта: первое станет главным</span><span class="fbtns"><label class="pick">+ Фото<input type="file" id="fadd" accept="image/*" multiple></label> <label class="pick">+ Документ<input type="file" id="dadd"></label></span></div><div id="fgrid"></div><ul id="dlist"></ul><button type="button" id="fuse" hidden>Взять фото объекта в публикацию</button><p class="note" id="fnote"></p>';
+  $('#f').querySelector('section:nth-of-type(1)').after((()=>{const sec=document.createElement('section');const h=document.createElement('h2');h.textContent='Фото и документы';sec.append(h,box);return sec})());
+  {const pk=$('#pics').closest('label');if(pk)pk.hidden=true}
+  $('.phwrap:not(#fbox) .row span').textContent='Фото для отправки';
   const css=document.createElement('style');css.textContent='#fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}#dlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}#dlist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px}#dlist li span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dlist button{min-height:36px;padding:0 10px;font-size:13px}#fuse{margin-top:8px;width:100%}.fbtns{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.fbtns .pick{min-height:36px;padding:0 12px;font-size:14px}#fset{margin-top:16px}';
   document.head.append(css);
-  let delArm=null;
+  let delArm=null,autoKey='';
+  coverSrc=async()=>{const ph=filesOf().find(f=>f.kind==='photo');if(!ph)return null;const b=await blobOf(ph.fid);return new File([b],'foto.jpg',{type:'image/jpeg'})};
   function drawFiles(){
     const g=$('#fgrid'),dl=$('#dlist'),fs=filesOf();g.textContent='';dl.textContent='';
     const photos=fs.filter(f=>f.kind==='photo'),docs=fs.filter(f=>f.kind==='doc');
@@ -1912,8 +1927,11 @@ if(TG&&CS&&TG.initData){
       const x=document.createElement('button');x.type='button';x.textContent=delArm===f.fid?'Точно удалить?':'Удалить';x.onclick=()=>delFile(f);
       li.append(sp,o,x);dl.append(li);
     }
-    $('#fuse').hidden=!photos.length||!fileShareOK;
-    if(photos.length&&!fileShareOK)$('#fnote').dataset.fw='1';$('#fuse').textContent=`Взять фото объекта в публикацию (${photos.length})`;
+    $('#fuse').hidden=true;
+    /* на Android фото объекта сами берутся для отправки */
+    {const key=cur+':'+photos.map(f=>f.fid).join(',');if(fileShareOK&&photos.length&&!pics.length&&autoKey!==key){autoKey=key;const c0=cur;
+      Promise.all(photos.slice(0,10).map((f,i)=>blobOf(f.fid).then(b=>new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'})))).then(out=>{if(cur===c0&&!pics.length){pics=out;afterPics()}}).catch(()=>{})}}
+    $('#mkcover').hidden=!(pics.length||photos.length);
     $('#fnote').textContent=!API?'Сервер для фото ещё не подключён: фото и документы объекта пока не сохраняются. Настройка внизу экрана «Объекты».':
       (fs.length?(fileShareOK?'Файлы хранятся в вашем чате с ботом и видны с любого вашего телефона.':'Файлы хранятся в вашем чате с ботом. Чтобы отправить фото, перешлите их оттуда в WhatsApp или нужный чат.'):'Фото сжимаются до 1600 точек, документы до 20 МБ. Файлы хранятся в вашем чате с ботом.');
     for(const id of ['fadd','dadd'])$('#'+id).disabled=!API;
@@ -1984,7 +2002,7 @@ if(TG&&CS&&TG.initData){
   /* Настройка сервера: внизу экрана «Объекты» */
   const set=document.createElement('details');set.className='tool';set.id='fset';
   const uid=(TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id)||'';
-  set.innerHTML='<summary>Сервер для фото и документов</summary><p class="note">Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p>';
+  set.innerHTML='<summary>⚙ Настройки</summary><p class="note"><b>Сервер для фото и документов.</b> Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p>';
   ($('#homeMore')||$('#hist')).append(set);$('#myid').textContent=String(uid||'не видно, откройте через бота');
   $('#apiurl').value=API;
   const check=async()=>{const n=$('#apinote');if(!API){n.textContent='Адрес не указан.';return false}
@@ -2005,7 +2023,7 @@ if(TG&&CS&&TG.initData){
     const gal=$('#vgal');
     if(ph.length&&API){gal.textContent='';for(const f of ph){const im=document.createElement('img');im.alt='Фото объекта';im.loading='lazy';gal.append(im);
       urlOf2(f.tfid||f.fid).then(u=>{if(!im.src)im.src=u}).catch(()=>{im.alt='Фото не загрузилось'});
-      im.onclick=()=>{showPhoto(im.src);urlOf2(f.fid).then(u=>{$('#lbimg').src=u}).catch(()=>{})}}}
+      im.onclick=()=>showPhotos(ph.map(x=>({src:urlOf2(x.tfid||x.fid).catch(()=>''),full:()=>urlOf2(x.fid)})),ph.indexOf(f))}}
     const ul=$('#vdocs');ul.textContent='';$('#vdocsc').hidden=!dc.length;
     for(const f of dc){const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.textContent='📄 '+(f.name||'Документ');b.onclick=()=>openDoc(f);li.append(b);ul.append(li)}
   }}
@@ -2030,7 +2048,8 @@ if(TG&&CS&&TG.initData){
    const _apiSet=$('#apisave').onclick;if(_apiSet)$('#apisave').addEventListener('click',()=>setTimeout(vis,1500));
    if(!fileShareOK){for(const id of ['shwa','shtg']){const b=$('#'+id),f=b.onclick;b.onclick=async()=>{await f();if(API)$('#st').textContent+=' Чтобы отправить вместе с фото, нажмите «Альбом для пересылки».'}}}
   }
-  drawFiles();
+  if(!fileShareOK&&$('#inbrowsernote'))$('#inbrowsernote').textContent='На iPhone Телеграм не передаёт фото в другие приложения. Чтобы отправить с фото, нажмите «Альбом для пересылки». Кнопки WhatsApp и Телеграм отправляют только текст.';
+  updPics();drawFiles();
 }
 
 
