@@ -28,6 +28,14 @@ async function handle(req, env, url, json, cors) {
     if (url.pathname === '/api/ping') return json({ ok: true, configured: !!(env.BOT_TOKEN && env.OWNER_ID) });
     if (!env.BOT_TOKEN || !env.OWNER_ID) return json({ ok: false, error: 'not_configured' }, 503);
 
+    // Фото по подписанной ссылке: для браузера, куда объект передан из Телеграма. Ссылка живёт сутки.
+    if (url.pathname === '/api/pub' && req.method === 'GET') {
+      const fid = url.searchParams.get('f') || '', exp = url.searchParams.get('e') || '', sig = url.searchParams.get('s') || '';
+      if (!/^[\w-]{10,250}$/.test(fid) || !/^\d{9,12}$/.test(exp) || +exp < Date.now() / 1000) return json({ ok: false, error: 'expired' }, 403);
+      if (!safeEq(await sign(env.BOT_TOKEN, fid + '.' + exp), sig)) return json({ ok: false, error: 'bad_sig' }, 403);
+      return fileResponse(env, fid, cors, json);
+    }
+
     const user = await verifyInitData(req.headers.get('X-Init-Data') || '', env.BOT_TOKEN);
     if (!user) return json({ ok: false, error: 'bad_init' }, 401);
     if (String(user.id) !== String(env.OWNER_ID).trim()) return json({ ok: false, error: 'not_owner', your_id: user.id }, 403);
@@ -35,7 +43,42 @@ async function handle(req, env, url, json, cors) {
     const chat = String(env.CHANNEL_ID || env.OWNER_ID).trim();
     const tg = (method, body) => fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', body }).then(r => r.json());
 
-    if (url.pathname === '/api/whoami') return json({ ok: true, id: user.id, chat });
+    if (url.pathname === '/api/whoami') {
+      const me = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getMe`)).json().catch(() => ({}));
+      return json({ ok: true, id: user.id, chat, bot: (me.result && me.result.username) || '' });
+    }
+
+    if (url.pathname === '/api/sign' && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      const ids = (Array.isArray(b.photos) ? b.photos : []).filter(x => typeof x === 'string' && /^[\w-]{10,250}$/.test(x)).slice(0, 10);
+      const exp = String(Math.floor(Date.now() / 1000) + 86400);
+      const out = [];
+      for (const f of ids) out.push({ f, e: exp, s: await sign(env.BOT_TOKEN, f + '.' + exp) });
+      return json({ ok: true, links: out });
+    }
+
+    if (url.pathname === '/api/prepare' && req.method === 'POST') {
+      /* Готовое сообщение (главное фото + текст) для окна «Отправить в чат» Телеграма */
+      const b = await req.json().catch(() => ({}));
+      let text = String(b.text || '').slice(0, 4000);
+      const photo = typeof b.photo === 'string' && /^[\w-]{10,250}$/.test(b.photo) ? b.photo : '';
+      const id = 'p' + Date.now().toString(36);
+      let result;
+      if (photo) {
+        if (text.length > 1024) { const cut = text.slice(0, 1020); text = cut.slice(0, Math.max(cut.lastIndexOf('\n'), 900)) + '…'; }
+        result = { type: 'photo', id, photo_file_id: photo, ...(text ? { caption: text } : {}) };
+      } else {
+        if (!text) return json({ ok: false, error: 'empty' }, 400);
+        result = { type: 'article', id, title: text.split('\n')[0].slice(0, 100) || 'Объявление', input_message_content: { message_text: text } };
+      }
+      const fd = new FormData();
+      fd.append('user_id', String(user.id));
+      fd.append('result', JSON.stringify(result));
+      for (const k of ['allow_user_chats', 'allow_group_chats', 'allow_channel_chats']) fd.append(k, 'true');
+      const r = await tg('savePreparedInlineMessage', fd);
+      if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
+      return json({ ok: true, id: r.result.id });
+    }
 
     if (url.pathname === '/api/upload' && req.method === 'POST') {
       let fd; try { fd = await req.formData(); } catch (e) { return json({ ok: false, error: 'bad_form' }, 400); }
@@ -71,18 +114,7 @@ async function handle(req, env, url, json, cors) {
     if (url.pathname === '/api/file' && req.method === 'GET') {
       const fid = url.searchParams.get('f') || '';
       if (!/^[\w-]{10,250}$/.test(fid)) return json({ ok: false, error: 'bad_id' }, 400);
-      const g = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fid)}`)).json();
-      if (!g.ok) return json({ ok: false, error: 'telegram', detail: g.description }, 502);
-      const f = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${g.result.file_path}`);
-      if (!f.ok) return json({ ok: false, error: 'download' }, 502);
-      const h = new Headers(cors);
-      // Файловый сервер Телеграма почти всегда отдаёт application/octet-stream: тип берём по расширению
-      const ext = (g.result.file_path.split('.').pop() || '').toLowerCase();
-      const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', pdf: 'application/pdf', mp4: 'video/mp4' };
-      const ct = f.headers.get('Content-Type') || '';
-      h.set('Content-Type', MIME[ext] || (ct && ct !== 'application/octet-stream' ? ct : 'application/octet-stream'));
-      h.set('Cache-Control', 'private, max-age=86400');
-      return new Response(f.body, { headers: h });
+      return fileResponse(env, fid, cors, json);
     }
 
     if (url.pathname === '/api/post' && req.method === 'POST') {
@@ -149,6 +181,34 @@ async function handle(req, env, url, json, cors) {
     return json({ ok: false, error: 'not_found' }, 404);
   }
 };
+
+async function fileResponse(env, fid, cors, json) {
+  const g = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fid)}`)).json();
+  if (!g.ok) return json({ ok: false, error: 'telegram', detail: g.description }, 502);
+  const f = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${g.result.file_path}`);
+  if (!f.ok) return json({ ok: false, error: 'download' }, 502);
+  const h = new Headers(cors);
+  // Файловый сервер Телеграма почти всегда отдаёт application/octet-stream: тип берём по расширению
+  const ext = (g.result.file_path.split('.').pop() || '').toLowerCase();
+  const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', pdf: 'application/pdf', mp4: 'video/mp4' };
+  const ct = f.headers.get('Content-Type') || '';
+  h.set('Content-Type', MIME[ext] || (ct && ct !== 'application/octet-stream' ? ct : 'application/octet-stream'));
+  h.set('Cache-Control', 'private, max-age=86400');
+  return new Response(f.body, { headers: h });
+}
+
+// Подпись ссылок на фото ключом, выведенным из токена бота
+async function sign(token, data) {
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', enc.encode('pub:' + token), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(data)));
+  return [...sig].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function safeEq(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
 
 // Проверка подписи Telegram: страница открыта из этого бота и этим пользователем
 export async function verifyInitData(init, token, maxAgeSec = 7 * 86400) {

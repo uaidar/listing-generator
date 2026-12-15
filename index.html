@@ -1688,10 +1688,12 @@ let tgReady=false;
 const goneFids=new Set(); /* файлы, удалённые на этом телефоне */
 
 /* Перенос объявления в браузер через адрес страницы (#ad=...) */
+let handoffPhotos=null; /* подписанные ссылки на фото объекта, ставит блок сервера */
 function handoffURL(){
   const o={};for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
   const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];
-  return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o}));
+  const ph=handoffPhotos&&handoffPhotos();
+  return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o,...(ph?{ph}:{})}));
 }
 (function readHandoff(){
   const h=location.hash||'';if(!h.startsWith('#ad='))return;
@@ -1710,6 +1712,13 @@ function handoffURL(){
   const lb=typeof p.lang==='string'&&$(`#lang button[data-v="${p.lang.replace(/[^a-z_]/g,'')}"]`);if(lb&&!lb.hidden)lb.click();
   render();renderHist();
   $('#st').textContent='Объявление перенесено из Телеграма. Добавьте фото и нажмите «Поделиться». В историю этого браузера оно не сохранено.';
+  {const ph=p.ph;if(ph&&typeof ph.api==='string'&&/^https:\/\/[a-z0-9.-]+$/i.test(ph.api)&&Array.isArray(ph.links)){
+    const ok=x=>x&&/^[\w-]{10,250}$/.test(x.f)&&/^\d{9,12}$/.test(x.e)&&/^[0-9a-f]{32}$/.test(x.s);
+    const L=ph.links.filter(ok).slice(0,10);
+    if(L.length){$('#st').textContent=`Загружаю фото объекта: ${L.length}…`;
+      Promise.all(L.map((x,i)=>fetch(`${ph.api}/api/pub?f=${x.f}&e=${x.e}&s=${x.s}`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'}))))
+      .then(fs=>{pics=fs;afterPics();$('#st').textContent=`Фото объекта загружены: ${fs.length}. Нажмите «Поделиться» и выберите WhatsApp: фото и текст уйдут вместе.`;try{$('#share').scrollIntoView({block:'center'})}catch(e){}})
+      .catch(()=>{$('#st').textContent='Фото не загрузились: ссылка устарела. Откройте объект в браузере из Телеграма ещё раз.'})}}}
   setTimeout(()=>{try{$('#share').scrollIntoView({block:'center'})}catch(e){}},300);
 })();
 
@@ -2031,7 +2040,9 @@ if(TG&&CS&&TG.initData){
   {const sb=$('#sharebox');const pb=document.createElement('button');pb.type='button';pb.id='shpost';pb.className='main';pb.textContent='Альбом для пересылки';
    sb.after(pb);const pn=document.createElement('p');pn.className='note';pn.id='shpostnote';pn.textContent='Бот пришлёт фото объекта и текст одним альбомом в ваш чат с ним. Оттуда перешлите в WhatsApp, клиенту или в канал.';pb.after(pn);
    const vis=()=>{pb.hidden=pn.hidden=!API};vis();
+   let openChat=false;
    pb.onclick=async()=>{
+     if(openChat&&botName){openChat=false;pb.textContent='Альбом для пересылки';try{TG.openTelegramLink('https://t.me/'+botName)}catch(e){}return}
      if(!API){say('Сначала подключите сервер для фото: настройка внизу экрана «Объекты».');return}
      pb.disabled=true;const was=pb.textContent;pb.textContent='Отправляю…';
      const copied=copySync(msgText(false));
@@ -2042,13 +2053,44 @@ if(TG&&CS&&TG.initData){
        const j=await (await api('/api/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:ph,docs:dc,text:txt})})).json();
        say((j.photos?`Готово: ${j.photos} фото с текстом в чате с ботом.`:'Готово: текст в чате с ботом. Фото у объекта пока нет.')+' Перешлите альбом клиенту. Для WhatsApp откройте альбом, нажмите «Поделиться», выберите WhatsApp и вставьте текст'+(copied?': он скопирован.':' из сообщения бота.'));
        try{TG.HapticFeedback.notificationOccurred('success')}catch(e){}
+       if(botName){openChat=true;setTimeout(()=>{openChat=false;pb.textContent=was},20000)}
      }catch(e){say(errText(e))}
-     finally{pb.disabled=false;pb.textContent=was}
+     finally{pb.disabled=false;pb.textContent=openChat?'Открыть чат с ботом →':was}
    };
    const _apiSet=$('#apisave').onclick;if(_apiSet)$('#apisave').addEventListener('click',()=>setTimeout(vis,1500));
    if(!fileShareOK){for(const id of ['shwa','shtg']){const b=$('#'+id),f=b.onclick;b.onclick=async()=>{await f();if(API)$('#st').textContent+=' Чтобы отправить вместе с фото, нажмите «Альбом для пересылки».'}}}
   }
-  if(!fileShareOK&&$('#inbrowsernote'))$('#inbrowsernote').textContent='На iPhone Телеграм не передаёт фото в другие приложения. Чтобы отправить с фото, нажмите «Альбом для пересылки». Кнопки WhatsApp и Телеграм отправляют только текст.';
+  /* ===== Отправка с фото на iPhone ===== */
+  let botName='';api('/api/whoami').then(r=>r.json()).then(j=>{botName=String(j.bot||'').replace(/[^\w]/g,'')}).catch(()=>{});
+  /* ссылки на фото для Safari подписываются заранее: Телеграм открывает браузер только прямо по нажатию */
+  let signed={key:'',links:null};
+  const signNow=()=>{const ph=filesOf().filter(f=>f.kind==='photo').slice(0,10),key=ph.map(f=>f.fid).join(',');
+    if(!ph.length){signed={key:'',links:null};return}if(signed.key===key&&signed.t>Date.now()-6*3600e3)return;signed={key,links:null,t:Date.now()};
+    api('/api/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:ph.map(f=>f.fid)})}).then(r=>r.json()).then(j=>{if(signed.key===key)signed.links=j.links||null}).catch(()=>{signed.key=''})};
+  handoffPhotos=()=>signed.links&&signed.key===filesOf().filter(f=>f.kind==='photo').slice(0,10).map(f=>f.fid).join(',')?{api:API.replace(/\/+$/,''),links:signed.links}:null;
+  {const _df=drawFiles;drawFiles=function(){_df();if(API)signNow()}}
+  /* Телеграм: главное фото и текст сразу в выбранный чат (окно «Отправить» Телеграма, Bot API 8.0) */
+  const canShareMsg=typeof TG.shareMessage==='function'&&TG.isVersionAtLeast('8.0');
+  async function tgWithPhoto(){
+    const ph=filesOf().find(f=>f.kind==='photo'),txt=msgText(false),copied=copySync(txt);
+    say('Готовлю сообщение…');
+    try{const j=await (await api('/api/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:ph?ph.fid:'',text:txt})})).json();
+      TG.shareMessage(j.id,ok=>say(ok?'Отправлено.':'Не отправлено.'+(copied?' Текст скопирован.':'')));say('Выберите чат: туда уйдут главное фото и текст.')}
+    catch(e){const d=String(e&&e.info&&e.info.detail||'');
+      say(/inline/i.test(d)?'Чтобы отправлять с фото, включите у бота inline-режим: @BotFather → /setinline → ваш бот → любой текст, например «объявление». Пока текст скопирован.':errText(e)+(copied?' Текст скопирован.':''))}
+  }
+  if(!fileShareOK&&canShareMsg){
+    $('#soTg').onclick=()=>{closeShare();tgWithPhoto()};
+    $('#shtg').onclick=()=>tgWithPhoto();
+  }
+  /* подписи кнопок на iPhone */
+  const relabel=()=>{if(fileShareOK)return;const hasPh=filesOf().some(f=>f.kind==='photo');
+    const tgT='Телеграм'+(canShareMsg?(hasPh?' (фото + текст)':''):' (только текст)');
+    $('#shtg').textContent='Телеграм';const ib=$('#inbrowser');if(ib)ib.textContent=hasPh?'WhatsApp с фото через Safari':'Открыть в браузере';
+    $('#soTg').dataset.lab=tgT};
+  {const _os=openShare;openShare=function(id){_os(id);relabel();if(!fileShareOK&&$('#soTg').dataset.lab)$('#soTg').textContent=$('#soTg').dataset.lab}}
+  {const _df2=drawFiles;drawFiles=function(){_df2();relabel()}}
+  if(!fileShareOK&&$('#inbrowsernote'))$('#inbrowsernote').textContent='На iPhone Телеграм не передаёт фото в WhatsApp напрямую. Варианты: «Альбом для пересылки» (бот пришлёт фото и текст в ваш чат с ним) или «WhatsApp с фото через Safari» (откроется браузер, там нажмите «Поделиться» и выберите WhatsApp).'+(canShareMsg?' Кнопка Телеграм отправляет главное фото с текстом сразу в выбранный чат.':'');
   updPics();drawFiles();
 }
 
