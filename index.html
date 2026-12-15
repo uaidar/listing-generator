@@ -683,12 +683,12 @@ const G = (() => {
   // Подзаголовок: состояние и чем хорош объект
   const subRu = f => cap([f.condition ? condLower(f) : '', ...benefits(f)].filter(Boolean).join(', '));
   // Цена отдельным блоком: цена, снижение, условия
-  function priceRu(f, L) {
-    const t = terms(f, true);
-    if (f.price) L.push(`💰 ${money(f)}${t.length ? ' · ' + t.join(' · ') : ''}`);
+  function priceRu(f, L, hk) {
+    const t = terms(f, true), was = hk && f.oldPrice > f.price ? ` (было ${moneyN(f, f.oldPrice)})` : '';
+    if (f.price) L.push(`💰 ${money(f)}${was}${t.length ? ' · ' + t.join(' · ') : ''}`);
     else if (t.length) L.push('💰 ' + cap(t.join(' · ')));
-    if (f.oldPrice) L.push(`🔻 Цена снижена (было ${moneyN(f, f.oldPrice)})`);
-    if (f.monthly) L.push('🏦 ' + monthlyRu(f));
+    if (f.oldPrice && !was) L.push(`🔻 Цена снижена (было ${moneyN(f, f.oldPrice)})`);
+    if (f.monthly) L.push('🏦 ' + (hk && !(f.oldPrice > f.price) ? (f.monthly.kind === 'installment' ? 'Рассрочка: ' : 'Ипотека: ') + (t => (t.match(/\(([^()]*)\)$/) || [, t])[1])(monthlyRu(f)) : monthlyRu(f)));
   }
   const serRu = f => f.series ? (isNumSeries(f.series) ? `${f.series} серия` : lc(f.series)) : '';
 
@@ -733,10 +733,10 @@ const G = (() => {
   function insta(d, k = 0) {
     const f = facts(d);
     const L = [];
-    L.push(f.oldPrice > f.price ? `🔻 ДЕШЕВЛЕ НА ${UP(moneyN(f, f.oldPrice - f.price))} · ${UP(objName(f))}${atW(f)}` : f.monthly ? `🏦 ОТ ${UP(moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${UP(objName(f))}${atW(f)}` : pick(HOOK, k)(f));
+    L.push(f.oldPrice > f.price ? `🔻 ЦЕНА СНИЖЕНА · ${UP(objName(f))}${atW(f)}` : f.monthly ? `🏦 ОТ ${UP(moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${UP(objName(f))}${atW(f)}` : pick(HOOK, k)(f));
     if (subRu(f)) L.push('✨ ' + subRu(f));
     L.push('');
-    priceRu(f, L);
+    priceRu(f, L, true);
     L.push('');
     const sz = szRu(f);
     if (sz) L.push(`📐 ${cap(sz.replace(/, /g, ' · '))}`);
@@ -814,14 +814,13 @@ if (typeof module !== 'undefined') module.exports = G;
   function story(d, k = 0) {
     const f = G.facts(d), L = [];
     const U = s => s.toUpperCase(), dw = f.district ? ' · ' + U(f.district) : '';
-    L.push(f.oldPrice > f.price ? `🔻 ДЕШЕВЛЕ НА ${U(G.moneyN(f, f.oldPrice - f.price))} · ${U(nameRu(f, true))}${dw}` : f.monthly ? `🏦 ОТ ${U(G.moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${U(nameRu(f, true))}${dw}` : pick([
+    L.push(f.oldPrice > f.price ? `🔻 ЦЕНА СНИЖЕНА · ${U(nameRu(f, true))}${dw}` : f.monthly ? `🏦 ОТ ${U(G.moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${U(nameRu(f, true))}${dw}` : pick([
       `${G.ICON[f.type]} ${U(nameRu(f, true))}${dw}`,
       `🔥 ПРОДАЁТСЯ ${U(nameRu(f, true))}${dw}`,
       `🔑 ${U(nameRu(f, true))}${dw}`
     ], k));
-    if (f.price) L.push(`💰 ${money(f)}`);
-    if (f.oldPrice) L.push(`🔻 Цена снижена (было ${G.moneyN(f, f.oldPrice)})`);
-    if (f.monthly) L.push(`🏦 от ${G.moneyN(f, f.monthly.pay)} в месяц`);
+    if (f.price) L.push(`💰 ${money(f)}${f.oldPrice > f.price ? ` (было ${G.moneyN(f, f.oldPrice)})` : ''}`);
+    if (f.monthly && f.oldPrice > f.price) L.push(`🏦 от ${G.moneyN(f, f.monthly.pay)} в месяц`);
     const row = [sizeRu(f), floorRu(f), f.condition ? lc(f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const pl = [G.utilRu(f), f.landuse ? 'назначение: ' + G.landRu(f) : ''].filter(Boolean).join(' · ');
@@ -867,13 +866,13 @@ if (typeof module !== 'undefined') module.exports = G;
   const wasKy = f => f.oldPrice ? ` (мурда ${G.moneyN(f, f.oldPrice)})` : '';
   const monthlyKy = f => !f.monthly ? '' : `Айына ${G.moneyN(f, f.monthly.pay)} (${f.monthly.kind === 'installment' ? 'бөлүп төлөө' : 'ипотека'}, алгачкы төлөм ${fmtA(f.monthly.down)}%, ${fmtA(f.monthly.years)} жыл${f.monthly.rate ? ', жылдык ' + fmtA(f.monthly.rate) + '%' : ''})`;
   const inDKy = f => f.district ? `, ${f.district}` : '';
-  const subKy = f => cap([f.condition ? map(KY_COND, f.condition) : '', /евро|хорош|дизайн/i.test(f.condition) ? 'кирип жашай берсеңиз болот' : '', f.feat.includes('Мебель') ? 'эмеректери менен' : ''].filter(Boolean).join(', '));
-  function priceKy(f, L) {
-    const t = termsKy(f);
-    if (f.price) L.push(`💰 ${moneyKy(f)}${t.length ? ' · ' + t.join(' · ') : ''}`);
+  const subKy = f => cap([f.condition ? map(KY_COND, f.condition) : '', /евро|хорош|дизайн/i.test(f.condition) && f.type !== 'plot' ? (f.type === 'commercial' ? 'иштөөгө даяр' : 'кирип жашай берсеңиз болот') : '', f.feat.includes('Мебель') ? 'эмеректери менен' : ''].filter(Boolean).join(', '));
+  function priceKy(f, L, hk) {
+    const t = termsKy(f), was = hk && f.oldPrice > f.price ? ` (мурда ${G.moneyN(f, f.oldPrice)})` : '';
+    if (f.price) L.push(`💰 ${moneyKy(f)}${was}${t.length ? ' · ' + t.join(' · ') : ''}`);
     else if (t.length) L.push('💰 ' + cap(t.join(' · ')));
-    if (f.oldPrice) L.push(`🔻 Баасы түштү (мурда ${G.moneyN(f, f.oldPrice)})`);
-    if (f.monthly) L.push('🏦 ' + monthlyKy(f));
+    if (f.oldPrice && !was) L.push(`🔻 Баасы түштү (мурда ${G.moneyN(f, f.oldPrice)})`);
+    if (f.monthly) L.push('🏦 ' + (hk && !(f.oldPrice > f.price) ? cap((t => (t.match(/\(([^()]*)\)$/) || [, t])[1])(monthlyKy(f))) : monthlyKy(f)));
   }
   const U = s => s ? s.toUpperCase() : s;
   const dwKy = f => f.district ? ' · ' + U(f.district) : '';
@@ -904,14 +903,14 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function instaKy(d, k = 0) {
     const f = G.facts(d), L = [];
-    L.push(f.oldPrice > f.price ? `🔻 ${U(G.moneyN(f, f.oldPrice - f.price))} АРЗАНДАДЫ · ${U(nameKy(f))}${dwKy(f)}` : f.monthly ? `🏦 АЙЫНА ${U(G.moneyN(f, f.monthly.pay))} · ${U(nameKy(f))}${dwKy(f)}` : pick([
+    L.push(f.oldPrice > f.price ? `🔻 БААСЫ ТҮШТҮ · ${U(nameKy(f))}${dwKy(f)}` : f.monthly ? `🏦 АЙЫНА ${U(G.moneyN(f, f.monthly.pay))} · ${U(nameKy(f))}${dwKy(f)}` : pick([
       `${G.ICON[f.type]} ${U(nameKy(f))}${dwKy(f)}`,
       `${G.ICON[f.type]} ${U(nameKy(f))}${sizeKy(f) ? ' ' + sizeKy(f) : ''}${dwKy(f)}`,
       `🔑 САТЫЛАТ: ${U(nameKy(f))}${dwKy(f)}`
     ], k));
     if (subKy(f)) L.push('✨ ' + subKy(f));
     L.push('');
-    priceKy(f, L);
+    priceKy(f, L, true);
     L.push('');
     const sz = szKy(f);
     if (sz) L.push(`📐 ${cap(sz.replace(/, /g, ' · '))}`);
@@ -935,16 +934,15 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function storyKy(d, k = 0) {
     const f = G.facts(d), L = [];
-    L.push(pick([`${G.ICON[f.type]} ${U(nameKy(f))}${dwKy(f)}`, `🔥 САТЫЛАТ: ${U(nameKy(f))}${dwKy(f)}`, `🔑 ${U(nameKy(f))}${dwKy(f)}`], k));
-    if (f.price) L.push(`💰 ${moneyKy(f)}`);
-    if (f.oldPrice) L.push(`🔻 Баасы түштү (мурда ${G.moneyN(f, f.oldPrice)})`);
-    if (f.monthly) L.push(`🏦 айына ${G.moneyN(f, f.monthly.pay)}`);
+    L.push(f.oldPrice > f.price ? `🔻 БААСЫ ТҮШТҮ · ${U(nameKy(f))}${dwKy(f)}` : f.monthly ? `🏦 АЙЫНА ${U(G.moneyN(f, f.monthly.pay))} · ${U(nameKy(f))}${dwKy(f)}` : pick([`${G.ICON[f.type]} ${U(nameKy(f))}${dwKy(f)}`, `🔥 САТЫЛАТ: ${U(nameKy(f))}${dwKy(f)}`, `🔑 ${U(nameKy(f))}${dwKy(f)}`], k));
+    if (f.price) L.push(`💰 ${moneyKy(f)}${f.oldPrice > f.price ? ` (мурда ${G.moneyN(f, f.oldPrice)})` : ''}`);
+    if (f.monthly && f.oldPrice > f.price) L.push(`🏦 айына ${G.moneyN(f, f.monthly.pay)}`);
     const row = [sizeKy(f), floorKy(f), f.condition ? map(KY_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const plk = [utilKy(f), landKy(f) ? 'жердин багыты: ' + landKy(f) : ''].filter(Boolean).join(' · ');
     if (plk) L.push(cap(plk));
     if (termsKy(f).length) L.push(cap(termsKy(f).join(' · ')));
-    L.push(pick(['📩 Толук маалымат директте', '📩 Директке жазыңыз', '📲 Бүгүн же эртең көрсөтөм'], k));
+    L.push(f.code ? `📩 Директке «${f.code}» деп жазыңыз` : pick(['📩 Толук маалымат директте', '📩 Директке жазыңыз', '📲 Бүгүн же эртең көрсөтөм'], k));
     return { title: tags(d, 3), text: L.join('\n') };
   }
 
@@ -1002,12 +1000,13 @@ if (typeof module !== 'undefined') module.exports = G;
   const monthly = f => !f.monthly ? '' : `From ${moneyNE(f, f.monthly.pay)}/month with ${f.monthly.kind === 'installment' ? 'an installment plan' : 'a mortgage'} (${numEn(f.monthly.down)}% down, ${numEn(f.monthly.years)} ${f.monthly.years === 1 ? 'year' : 'years'}${f.monthly.rate ? ', ' + numEn(f.monthly.rate) + '% a year' : ''})`;
   const ppm = f => f.ppm ? (f.cur === '$' ? '$' + fmtEn(f.ppm) : fmtEn(f.ppm) + ' KGS') + '/m²' : '';
 
-  const subEn = f => cap([f.condition ? map(EN_COND, f.condition) : '', /евро|хорош|дизайн/i.test(f.condition) ? 'move-in ready' : '', f.feat.includes('Мебель') ? 'furnished' : ''].filter(Boolean).join(', '));
-  function priceEn(f, L) {
-    if (f.price) L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
+  const subEn = f => cap([f.condition ? map(EN_COND, f.condition) : '', /евро|хорош|дизайн/i.test(f.condition) && f.type !== 'plot' ? (f.type === 'commercial' ? 'ready for business' : 'move-in ready') : '', f.feat.includes('Мебель') ? 'furnished' : ''].filter(Boolean).join(', '));
+  function priceEn(f, L, hk) {
+    const was = hk && f.oldPrice > f.price ? ` (was ${moneyNE(f, f.oldPrice)})` : '';
+    if (f.price) L.push(`💰 ${money(f)}${was}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
     else if (terms(f).length) L.push('💰 ' + cap(terms(f).join(' · ')));
-    if (f.oldPrice) L.push(`🔻 Price reduced (was ${moneyNE(f, f.oldPrice)})`);
-    if (f.monthly) L.push('🏦 ' + monthly(f));
+    if (f.oldPrice && !was) L.push(`🔻 Price reduced (was ${moneyNE(f, f.oldPrice)})`);
+    if (f.monthly) L.push('🏦 ' + (hk && !(f.oldPrice > f.price) ? (f.monthly.kind === 'installment' ? 'Installment plan: ' : 'Mortgage: ') + (t => (t.match(/\(([^()]*)\)$/) || [, t])[1])(monthly(f)) : monthly(f)));
   }
   const U = s => s ? s.toUpperCase() : s;
   const dwEn = f => f.district ? ' · ' + U(f.district) : '';
@@ -1038,14 +1037,14 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function instaEn(d, k = 0) {
     const f = factsEn(d), L = [];
-    L.push(f.oldPrice > f.price ? `🔻 ${moneyNE(f, f.oldPrice - f.price)} OFF · ${U(name(f))}${dwEn(f)}` : f.monthly ? `🏦 FROM ${moneyNE(f, f.monthly.pay)}/MONTH · ${U(name(f))}${dwEn(f)}` : pick([
+    L.push(f.oldPrice > f.price ? `🔻 PRICE REDUCED · ${U(name(f))}${dwEn(f)}` : f.monthly ? `🏦 FROM ${moneyNE(f, f.monthly.pay)}/MONTH · ${U(name(f))}${dwEn(f)}` : pick([
       `${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`,
       `${G.ICON[f.type]} ${U(name(f))}${size(f) ? ' · ' + size(f) : ''}${dwEn(f)}`,
       `🔑 FOR SALE: ${U(name(f))}${dwEn(f)}`
     ], k));
     if (subEn(f)) L.push('✨ ' + subEn(f));
     L.push('');
-    priceEn(f, L);
+    priceEn(f, L, true);
     L.push('');
     const sz = szEn(f);
     if (sz) L.push(`📐 ${cap(sz.replace(/, (?=[a-z])/g, ' · '))}`);
@@ -1069,10 +1068,9 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function storyEn(d, k = 0) {
     const f = factsEn(d), L = [];
-    L.push(f.oldPrice > f.price ? `🔻 ${moneyNE(f, f.oldPrice - f.price)} OFF · ${U(name(f))}${dwEn(f)}` : pick([`${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`, `🔥 FOR SALE: ${U(name(f))}${dwEn(f)}`, `🔑 ${U(name(f))}${dwEn(f)}`], k));
-    if (f.price) L.push(`💰 ${money(f)}`);
-    if (f.oldPrice) L.push(`🔻 Price reduced (was ${moneyNE(f, f.oldPrice)})`);
-    if (f.monthly) L.push(`🏦 from ${moneyNE(f, f.monthly.pay)}/month`);
+    L.push(f.oldPrice > f.price ? `🔻 PRICE REDUCED · ${U(name(f))}${dwEn(f)}` : f.monthly ? `🏦 FROM ${moneyNE(f, f.monthly.pay)}/MONTH · ${U(name(f))}${dwEn(f)}` : pick([`${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`, `🔥 FOR SALE: ${U(name(f))}${dwEn(f)}`, `🔑 ${U(name(f))}${dwEn(f)}`], k));
+    if (f.price) L.push(`💰 ${money(f)}${f.oldPrice > f.price ? ` (was ${moneyNE(f, f.oldPrice)})` : ''}`);
+    if (f.monthly && f.oldPrice > f.price) L.push(`🏦 from ${moneyNE(f, f.monthly.pay)}/month`);
     const row = [size(f), floor(f), f.condition ? map(EN_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const ple = [util(f), land(f) ? 'land use: ' + land(f) : ''].filter(Boolean).join(' · ');
@@ -1406,7 +1404,7 @@ $('#vstatus').onchange=()=>{if(cur)setMeta(cur,{status:$('#vstatus').value},'С�
 /* ===== Номер объекта ===== */
 function numOf(it){if(!it)return 0;if(+it.num)return +it.num;const max=hist.reduce((m,x)=>Math.max(m,+x.num||0),0);const rest=hist.filter(x=>!+x.num).sort((a,b)=>(a.created||0)-(b.created||0)||String(a.id).localeCompare(String(b.id)));return max+rest.indexOf(it)+1}
 function nextNum(){return hist.reduce((m,x)=>Math.max(m,numOf(x)),0)+1}
-function codeOf(it,s){if(it&&it.code)return it.code;const d=String((s||{}).district||'').replace(/микрорайон|мкр\.?|ж\/м|жилмассив/gi,'').replace(/[^A-Za-zА-Яа-яЁёӨөҮүҢң]/g,'').slice(0,4).toUpperCase();return (d||'ОБЪЕКТ')+(it?numOf(it):nextNum())}
+function codeOf(it,s){if(it&&it.code)return it.code;const ds=String((s||{}).district||'').replace(/микрорайон|мкр\.?|ж\/м|жилмассив/gi,' '),L=/[^A-Za-zА-Яа-яЁёӨөҮүҢң]/g,all=ds.replace(L,''),d=(all.length<=8?all:(ds.trim().split(/[\s-]+/).map(w=>w.replace(L,'')).find(w=>w.length>=3)||all).slice(0,8)).toUpperCase();return d?d+(it?numOf(it):nextNum()):''}
 function curCode(){return codeOf(hist.find(x=>x.id===cur),st)}
 const capF=s=>s?s[0].toUpperCase()+s.slice(1):s;
 function shortTitle(s){try{const fa=G.facts(s||{});const n=capF(G.objName(fa)),z=G.sizeShort(fa);return n+(z?', '+z:'')}catch(e){return 'Объект'}}
@@ -1463,7 +1461,7 @@ function rowsFor(s){
 }
 function renderView(){{const d=document.getElementById('vdropf');if(d&&renderView._id!==cur){d.hidden=true;const x=document.getElementById('vExtra');if(x){x.hidden=true;document.getElementById('vMoreAct').textContent='Ещё…'}}renderView._id=cur}
   const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const s=it.st||{};
-  $('#vnum').textContent='№ '+numOf(it)+' · «'+codeOf(it,it.st)+'»';$('#vstatus').value=it.status||'sale';
+  $('#vnum').textContent='№ '+numOf(it)+(codeOf(it,it.st)?' · «'+codeOf(it,it.st)+'»':'');$('#vstatus').value=it.status||'sale';
   $('#vtitle').textContent=shortTitle(s);$('#vsub').textContent=subLine(s);
   const pr=$('#vprice');pr.textContent='';const fa=G.facts(s),m=G.money(fa);
   pr.append(document.createTextNode(m||'Цена не указана'));
