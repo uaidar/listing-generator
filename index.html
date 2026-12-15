@@ -1700,18 +1700,19 @@ for(const id of ['vstatus','mstatus']){const el=$('#'+id);el.onchange=()=>{const
 
 /* ===== Отчёт собственнику ===== */
 function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
-  L.push(`Отчёт по объекту № ${numOf(it)}`);L.push(shortTitle(s)+(s.district?', '+s.district:''));L.push('');
-  const h=(it.ph||[]).filter(x=>x&&x.p);
-  L.push('Цена: '+(G.money(fa)||'не указана'));
-  if(h.length>1)L.push('Изменения цены: '+h.map(x=>moneyOf(x)+' ('+dShort(x.t)+')').join(' → '));
-  if(it.created){const d=Math.max(0,Math.floor((Date.now()-it.created)/DAY));L.push(d?`В работе: ${d} ${pl(d,'день','дня','дней')} (с ${dShort(it.created)})`:'В работе: с сегодняшнего дня')}
-  const pb=it.pub||{},pubs=PUBS.filter(([x])=>pb[x]).map(([x,t])=>`${t} (${ago(pb[x])==='сегодня'?'сегодня':ago(pb[x])==='вчера'?'вчера':ago(pb[x])+' назад'})`);
-  L.push('Реклама: '+(pubs.length?pubs.join(', '):'готовим публикацию'));
+  const today=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+  L.push(`📊 *Отчёт по объекту № ${numOf(it)}*`);L.push(`${G.ICON[fa.type]||'🏠'} ${shortTitle(s)}${s.district?', '+s.district:''}`);L.push(`_на ${today}_`);
+  L.push('');L.push('💰 *Цена*');L.push(G.money(fa)||'не указана');
+  const h=(it.ph||[]).filter(x=>x&&x.p);if(h.length>1)L.push('История: '+h.map(x=>moneyOf(x)+' ('+dShort(x.t)+')').join(' → '));
+  if(it.created){const d=Math.max(0,Math.floor((Date.now()-it.created)/DAY));L.push('');L.push('📅 *В работе*');L.push(d?`${d} ${pl(d,'день','дня','дней')}, с ${dShort(it.created)}`:'с сегодняшнего дня')}
+  const pb=it.pub||{},pubs=PUBS.filter(([x])=>pb[x]).map(([x,t])=>{const a=ago(pb[x]);return `• ${t}: ${a==='сегодня'||a==='вчера'?a:a+' назад'}`});
+  L.push('');L.push('📢 *Реклама*');if(pubs.length)L.push(...pubs);else L.push('готовим публикацию');
   const sh=[...(it.shows||[])].filter(x=>x.fb!=='plan').sort((a,b)=>a.t-b.t);
-  if(sh.length){L.push('');L.push(`Показы: ${sh.length}. `+['like','think','no'].filter(k=>sh.some(x=>x.fb===k)).map(k=>`${FBT[k]} ${sh.filter(x=>x.fb===k).length}`).join(', ')+'.');
-    for(const x of sh.slice(-5).reverse())L.push(`• ${dShort(x.t)}: ${FBT[x.fb]||'думают'}${x.c?', «'+x.c+'»':''}`)}
-  else{L.push('');L.push('Показов пока не было.')}
-  if(G.SIG){L.push('');L.push(G.SIG)}
+  L.push('');L.push(`👥 *Показы${sh.length?': '+sh.length:''}*`);
+  if(sh.length){const sm=['like','think','no'].filter(k=>sh.some(x=>x.fb===k)).map(k=>`${FB[k]} ${sh.filter(x=>x.fb===k).length}`).join('   ');if(sm)L.push(sm);
+    for(const x of sh.slice(-5).reverse())L.push(`• ${dShort(x.t)} ${FB[x.fb]||'🤔'} ${FBT[x.fb]||'думают'}${x.c?': «'+x.c+'»':''}`)}
+  else L.push('пока не было');
+  if(G.SIG){L.push('');L.push('—');L.push(G.SIG)}
   return L.join('\n')}
 $('#vReport').onclick=()=>{const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const t=reportText(it),ok=copySync(t);
   const wa=ownerOf(it.st).phones.find(x=>x.wa&&phoneNorm(x.raw));
