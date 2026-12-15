@@ -113,6 +113,9 @@ main{max-width:760px}
 .vprice small{display:block;font-size:14px;color:var(--mut);font-weight:600}
 .vacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .vacts .wide{grid-column:1/-1}
+.shl{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}.shl li{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px}.shl li:first-child{border-top:0;padding-top:0}
+.shl li span{flex:1 1 auto;min-width:0;font-size:15px}.shl li small{display:block;color:var(--mut);font-size:13px}.shl li button{min-height:32px;padding:0 10px;font-size:13px}
+#shAdd{width:100%}.shf{margin-bottom:8px}.vhist{font-size:14px;color:var(--mut);margin:4px 0 0}
 .vacts #vMore{grid-column:1/-1;order:9;min-height:36px;font-size:14px;color:var(--mut)}
 .vcard{border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:12px}
 .vcard h3{font-size:14px;color:var(--mut);margin:0 0 8px;font-weight:700}
@@ -237,12 +240,16 @@ body[data-screen] #hist{border-top:0;padding-top:0}
 <button type="button" class="main wide" id="vShare">Поделиться</button>
 <button type="button" id="vEdit">Редактировать</button>
 <button type="button" id="vTexts">Тексты для площадок</button>
+<button type="button" class="wide" id="vReport">Отчёт собственнику</button>
 </div>
 <div class="ask" id="vunsaved" hidden><span>Есть несохранённые правки этого объекта.</span><button type="button" id="vBackEd">Вернуться к правкам</button></div>
 <div class="vcard owner" id="vowner" hidden><h3>Собственник · видно только вам</h3><p id="vownname" style="margin:0 0 4px;font-weight:800"></p><div id="vphones"></div></div>
 <div class="vcard" id="vdocsc" hidden><h3>Документы</h3><ul class="vdocs" id="vdocs"></ul></div>
 <div class="vcard"><h3>Подробно</h3><dl class="vrows" id="vrows"></dl><div class="vchips" id="vfeat" style="margin-top:10px"></div><p id="vextra" style="margin:10px 0 0"></p></div>
 <div class="vcard" id="vnotec" hidden><h3>Заметки и теги</h3><p id="vnote" style="margin:0;white-space:pre-wrap"></p><p class="note" id="vtags" style="margin:6px 0 0"></p></div>
+<div class="vcard" id="vshows"><h3>Показы</h3><ul class="shl" id="vshl"></ul>
+<div class="shf" id="vshf" hidden><div class="grid"><label>Дата<input type="date" id="shD"></label><label>Отзыв<select id="shF"><option value="like">👍 Понравилось</option><option value="think">🤔 Думают</option><option value="no">👎 Не подошло</option></select></label><label class="w">Кто смотрел<input id="shW" placeholder="Например, семья из Оша" autocomplete="off"></label><label class="w">Что сказали<input id="shC" placeholder="Дорого, нет парковки" autocomplete="off"></label></div><div class="acts"><button type="button" class="main" id="shSave">Добавить показ</button><button type="button" id="shX">Отмена</button></div></div>
+<button type="button" id="shAdd">+ Показ</button></div>
 <div class="vcard"><h3>Где опубликовано</h3><div class="vpub" id="vpub"></div><p class="vdue" id="vdue" hidden></p></div>
 <div class="acts" style="margin-top:14px"><button type="button" id="vCopy">Сделать копию</button><button type="button" class="del" id="vDel">Удалить объект</button></div>
 <p class="note" id="vst" role="status"></p>
@@ -1379,8 +1386,54 @@ function renderView(){
   $('#vDel').textContent=armed===it.id?'Точно удалить?':'Удалить объект';
   $('#vdocsc').hidden=true;
   $('#vunsaved').hidden=!(unsaved&&cur===it.id);
+  renderShows(it);
+  {const h=(it.ph||[]).filter(x=>x&&x.p);let el=$('#vphist');if(!el){el=document.createElement('p');el.className='vhist';el.id='vphist';$('#vprice').after(el)}
+    el.hidden=h.length<2;el.textContent=h.length<2?'':'История цены: '+h.slice(-4).map(x=>moneyOf(x)+' ('+dShort(x.t)+')').join(' → ')}
   if(onView)onView(it);
 }
+
+/* ===== Показы ===== */
+const FB={like:'👍',think:'🤔',no:'👎'},FBT={like:'понравилось',think:'думают',no:'не подошло'};
+const dShort=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+const moneyOf=x=>G.money(G.facts({price:String(x.p),currency:x.c}))||'';
+let shArm=null;
+function renderShows(it){const ul=$('#vshl');ul.textContent='';const sh=[...(it.shows||[])].sort((a,b)=>b.t-a.t);
+  for(const x of sh){const li=document.createElement('li'),sp=document.createElement('span');sp.textContent=`${FB[x.fb]||'🤔'} ${dShort(x.t)}${x.who?' · '+x.who:''}`;
+    if(x.c){const sm=document.createElement('small');sm.textContent=x.c;sp.append(sm)}
+    const del=document.createElement('button');del.type='button';del.textContent=shArm===x.t?'Точно?':'✕';del.setAttribute('aria-label','Удалить показ');
+    del.onclick=()=>{if(shArm!==x.t){shArm=x.t;renderShows(it);setTimeout(()=>{if(shArm===x.t){shArm=null;const f=hist.find(y=>y.id===it.id);if(f)renderShows(f)}},4000);return}
+      shArm=null;setMeta(it.id,f=>({shows:(f.shows||[]).filter(y=>y.t!==x.t)}),'Показ удалён.')};
+    li.append(sp,del);ul.append(li)}
+  const n=sh.length,sum=n?` · ${n}: `+['like','think','no'].filter(k=>sh.some(x=>x.fb===k)).map(k=>FB[k]+' '+sh.filter(x=>x.fb===k).length).join('  '):'';
+  $('#vshows h3').textContent='Показы'+sum}
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+$('#shAdd').onclick=()=>{$('#shD').value=todayISO();$('#shW').value='';$('#shC').value='';$('#shF').value='like';$('#vshf').hidden=false;$('#shAdd').hidden=true;try{$('#shW').focus()}catch(e){}};
+$('#shX').onclick=()=>{$('#vshf').hidden=true;$('#shAdd').hidden=false};
+$('#shSave').onclick=()=>{if(!cur)return;const d=$('#shD').value;let t=Date.now();if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d!==todayISO()){const [y,m,dd]=d.split('-').map(Number);t=new Date(y,m-1,dd,12).getTime()}
+  const rec={t,fb:$('#shF').value,who:$('#shW').value.trim().slice(0,100),c:$('#shC').value.trim().slice(0,300)};
+  $('#vshf').hidden=true;$('#shAdd').hidden=false;setMeta(cur,f=>({shows:[...(f.shows||[]),rec]}),'Показ добавлен.')};
+
+/* ===== Отчёт собственнику ===== */
+function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
+  L.push(`Отчёт по объекту № ${numOf(it)}`);L.push(shortTitle(s)+(s.district?', '+s.district:''));L.push('');
+  const h=(it.ph||[]).filter(x=>x&&x.p);
+  L.push('Цена: '+(G.money(fa)||'не указана'));
+  if(h.length>1)L.push('Изменения цены: '+h.map(x=>moneyOf(x)+' ('+dShort(x.t)+')').join(' → '));
+  if(it.created){const d=Math.max(0,Math.floor((Date.now()-it.created)/DAY));L.push(`В работе: ${d} ${pl(d,'день','дня','дней')} (с ${dShort(it.created)})`)}
+  const pb=it.pub||{},pubs=PUBS.filter(([x])=>pb[x]).map(([x,t])=>`${t} (${ago(pb[x])==='сегодня'?'сегодня':ago(pb[x])==='вчера'?'вчера':ago(pb[x])+' назад'})`);
+  L.push('Реклама: '+(pubs.length?pubs.join(', '):'готовим публикацию'));
+  const sh=[...(it.shows||[])].sort((a,b)=>a.t-b.t);
+  if(sh.length){L.push('');L.push(`Показы: ${sh.length}. `+['like','think','no'].filter(k=>sh.some(x=>x.fb===k)).map(k=>`${FBT[k]} ${sh.filter(x=>x.fb===k).length}`).join(', ')+'.');
+    for(const x of sh.slice(-5).reverse())L.push(`• ${dShort(x.t)}: ${FBT[x.fb]||'думают'}${x.c?', «'+x.c+'»':''}`)}
+  else{L.push('');L.push('Показов пока не было.')}
+  const fb=sh.filter(x=>x.c).map(x=>x.c.toLowerCase());
+  if(fb.filter(c=>/дорог|цен/.test(c)).length>=2){L.push('');L.push('Покупатели чаще всего говорят о цене. Предлагаю обсудить корректировку.')}
+  return L.join('\n')}
+$('#vReport').onclick=()=>{const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const t=reportText(it),ok=copySync(t);
+  const wa=ownerOf(it.st).phones.find(x=>x.wa&&phoneNorm(x.raw));
+  if(wa){openOut('https://wa.me/'+phoneNorm(wa.raw)+'?text='+encodeURIComponent(t),false);$('#st').textContent='Открываю WhatsApp собственника с готовым отчётом.'+(ok?' Текст также скопирован.':'');return}
+  if(typeof navigator.share==='function'&&!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.platform==='ios')){navigator.share({text:t}).catch(()=>{});return}
+  $('#st').textContent=ok?'Отчёт скопирован. Вставьте его в чат с собственником. Чтобы открывался сразу WhatsApp, отметьте у телефона собственника «Есть WhatsApp».':'Не получилось скопировать отчёт.'};
 
 /* ===== Поделиться: выбор куда ===== */
 function _openSheet(){const it=hist.find(x=>x.id===cur);$('#sheetT').textContent=it?`Поделиться: № ${numOf(it)}`:'Поделиться';$('#soPost').hidden=$('#soPostNote').hidden=!(document.getElementById('shpost')&&!document.getElementById('shpost').hidden);$('#toast').hidden=true;$('#sheet').hidden=false}
@@ -1594,7 +1647,12 @@ $('#save').onclick=async()=>{
   const now=Date.now(),old=hist.find(x=>x.id===cur);
   let dropped=false;
   if(old){const op=G.num(old.st?.price),np=G.num(st.price);if(op&&np&&np<op&&(old.st?.currency||'usd')===(st.currency||'usd')&&!G.num(st.oldPrice)){st.oldPrice=String(old.st.price);fill();save();gen(true);dropped=true}}
-  const it={id:cur||idgen(),num:old?numOf(old):nextNum(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...snapItem()};
+  /* история цены: каждое изменение цены запоминается с датой */
+  const ph=Array.isArray(old&&old.ph)?old.ph.slice():[];
+  {const np=G.num(st.price),nc=st.currency||'usd';
+    if(!ph.length&&old){const op=G.num(old.st?.price);if(op)ph.push({t:old.created||now,p:op,c:old.st?.currency||'usd'})}
+    const last=ph[ph.length-1];if(np&&(!last||last.p!==np||last.c!==nc))ph.push({t:now,p:np,c:nc})}
+  const it={id:cur||idgen(),num:old?numOf(old):nextNum(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...(old&&Array.isArray(old.shows)?{shows:old.shows}:{}),...(ph.length?{ph:ph.slice(-30)}:{}),...snapItem()};
   try{await put(it);cur=it.id;unsaved=false;if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();if(document.body.dataset.screen==='edit'&&!saveQuiet)screen('view');$('#st').textContent=(old?'Изменения сохранены.':'Объект сохранён.')+(dropped?' Цена ниже прежней, в тексты добавлено «Цена снижена». Если не нужно, очистите поле «Цена до снижения».':'')}
   catch(e){$('#st').textContent=store==='db'?'Не удалось сохранить. Проверьте интернет и нажмите ещё раз.':'Не сохранено: браузер не даёт хранить данные или в нём нет места. Скопируйте текст, чтобы не потерять его.'}
   finally{b.disabled=false}
@@ -1651,6 +1709,8 @@ function cleanItem(x){
   if(x.res&&typeof x.res==='object'&&!Array.isArray(x.res))it.res=x.res;
   if(Array.isArray(x.ed))it.ed=x.ed.filter(v=>typeof v==='string');
   if(['sale','deposit','sold','off'].includes(x.status))it.status=x.status;
+  if(Array.isArray(x.shows))it.shows=x.shows.filter(v=>v&&typeof v.t==='number'&&isFinite(v.t)).slice(-100).map(v=>({t:v.t,fb:['like','think','no'].includes(v.fb)?v.fb:'think',who:String(v.who||'').slice(0,100),c:String(v.c||'').slice(0,300)}));
+  if(Array.isArray(x.ph))it.ph=x.ph.filter(v=>v&&typeof v.t==='number'&&typeof v.p==='number'&&isFinite(v.p)).slice(-30).map(v=>({t:v.t,p:v.p,c:v.c==='som'?'som':'usd'}));
   if(x.pub&&typeof x.pub==='object'){const pb={};for(const y of ['house','lalafo','insta'])if(typeof x.pub[y]==='number'&&isFinite(x.pub[y]))pb[y]=x.pub[y];it.pub=pb}
   return it;
 }
@@ -2105,6 +2165,32 @@ if(TG&&CS&&TG.initData){
     $('#soTg').onclick=()=>{closeShare();tgWithPhoto()};
     $('#shtg').onclick=()=>tgWithPhoto();
   }
+  /* ===== Утренние напоминания и резервная копия ===== */
+  let remOff=false,stateSent='',stT=null;
+  const stateNow=()=>JSON.stringify({items:hist.map(it=>({n:numOf(it),title:shortTitle(it.st),status:it.status||'sale',pub:it.pub||{},created:it.created||0})),off:remOff});
+  const pushState=()=>{if(!API||!tgReady)return;clearTimeout(stT);stT=setTimeout(()=>{const js=stateNow();if(js===stateSent)return;
+    const body=JSON.parse(js);body.app=location.origin+location.pathname;
+    api('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(()=>{stateSent=js}).catch(()=>{})},3000)};
+  {const _rh4=renderHist;renderHist=function(){_rh4();pushState();weekly()}}
+  async function backupNow(manual){
+    if(!hist.length){if(manual)say('В базе пока нет объектов.');return false}
+    const data=JSON.stringify({app:'generator-obyavleniy',v:1,exported:Date.now(),items:hist});
+    try{const j=await (await api('/api/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:data})).json();
+      try{await cs('setItem','cfg_bk',String(Date.now()))}catch(e){}
+      if(manual)say(`Копия базы (${j.n} ${pl(j.n,'объект','объекта','объектов')}) отправлена в ваш чат с ботом.`);return true}
+    catch(e){if(manual)say(errText(e));return false}}
+  let wkDone=false;
+  function weekly(){if(wkDone||!API||!tgReady||!hist.length)return;wkDone=true;
+    cs('getItem','cfg_bk').then(v=>{if(Date.now()-(+v||0)>=7*86400000)backupNow(false)}).catch(()=>{})}
+  {const box=document.createElement('div');box.innerHTML='<p class="note"><b>Утренние напоминания.</b> В 9:00 бот пишет, какие объекты пора поднять. Приходят, только если есть что поднимать.</p><div class="chips"><label><input type="checkbox" id="remOn" checked>Присылать напоминания</label></div><div class="acts"><button type="button" id="remTest">Прислать сейчас для проверки</button></div><p class="note"><b>Резервная копия.</b> Раз в неделю бот сам присылает файл со всей базой в ваш чат с ним.</p><div class="acts"><button type="button" id="bkNow">Сделать копию сейчас</button></div>';
+   $('#fset').append(box);
+   cs('getItem','cfg_rem').then(v=>{remOff=v==='off';$('#remOn').checked=!remOff;pushState()}).catch(()=>{});
+   $('#remOn').onchange=()=>{remOff=!$('#remOn').checked;cs('setItem','cfg_rem',remOff?'off':'on').catch(()=>{});pushState();say(remOff?'Напоминания выключены.':'Напоминания включены: каждый день в 9:00, если есть что поднять.')};
+   $('#remTest').onclick=async()=>{say('Отправляю…');try{const js=stateNow(),b2=JSON.parse(js);b2.app=location.origin+location.pathname;await api('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b2)});stateSent=js;
+     const j=await (await api('/api/remind-test',{method:'POST'})).json();say(j.sent?'Напоминание отправлено в ваш чат с ботом.':'Не получилось отправить напоминание.')}
+     catch(e){say(e&&e.message==='no_store'?'Сервер ещё обновляется. Попробуйте через пару минут.':errText(e))}};
+   $('#bkNow').onclick=()=>backupNow(true)}
+
   /* ===== Одна кнопка «Поделиться»: стандартное меню телефона с фото и текстом ===== */
   const sigCache=new Map(); /* fid -> {e,s} */
   let sigT=0;

@@ -4,3 +4,16 @@ name = "listing-generator"
 main = "worker/index.js"
 compatibility_date = "2026-11-01"
 keep_vars = true
+
+# Утренние напоминания: 03:00 UTC = 09:00 в Бишкеке
+[triggers]
+crons = ["0 3 * * *"]
+
+# Сводка объектов для напоминаний (SQLite Durable Object, бесплатный тариф)
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]

@@ -3,9 +3,19 @@
 //   BOT_TOKEN  — токен бота от @BotFather
 //   OWNER_ID   — Telegram ID владельца (только он может загружать и смотреть файлы)
 //   CHANNEL_ID — необязательно: приватный канал для файлов; без него файлы идут в чат владельца с ботом
+import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = ['https://uaidar.github.io'];
+const DAY = 86400000;
+
+// Хранилище для утренних напоминаний: короткая сводка объектов без данных собственников
+export class Store extends DurableObject {
+  async put(v) { await this.ctx.storage.put('state', v); }
+  async read() { return (await this.ctx.storage.get('state')) || null; }
+}
+const store = env => env.STORE ? env.STORE.get(env.STORE.idFromName('main')) : null;
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(remind(env)); },
   async fetch(req, env) {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
@@ -180,6 +190,40 @@ async function handle(req, env, url, json, cors) {
       return json({ ok: true, photos: photos.length, docs: docs.length });
     }
 
+    if (url.pathname === '/api/state' && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      const st = store(env); if (!st) return json({ ok: false, error: 'no_store' }, 501);
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 500).map(x => ({
+        n: Number.isFinite(+x.n) ? +x.n : 0, title: String(x.title || '').slice(0, 120), status: String(x.status || 'sale').slice(0, 10),
+        created: Number.isFinite(+x.created) ? +x.created : 0,
+        pub: Object.fromEntries(['house', 'lalafo', 'insta'].filter(k => x.pub && Number.isFinite(+x.pub[k]) && +x.pub[k] > 0).map(k => [k, +x.pub[k]]))
+      }));
+      const app = typeof b.app === 'string' && /^https:\/\/uaidar\.github\.io\//.test(b.app) ? b.app.slice(0, 200) : '';
+      await st.put({ items, off: !!b.off, app, at: Date.now() });
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/api/remind-test' && req.method === 'POST') {
+      const r = await remind(env, true);
+      return json({ ok: true, sent: r });
+    }
+
+    if (url.pathname === '/api/backup' && req.method === 'POST') {
+      /* Резервная копия базы файлом в личный чат с ботом */
+      const body = await req.text();
+      if (!body || body.length > 15 * 1024 * 1024) return json({ ok: false, error: 'bad_size' }, 400);
+      let n = 0; try { n = (JSON.parse(body).items || []).length; } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
+      const d = new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+      const fd = new FormData();
+      fd.append('chat_id', String(env.OWNER_ID).trim());
+      fd.append('disable_notification', 'true');
+      fd.append('caption', `Резервная копия базы: ${n} объектов, ${d}. Внутри телефоны собственников, никому не пересылайте. Восстановить: «База объектов» → «Загрузить из файла».`);
+      fd.append('document', new Blob([body], { type: 'application/json' }), `baza-obektov-${d}.json`);
+      const r = await tg('sendDocument', fd);
+      if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
+      return json({ ok: true, n });
+    }
+
     if (url.pathname === '/api/delete' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
       if (!Number.isInteger(b.mid)) return json({ ok: false, error: 'bad_id' }, 400);
@@ -193,6 +237,28 @@ async function handle(req, env, url, json, cors) {
     return json({ ok: false, error: 'not_found' }, 404);
   }
 };
+
+// Утреннее напоминание: что пора поднять и где не отмечена публикация
+async function remind(env, force) {
+  const st = store(env); if (!st || !env.BOT_TOKEN || !env.OWNER_ID) return false;
+  const v = await st.read(); if (!v || (v.off && !force)) return false;
+  const now = Date.now(), NAMES = { house: 'house.kg', lalafo: 'lalafo', insta: 'Instagram' };
+  const lines = [];
+  for (const it of v.items || []) {
+    if (it.status !== 'sale') continue;
+    const old = Object.entries(it.pub || {}).filter(([, t]) => now - t >= 7 * DAY).map(([k, t]) => `${NAMES[k]} ${Math.floor((now - t) / DAY)} дн.`);
+    if (old.length) lines.push(`• № ${it.n} ${it.title}: поднять на ${old.join(', ')}`);
+    else if (!Object.keys(it.pub || {}).length && it.created && now - it.created >= 2 * DAY) lines.push(`• № ${it.n} ${it.title}: отметьте, где опубликовано`);
+  }
+  if (!lines.length && !force) return false;
+  const text = lines.length ? `Доброе утро! На сегодня по объектам:\n\n${lines.slice(0, 30).join('\n')}${lines.length > 30 ? `\n…и ещё ${lines.length - 30}` : ''}` : 'Доброе утро! Сегодня поднимать нечего.';
+  const fd = new FormData();
+  fd.append('chat_id', String(env.OWNER_ID).trim());
+  fd.append('text', text);
+  if (v.app) fd.append('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: 'Открыть объекты', web_app: { url: v.app } }]] }));
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, { method: 'POST', body: fd }).then(x => x.json()).catch(() => ({}));
+  return !!r.ok;
+}
 
 async function fileResponse(env, fid, cors, json) {
   const g = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fid)}`)).json();
