@@ -223,6 +223,9 @@ details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 #hl .pill.sold{background:color-mix(in srgb,#4a6cf7 16%,transparent);color:color-mix(in srgb,#4a6cf7 75%,var(--ink));border-color:transparent}
 #hl li.on{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 .tgmb #toHome,.tgmb #vBack,.tgmb #toList{display:none!important}
+.tgmb .phwrap:not(#fbox) #phgrid,.tgmb .phwrap:not(#fbox) #picn{display:none!important}
+#calc:not(.show):not(:has(input[name=monthlyOn]:checked)),#anal:not(.show){display:none}
+.vtools{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.vtools button{min-height:36px;border-radius:999px;font-size:14px;flex:1 1 auto}
 /* 10: единые скругления, заголовки разделов, вкладки в строку, ручка меню, значок дома */
 :root{--r-m:12px;--r-l:18px}
 button,input,select,textarea,.pick{border-radius:var(--r-m)}
@@ -252,6 +255,7 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 <div id="homeScr">
 <p class="hello" id="hello">Добрый день</p>
 <p class="htitle">Мои объекты</p>
+<input id="homeQ" type="search" placeholder="🔍 Номер, район, телефон собственника" aria-label="Найти объект" style="margin:0 0 12px" readonly>
 <div class="tiles">
 <button type="button" class="tile" id="goBase"><span class="ic" aria-hidden="true">🏠</span><span><b>База объектов</b><small id="baseCount">Пока пусто</small></span></button>
 <button type="button" class="tile acc" id="goNew"><span class="ic" aria-hidden="true">＋</span><span><b>Новый объект</b><small>Заполнить и получить готовые тексты</small></span></button>
@@ -286,6 +290,7 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 <button type="button" id="vDrop">Снизить цену</button>
 <button type="button" id="vReport">Отчёт собственнику</button>
 </div>
+<div class="vtools"><button type="button" id="vCalc">Платёж в месяц</button><button type="button" id="vAnal">Цена по аналогам</button></div>
 <div class="ask" id="vdropf" hidden><span>Новая цена. Старая сама станет «было».</span><input id="vdropIn" inputmode="decimal" autocomplete="off" style="flex:1 1 140px;margin:0"><button type="button" class="main" id="vdropOk">Снизить</button><button type="button" id="vdropX">Отмена</button></div>
 <div class="ask" id="vunsaved" hidden><span>Есть несохранённые правки этого объекта.</span><button type="button" id="vBackEd">Вернуться к правкам</button></div>
 <div class="vcard owner" id="vowner" hidden><h3>Собственник · видно только вам</h3><p id="vownname" style="margin:0 0 4px;font-weight:800"></p><div id="vphones"></div></div>
@@ -1353,7 +1358,8 @@ const stName=v=>(STATUS.find(x=>x[0]===v)||STATUS[0])[1];
 const tagsOf=s=>[...new Set(String(s||'').split(/[,;#]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))].slice(0,12);
 let onScreen=null;
 const SCREENS=['home','list','view','edit'];
-function screen(n){if(!SCREENS.includes(n))n='home';if(n==='view'&&!(cur&&hist.some(x=>x.id===cur)))n='list';document.body.dataset.screen=n;try{localStorage.setItem(KEY+'.screen',n)}catch(e){}try{window.scrollTo(0,0)}catch(e){}if(n==='list')renderHist();else if(n==='home')renderHome();else if(n==='view')renderView();else edHead();if(onScreen)onScreen(n)}
+let viewFrom='list';
+function screen(n){if(!SCREENS.includes(n))n='home';if(n==='view'&&!(cur&&hist.some(x=>x.id===cur)))n='list';if(n==='view'){const pv=document.body.dataset.screen;if(pv==='home'||pv==='list')viewFrom=pv}document.body.dataset.screen=n;try{localStorage.setItem(KEY+'.screen',n)}catch(e){}try{window.scrollTo(0,0)}catch(e){}if(n==='list')renderHist();else if(n==='home')renderHome();else if(n==='view')renderView();else edHead();if(onScreen)onScreen(n)}
 function etab(t){document.body.dataset.etab=t==='texts'?'texts':'data';for(const b of $$('.etabs button'))b.setAttribute('aria-pressed',b.dataset.e===document.body.dataset.etab);try{window.scrollTo(0,0)}catch(e){}}
 for(const b of $$('.etabs button'))b.onclick=()=>etab(b.dataset.e);
 etab('data');
@@ -1367,7 +1373,7 @@ function edHead(){
 $('#mstatus').onchange=()=>{if(cur)setMeta(cur,{status:$('#mstatus').value},'Статус: '+stName($('#mstatus').value).toLowerCase()+'.')};
 $('#toList').onclick=()=>screen(cur&&hist.some(x=>x.id===cur)?'view':'home');
 $('#toHome').onclick=()=>screen('home');
-$('#vBack').onclick=()=>screen('list');
+$('#vBack').onclick=()=>screen(viewFrom);
 $('#vBackEd').onclick=()=>{etab('data');screen('edit')};
 $('#goBase').onclick=()=>{flt='all';tagF='';screen('list')};
 $('#goNew').onclick=()=>$('#newobj').click();
@@ -1516,6 +1522,13 @@ $('#vdropOk').onclick=async()=>{const n=Math.round(parseFloat(String($('#vdropIn
   await $('#save').onclick();$('#st').textContent=`Цена снижена до ${G.money(G.facts(st))}. В текстах будет «было ${G.moneyN(G.facts(st),op>was?op:was)}».`};
 /* Редкие действия карточки: под «Ещё…» */
 $('#vMoreAct').onclick=()=>{const x=$('#vExtra');x.hidden=!x.hidden;$('#vMoreAct').textContent=x.hidden?'Ещё…':'Скрыть'};
+
+/* Расчёты открываются из карточки, в форме их не видно */
+function openTool(id){for(const x of ['calc','anal'])$('#'+x).classList.toggle('show',x===id);etab('data');screen('edit');const d=$('#'+id);d.open=true;setTimeout(()=>{try{d.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},60)}
+$('#vCalc').onclick=()=>openTool('calc');$('#vAnal').onclick=()=>openTool('anal');
+{const _sc=screen;screen=function(n){if(n!=='edit')for(const x of ['calc','anal'])$('#'+x).classList.remove('show');return _sc.apply(this,arguments)}}
+/* Поиск с главной: сразу в список с курсором в поиске */
+$('#homeQ').addEventListener('click',()=>{screen('list');const q=$('#hq');q.value='';try{q.focus()}catch(e){}});
 
 /* ===== Отчёт собственнику ===== */
 function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
@@ -1923,11 +1936,13 @@ if(TG){
     const MB=TG.MainButton,BB=TG.BackButton;
     if(MB&&BB){
       const sc=()=>document.body.dataset.screen||'home';
-      MB.onClick(()=>{const n=sc();if(n==='list')$('#newobj').click();else if(n==='view')$('#vShare').click();else if(n==='edit')$('#save').click();else $('#goNew').click()});
-      BB.onClick(()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen('list');else if(n==='edit')$('#toList').click()});
+      const shareMode=()=>sc()==='edit'&&document.body.dataset.etab==='texts'&&!unsaved&&cur&&hist.some(x=>x.id===cur);
+      MB.onClick(()=>{const n=sc();if(n==='list')$('#newobj').click();else if(n==='view'||shareMode())$('#vShare').click();else if(n==='edit')$('#save').click();else $('#goNew').click()});
+      BB.onClick(()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen(viewFrom);else if(n==='edit')$('#toList').click()});
       try{MB.setParams({color:'#ffd84a',text_color:'#101418'})}catch(e){}
-      onScreen=n=>{try{if(n==='home'){MB.hide();BB.hide();return}MB.setText(n==='list'?'+ Новый объект':n==='view'?'Поделиться':'Сохранить');MB.show();BB.show()}catch(e){}};
+      onScreen=n=>{try{if(n==='home'){MB.hide();BB.hide();return}MB.setText(n==='list'?'+ Новый объект':n==='view'||shareMode()?'Поделиться':'Сохранить');MB.show();BB.show()}catch(e){}};
       onScreen(sc());document.body.classList.add('tgmb');
+      {let last='';setInterval(()=>{const k=sc()+'|'+document.body.dataset.etab+'|'+unsaved+'|'+cur;if(k!==last){last=k;onScreen(sc())}},400)}
     }
   }catch(e){}
   const say=m=>$('#st').textContent=m;
@@ -2098,7 +2113,7 @@ if(TG&&CS&&TG.initData){
   box.innerHTML='<div class="row"><span>Фото объекта: первое станет главным</span><span class="fbtns"><label class="pick">+ Фото<input type="file" id="fadd" accept="image/*" multiple></label> <label class="pick">+ Документ<input type="file" id="dadd"></label></span></div><div id="fgrid"></div><ul id="dlist"></ul><button type="button" id="fuse" hidden>Взять фото объекта в публикацию</button><p class="note" id="fnote"></p>';
   $('#f').querySelector('section:nth-of-type(1)').after((()=>{const sec=document.createElement('section');const h=document.createElement('h2');h.textContent='Фото и документы';sec.append(h,box);return sec})());
   {const pk=$('#pics').closest('label');if(pk)pk.hidden=true}
-  $('.phwrap:not(#fbox) .row span').textContent='Фото для отправки';
+  $('.phwrap:not(#fbox) .row span').textContent=document.body.classList.contains('tgmb')?'Фото уходят из вкладки «Данные»':'Фото для отправки';
   const css=document.createElement('style');css.textContent='#fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}#dlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}#dlist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px}#dlist li span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dlist button{min-height:36px;padding:0 10px;font-size:13px}#fuse{margin-top:8px;width:100%}.fbtns{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.fbtns .pick{min-height:36px;padding:0 12px;font-size:14px}#fset{margin-top:16px}';
   document.head.append(css);
   let delArm=null,autoKey='';
