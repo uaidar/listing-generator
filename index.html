@@ -113,6 +113,7 @@ main{max-width:760px}
 .vprice small{display:block;font-size:14px;color:var(--mut);font-weight:600}
 .vacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .vacts .wide{grid-column:1/-1}
+.vacts #vMore{grid-column:1/-1;order:9;min-height:36px;font-size:14px;color:var(--mut)}
 .vcard{border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:12px}
 .vcard h3{font-size:14px;color:var(--mut);margin:0 0 8px;font-weight:700}
 .vrows{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 12px;margin:0}
@@ -1381,6 +1382,7 @@ function renderView(){
 }
 
 /* ===== Поделиться: выбор куда ===== */
+function _openSheet(){const it=hist.find(x=>x.id===cur);$('#sheetT').textContent=it?`Поделиться: № ${numOf(it)}`:'Поделиться';$('#soPost').hidden=$('#soPostNote').hidden=!(document.getElementById('shpost')&&!document.getElementById('shpost').hidden);$('#toast').hidden=true;$('#sheet').hidden=false}
 function openShare(id){
   if(id&&id!==cur){if(unsaved&&!twice('share'+id,'Есть несохранённые правки другого объекта. Нажмите «Поделиться» ещё раз, чтобы их отменить.'))return;loadItem(id)}
   if(!cur&&!id)return;
@@ -1688,12 +1690,28 @@ let tgReady=false;
 const goneFids=new Set(); /* файлы, удалённые на этом телефоне */
 
 /* Перенос объявления в браузер через адрес страницы (#ad=...) */
-let handoffPhotos=null; /* подписанные ссылки на фото объекта, ставит блок сервера */
-function handoffURL(){
+let handoffPhotos=null;
+/* Экран «Поделиться» в браузере: одна кнопка открывает стандартное меню телефона с фото и текстом */
+function shareScreen(tx,withPhotos){
+  const css=document.createElement('style');css.textContent='#shs{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}#shs h2{font-size:22px;color:var(--ink);margin:0 0 4px}#shs .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}#shs .g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}#shs pre{white-space:pre-wrap;font:15px/1.45 system-ui,sans-serif;background:var(--field);border-radius:14px;padding:12px;margin:0 0 14px;max-height:34vh;overflow:auto}#shs .go{width:100%;min-height:58px;font-size:18px;font-weight:800;border-radius:16px}#shs .x{margin-top:10px;width:100%}';document.head.append(css);
+  const w=document.createElement('div');w.id='shs';w.innerHTML='<h2>Поделиться</h2><p class="note" id="shsN"></p><div class="g" id="shsG"></div><pre id="shsT"></pre><button type="button" class="main go" id="shsGo">Поделиться</button><button type="button" class="x" id="shsX">Открыть форму</button>';document.body.append(w);
+  $('#shsT').textContent=tx;const go=$('#shsGo'),note=$('#shsN');let files=[];
+  const ready=fs=>{files=fs||[];$('#shsG').textContent='';for(const f of files){const im=document.createElement('img');im.alt='';im.src=URL.createObjectURL(f);$('#shsG').append(im)}
+    go.disabled=false;go.textContent='Поделиться';note.textContent=files.length?`Фото: ${files.length}. Нажмите «Поделиться» и выберите WhatsApp, Телеграм или другое приложение.`:'Фото не загрузились, отправится только текст.'};
+  window.__shs=ready;
+  if(withPhotos){go.disabled=true;go.textContent='Загружаю фото…';note.textContent='Секунду, подгружаю фото объекта.'}else ready([]);
+  go.onclick=async()=>{const ok=copySync(tx);
+    const data={text:tx};if(files.length){try{if(navigator.canShare&&navigator.canShare({files}))data.files=files}catch(e){}}
+    if(typeof navigator.share!=='function'){note.textContent=ok?'Меню «Поделиться» здесь недоступно. Текст скопирован.':'Меню «Поделиться» здесь недоступно.';return}
+    try{await navigator.share(data);note.textContent='Готово. Если приложение не подставило текст под фото, вставьте его в подпись: он скопирован.'}
+    catch(e){note.textContent=e&&e.name==='AbortError'?'Отменено. Нажмите «Поделиться» ещё раз.':'Меню не открылось. Нажмите «Поделиться» ещё раз.'}};
+  $('#shsX').onclick=()=>w.remove();
+} /* подписанные ссылки на фото объекта, ставит блок сервера */
+function handoffURL(extra){
   const o={};for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
   const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];
   const ph=handoffPhotos&&handoffPhotos();
-  return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o,...(ph?{ph}:{})}));
+  return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o,...(ph?{ph}:{}),...(extra||{})}));
 }
 (function readHandoff(){
   const h=location.hash||'';if(!h.startsWith('#ad='))return;
@@ -1712,13 +1730,14 @@ function handoffURL(){
   const lb=typeof p.lang==='string'&&$(`#lang button[data-v="${p.lang.replace(/[^a-z_]/g,'')}"]`);if(lb&&!lb.hidden)lb.click();
   render();renderHist();
   $('#st').textContent='Объявление перенесено из Телеграма. Добавьте фото и нажмите «Поделиться». В историю этого браузера оно не сохранено.';
+  if(p.go){shareScreen(typeof p.tx==='string'?p.tx.slice(0,4000):shareText(),!!(p.ph&&p.ph.links&&p.ph.links.length))}
   {const ph=p.ph;if(ph&&typeof ph.api==='string'&&/^https:\/\/[a-z0-9.-]+$/i.test(ph.api)&&Array.isArray(ph.links)){
     const ok=x=>x&&/^[\w-]{10,250}$/.test(x.f)&&/^\d{9,12}$/.test(x.e)&&/^[0-9a-f]{32}$/.test(x.s);
     const L=ph.links.filter(ok).slice(0,10);
     if(L.length){$('#st').textContent=`Загружаю фото объекта: ${L.length}…`;
       Promise.all(L.map((x,i)=>fetch(`${ph.api}/api/pub?f=${x.f}&e=${x.e}&s=${x.s}`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'}))))
-      .then(fs=>{pics=fs;afterPics();$('#st').textContent=`Фото объекта загружены: ${fs.length}. Нажмите «Поделиться» и выберите WhatsApp: фото и текст уйдут вместе.`;try{$('#share').scrollIntoView({block:'center'})}catch(e){}})
-      .catch(()=>{$('#st').textContent='Фото не загрузились: ссылка устарела. Откройте объект в браузере из Телеграма ещё раз.'})}}}
+      .then(fs=>{pics=fs;afterPics();if(window.__shs)window.__shs(fs);$('#st').textContent=`Фото объекта загружены: ${fs.length}. Нажмите «Поделиться» и выберите WhatsApp: фото и текст уйдут вместе.`;try{$('#share').scrollIntoView({block:'center'})}catch(e){}})
+      .catch(()=>{if(window.__shs)window.__shs(null);$('#st').textContent='Фото не загрузились: ссылка устарела. Откройте объект в браузере из Телеграма ещё раз.'})}}}
   setTimeout(()=>{try{$('#share').scrollIntoView({block:'center'})}catch(e){}},300);
 })();
 
@@ -2083,6 +2102,41 @@ if(TG&&CS&&TG.initData){
     $('#soTg').onclick=()=>{closeShare();tgWithPhoto()};
     $('#shtg').onclick=()=>tgWithPhoto();
   }
+  /* ===== Одна кнопка «Поделиться»: стандартное меню телефона с фото и текстом ===== */
+  const sigCache=new Map(); /* fid -> {e,s} */
+  let sigT=0;
+  const signAll=()=>{if(!API||fileShareOK)return;const need=[];for(const it of hist)for(const f of (Array.isArray(it.st?.files)?it.st.files:[]).filter(f=>f&&f.kind==='photo').slice(0,10)){const c=sigCache.get(f.fid);if(!c||+c.e-Date.now()/1000<18*3600)need.push(f.fid)}
+    if(!need.length||Date.now()-sigT<5000)return;sigT=Date.now();
+    api('/api/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:[...new Set(need)].slice(0,300)})}).then(r=>r.json()).then(j=>{for(const x of j.links||[])sigCache.set(x.f,{e:x.e,s:x.s})}).catch(()=>{})};
+  {const _rh3=renderHist;renderHist=function(){_rh3();signAll()}}
+  const photosOfCur=()=>filesOf().filter(f=>f.kind==='photo').slice(0,10);
+  handoffPhotos=()=>{const ph=photosOfCur();if(!ph.length)return null;const links=ph.map(f=>{const c=sigCache.get(f.fid);return c?{f:f.fid,e:c.e,s:c.s}:null});
+    if(links.some(x=>!x)){const sl=signed.links&&signed.key===ph.map(f=>f.fid).join(',')?signed.links:null;return sl?{api:API.replace(/\/+$/,''),links:sl}:null}
+    return {api:API.replace(/\/+$/,''),links}};
+  async function stdShare(){
+    const txt=msgText(false);
+    if(fileShareOK){
+      /* Android: фото объекта берутся из памяти, меню телефона открывается сразу */
+      const ph=photosOfCur();let fs=pics.length?pics:[];
+      if(!fs.length&&ph.length){try{fs=await Promise.all(ph.map((f,i)=>blobOf(f.fid).then(b=>new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'}))));pics=fs;afterPics()}catch(e){fs=[]}}
+      copySync(txt);
+      try{await navigator.share(fs.length?{files:fs,text:txt}:{text:txt});say('Готово. Если текст не появился под фото, вставьте его в подпись: он скопирован.')}
+      catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Нажмите «Поделиться» ещё раз: фото уже подготовлены.')}
+      return true;
+    }
+    /* iPhone: Телеграм не даёт передать фото из мини-приложения, поэтому открываем страницу в браузере, там одна кнопка «Поделиться» */
+    const has=photosOfCur().length,ph=handoffPhotos();
+    if(has&&!ph){signAll();signNow();say('Готовлю фото, нажмите «Поделиться» ещё раз через пару секунд.');return true}
+    try{TG.openLink(handoffURL({go:1,tx:txt}));say('Открываю страницу отправки: там нажмите «Поделиться» и выберите приложение.')}catch(e){return false}
+    return true;
+  }
+  {const _os0=openShare;openShare=function(id){
+    if(id&&id!==cur){if(unsaved)return _os0(id);loadItem(id)}
+    if(!cur)return _os0(id);
+    Promise.resolve(stdShare()).then(ok=>{if(!ok)_os0(cur)});
+  }}
+  $('#share').onclick=()=>stdShare();
+  {const more=document.createElement('button');more.type='button';more.className='link';more.id='vMore';more.textContent='Другие способы отправки';more.onclick=()=>{_openSheet();relabel();if(!fileShareOK&&$('#soTg').dataset.lab)$('#soTg').textContent=$('#soTg').dataset.lab};$('#vShare').after(more)}
   /* подписи кнопок на iPhone */
   const relabel=()=>{if(fileShareOK)return;const hasPh=filesOf().some(f=>f.kind==='photo');
     const tgT='Телеграм'+(canShareMsg?(hasPh?' (фото + текст)':''):' (только текст)');

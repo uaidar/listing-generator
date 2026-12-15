@@ -50,7 +50,7 @@ async function handle(req, env, url, json, cors) {
 
     if (url.pathname === '/api/sign' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
-      const ids = (Array.isArray(b.photos) ? b.photos : []).filter(x => typeof x === 'string' && /^[\w-]{10,250}$/.test(x)).slice(0, 10);
+      const ids = (Array.isArray(b.photos) ? b.photos : []).filter(x => typeof x === 'string' && /^[\w-]{10,250}$/.test(x)).slice(0, 300);
       const exp = String(Math.floor(Date.now() / 1000) + 86400);
       const out = [];
       for (const f of ids) out.push({ f, e: exp, s: await sign(env.BOT_TOKEN, f + '.' + exp) });
