@@ -217,6 +217,12 @@ details.tool summary::-webkit-details-marker{display:none}
 details.tool summary::after{content:'';flex:0 0 auto;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s;margin:0 4px 4px 0}
 details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:active,.chips label:active,.tile:active,.stat:active{transform:none}}
+/* Находки проверки: статусы в тёмной теме, открытый объект зелёным, одна стрелка «назад» в Телеграме */
+#hl .pill.sale{background:color-mix(in srgb,#22a05a 16%,transparent);color:color-mix(in srgb,#22a05a 75%,var(--ink));border-color:transparent}
+#hl .pill.deposit{background:color-mix(in srgb,#e0a800 20%,transparent);color:color-mix(in srgb,#b07f00 75%,var(--ink));border-color:transparent}
+#hl .pill.sold{background:color-mix(in srgb,#4a6cf7 16%,transparent);color:color-mix(in srgb,#4a6cf7 75%,var(--ink));border-color:transparent}
+#hl li.on{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.tgmb #toHome,.tgmb #vBack,.tgmb #toList{display:none!important}
 </style>
 </head>
 <body>
@@ -240,7 +246,7 @@ details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 <section id="hist">
 <div class="topbar"><button type="button" id="toHome">← Меню</button><b>База объектов <span id="hn"></span></b><button type="button" class="main" id="newobj">+ Новый</button></div>
 <p class="note" id="hs2" role="status"></p>
-<input id="hq" type="search" placeholder="Поиск по району, цене, тексту" aria-label="Поиск в истории">
+<input id="hq" type="search" placeholder="Номер, район, цена, телефон собственника" aria-label="Поиск в истории">
 <div class="lsel"><select id="lsort" aria-label="Сортировка"><option value="upd">Сначала свежие</option><option value="cheap">Дешевле</option><option value="dear">Дороже</option><option value="num">По номеру</option></select><select id="ldist" aria-label="Район"><option value="">Район</option></select><select id="lrooms" aria-label="Комнат"><option value="">Комнаты</option><option value="1">1 комната</option><option value="2">2 комнаты</option><option value="3">3 комнаты</option><option value="4">4 и больше</option></select></div>
 <div class="chips flt" id="flt"></div>
 <p class="note" id="hdue" hidden></p>
@@ -1509,7 +1515,7 @@ $('#soCopy').onclick=()=>{closeShare();const t=msgText(true);const ok=copySync(t
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#sheet').hidden)closeShare();if(!$('#lightbox').hidden)$('#lightbox').hidden=true}});
 
 /* ===== Всплывающие сообщения вне формы ===== */
-{let tt=null;const show=()=>{const t=$('#st').textContent.trim();if(!t||document.body.dataset.screen==='edit')return;const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{el.hidden=true},4500)};
+{let tt=null;const show=()=>{const t=$('#st').textContent.trim();if(!t||(document.body.dataset.screen==='edit'&&document.body.dataset.etab==='texts'))return;const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{el.hidden=true},4500)};
  try{new MutationObserver(show).observe($('#st'),{childList:true,characterData:true,subtree:true})}catch(e){}
  $('#toast').onclick=()=>{$('#toast').hidden=true}}
 $('#lbx').onclick=()=>{$('#lightbox').hidden=true};$('#lightbox').onclick=e=>{if(e.target.id==='lightbox'||e.target.id==='lbstrip')$('#lightbox').hidden=true};
@@ -1678,7 +1684,7 @@ function renderHist(){
   dueSummary();
   const noStore=store==='local'&&!canStore();
   if(noStore)$('#hs').textContent='Этот браузер не сохраняет историю (например, приватный режим или просмотр в мессенджере). Откройте файл в Safari или Chrome.';
-  else if(!hist.length)$('#hs').textContent='Пока пусто. Нажмите «+ Новый», заполните объект и сохраните. Объекты хранятся только в этом браузере на этом устройстве.';
+  else if(!hist.length)$('#hs').textContent='Пока пусто. Нажмите «+ Новый объект», заполните объект и сохраните. Объекты хранятся только в этом браузере на этом устройстве.';
   else $('#hs').textContent='Объекты хранятся только в этом браузере на этом устройстве.';
   if(badHist&&!noStore)$('#hs').textContent+=' Старую историю не удалось прочитать, её копия сохранена в браузере.';
   if(hist.length&&!list.length)$('#hs').textContent='Ничего не нашлось. Измените поиск или фильтры.';
@@ -1955,7 +1961,7 @@ if(CS){
   const _ls=localSave;localSave=function(){const r=_ls();if(!tgReady)return r;tgSync();return true};
   const _ll=localLoad;localLoad=function(){return tgReady?hist:_ll()};
   const _rh=renderHist;renderHist=function(){_rh();if(!tgReady||($('#hq').value.trim()&&!$('#hl').children.length))return;
-    $('#hs').textContent=hist.length?'Объекты хранятся в облаке Телеграма и видны только вам, на любом вашем устройстве с этим ботом.':'Пока пусто. Нажмите «+ Новый», заполните объект и сохраните. Объекты хранятся в облаке Телеграма и видны только вам.'};
+    $('#hs').textContent=hist.length?'Объекты хранятся в облаке Телеграма и видны только вам, на любом вашем устройстве с этим ботом.':'Пока пусто. Нажмите «+ Новый объект», заполните объект и сохраните. Объекты хранятся в облаке Телеграма и видны только вам.'};
   /* Удаления, сделанные до загрузки облака, не должны вернуться */
   const PDEL='lg.pdel';let pdel=new Set();try{pdel=new Set(JSON.parse(localStorage.getItem(PDEL)||'[]'))}catch(e){}
   const savePdel=()=>{try{localStorage.setItem(PDEL,JSON.stringify([...pdel]))}catch(e){}};
@@ -2027,7 +2033,7 @@ if(TG&&CS&&TG.initData){
   const errText=e=>{const m=e&&e.message,d=String(e&&e.info&&e.info.detail||'');
     if(m==='not_owner')return `Сервер настроен на другой Telegram ID. Ваш ID: ${e.info.your_id}. Его нужно вписать в OWNER_ID в Cloudflare.`;
     if(m==='telegram'&&/chat not found|blocked|forbidden|initiate/i.test(d))return 'Бот не может вам написать. Откройте чат с ботом, нажмите «Старт» и повторите.';
-    if(m==='http404'||m==='not_found')return 'Адрес сервера неверный. Проверьте его внизу экрана «Объекты».';
+    if(m==='http404'||m==='not_found')return 'Адрес сервера неверный. Проверьте его в «⚙ Настройки» на главном экране.';
     return ({noapi:'Сервер для фото ещё не подключён.',not_configured:'Сервер не настроен: в Cloudflare не заданы токен бота и ID владельца.',bad_init:'Телеграм не подтвердил вход. Закройте и снова откройте бота.',too_big:'Файл больше 20 МБ.',telegram:'Телеграм не принял файл.'})[m]||'Нет связи с сервером для фото. Проверьте интернет.'};
   function getF(fid){if(!thumbs.has(fid)){const p=api('/api/file?f='+encodeURIComponent(fid)).then(r=>r.blob()).then(b=>({blob:b,url:URL.createObjectURL(b)}));thumbs.set(fid,p);p.catch(()=>setTimeout(()=>thumbs.delete(fid),60000))}return thumbs.get(fid)}
   const blobOf=fid=>getF(fid).then(x=>x.blob);
@@ -2079,13 +2085,13 @@ if(TG&&CS&&TG.initData){
     {const key=cur+':'+photos.map(f=>f.fid).join(',');if(fileShareOK&&photos.length&&!pics.length&&autoKey!==key){autoKey=key;const c0=cur;
       Promise.all(photos.slice(0,10).map((f,i)=>blobOf(f.fid).then(b=>new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'})))).then(out=>{if(cur===c0&&!pics.length){pics=out;afterPics()}}).catch(()=>{})}}
     $('#mkcover').hidden=!(pics.length||photos.length);
-    $('#fnote').textContent=!API?'Сервер для фото ещё не подключён: фото и документы объекта пока не сохраняются. Настройка внизу экрана «Объекты».':
+    $('#fnote').textContent=!API?'Сервер для фото ещё не подключён: фото и документы объекта пока не сохраняются. Настройка в «⚙ Настройки» на главном экране.':
       (fs.length?(fileShareOK?'Файлы хранятся в вашем чате с ботом и видны с любого вашего телефона.':'Файлы хранятся в вашем чате с ботом. Чтобы отправить фото, перешлите их оттуда в WhatsApp или нужный чат.'):'Фото сжимаются до 1600 точек, документы до 20 МБ. Файлы хранятся в вашем чате с ботом.');
     for(const id of ['fadd','dadd'])$('#'+id).disabled=!API;
   }
   let upQ=Promise.resolve(),queued=0;
   function upload(files,kind){
-    if(!API){say('Сначала подключите сервер для фото: настройка внизу экрана «Объекты».');return Promise.resolve()}
+    if(!API){say('Сначала подключите сервер для фото: настройка в «⚙ Настройки» на главном экране.');return Promise.resolve()}
     /* файлы привязываются к объекту, который открыт сейчас; новый объект сначала сохраняем */
     let pre=Promise.resolve();
     if(!cur){cur=idgen();saveQuiet=true;pre=Promise.resolve($('#save').onclick()).finally(()=>{saveQuiet=false})}
@@ -2189,7 +2195,7 @@ if(TG&&CS&&TG.initData){
    let openChat=false,openChatFor=null;
    pb.onclick=async()=>{
      if(openChat&&botName&&openChatFor===cur){openChat=false;pb.textContent='Альбом для пересылки';try{TG.openTelegramLink('https://t.me/'+botName)}catch(e){}return}
-     if(!API){say('Сначала подключите сервер для фото: настройка внизу экрана «Объекты».');return}
+     if(!API){say('Сначала подключите сервер для фото: настройка в «⚙ Настройки» на главном экране.');return}
      pb.disabled=true;const was=pb.textContent;pb.textContent='Отправляю…';
      const copied=copySync(msgText(false));
      try{
