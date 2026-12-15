@@ -72,6 +72,7 @@ details.tool[open]{padding-bottom:12px}
 .anr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .share{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}.share button{overflow-wrap:normal;word-break:keep-all}
 #shpost{width:100%;margin-top:8px}
+.tgmb #vShare,.tgmb #save2,.tgmb #save,.tgmb #newobj,.tgmb #sharebox,.tgmb #shpost,.tgmb #shpostnote,.tgmb #inbrowser,.tgmb #inbrowsernote,.tgmb #contactL{display:none!important}
 .pick{color:var(--ink);position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;line-height:1.2;overflow-wrap:break-word;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}
 .pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
@@ -331,7 +332,7 @@ body[data-screen] #hist{border-top:0;padding-top:0}
 <p class="note" id="anout"></p>
 <button type="button" id="anuse" hidden style="margin-top:8px">Подставить середину в цену</button>
 </details>
-<label style="margin-top:12px">Ваше имя и рабочий телефон (для Instagram, WhatsApp и Телеграма)<input name="contact" placeholder="Имя, 0555 000 000"></label>
+<label style="margin-top:12px" id="contactL">Ваше имя и рабочий телефон (для Instagram, WhatsApp и Телеграма)<input name="contact" placeholder="Имя, 0555 000 000"></label>
 <p class="note">Данные покупателей здесь не нужны.</p>
 <div class="acts"><button type="button" id="clear">Очистить форму</button></div>
 </section>
@@ -459,7 +460,7 @@ const G = (() => {
     f.docs = clean(d.docs);
     f.nearby = cleanEnd(d.nearby);
     f.extra = clean(d.extra).replace(/[\s,;:]+$/, '');
-    f.contact = clean(d.contact);
+    f.contact = clean((typeof G !== 'undefined' && G.SIG) || d.contact);
     f.feat = Array.isArray(d.feat) ? d.feat.filter(Boolean) : [];
     if (/газ/i.test(f.heating)) f.feat = f.feat.filter(x => x !== 'Газ');
     f.bargain = !!d.bargain; f.mortgage = !!d.mortgage; f.installment = !!d.installment;
@@ -583,9 +584,9 @@ const G = (() => {
     f => `Продаётся ${objName(f)}${inD(f)}${sizeShort(f) ? ', ' + sizeShort(f) : ''}${benefits(f)[0] ? '. ' + cap(benefits(f)[0]) : ''}.`
   ] };
   const CLOSE = [
-    f => `Звоните или пишите, покажем ${f.type === 'commercial' ? 'помещение' : TYPE[f.type].gen} в удобное для вас время.`,
-    f => `Показ в любой день. Звоните или пишите, ответим на вопросы.`,
-    f => `Хотите посмотреть? Звоните или пишите, договоримся о показе.`
+    f => `Покажу ${f.type === 'commercial' ? 'помещение' : TYPE[f.type].gen} в любой день. Звоните или пишите.`,
+    f => `Звоните или пишите, покажу сегодня или завтра.`,
+    f => `Пишите или звоните, договоримся о показе.`
   ];
 
   function house(d, k = 0) {
@@ -608,60 +609,71 @@ const G = (() => {
     return { title, text: p.join('\n\n') };
   }
 
+  // Подзаголовок: состояние и чем хорош объект
+  const subRu = f => cap([f.condition ? condLower(f) : '', ...benefits(f)].filter(Boolean).join(', '));
+  // Цена отдельным блоком: цена, снижение, условия
+  function priceRu(f, L) {
+    const t = terms(f, true);
+    if (f.price) L.push(`💰 ${money(f)}${t.length ? ' · ' + t.join(' · ') : ''}`);
+    else if (t.length) L.push('💰 ' + cap(t.join(' · ')));
+    if (f.oldPrice) L.push(`🔻 Цена снижена (было ${moneyN(f, f.oldPrice)})`);
+    if (f.monthly) L.push('🏦 ' + monthlyRu(f));
+  }
+  const serRu = f => f.series ? (isNumSeries(f.series) ? `${f.series} серия` : lc(f.series)) : '';
+
   function lalafo(d, k = 0) {
     const f = facts(d);
     const title = [cap(objName(f, true)), sizeShort(f), f.type !== 'house' && floorStr(f) ? floorStr(f).replace(' этаж', ' эт.') : '', where(f)].filter(Boolean).join(', ');
     const L = [];
-    L.push(pick(OPEN.sale, k + 1)(f));
-    if (f.oldPrice) L.push('🔻 Цена снижена');
-    if (f.price) L.push(`💰 ${money(f)}${wasRu(f)}${terms(f, true).length ? ' · ' + terms(f, true).join(' · ') : ''}`);
-    else if (terms(f, true).length) L.push('💰 ' + cap(terms(f, true).join(' · ')));
-    if (f.monthly) L.push('🏦 ' + monthlyRu(f));
+    L.push(`${ICON[f.type]} ${cap(objName(f))}${inD(f)}`);
+    if (subRu(f)) L.push(subRu(f));
+    L.push('');
+    priceRu(f, L);
     const key = [];
     const sz = szRu(f);
-    if (sz) key.push(sz);
-    const fl = [floorStr(f), f.series ? (isNumSeries(f.series) ? `${f.series} серия` : lc(f.series)) : '', f.year ? `${f.year} г.` : ''].filter(Boolean).join(', ');
-    if (fl) key.push(fl);
-    const st = [condLower(f) ? cap(condLower(f)) : '', f.heating ? `отопление ${lc(f.heating)}` : ''].filter(Boolean).join(', ');
-    if (st) key.push(cap(st));
-    if (f.feat.length) key.push('Есть: ' + f.feat.map(lc).join(', '));
+    if (sz) key.push(cap(sz));
+    const fl = [floorStr(f), serRu(f), f.year ? `${f.year} г.` : ''].filter(Boolean).join(' · ');
+    if (fl) key.push(cap(fl));
+    if (f.heating) key.push(`Отопление ${lc(f.heating)}`);
+    if (f.feat.length) key.push(cap(f.feat.map(lc).join(', ')));
     if (utilRu(f)) key.push(cap(utilRu(f)));
     if (f.landuse) key.push(`Назначение: ${landRu(f)}`);
     if (f.docs) key.push(`Документы: ${f.docs}`);
-    if (key.length) { L.push(''); L.push(key.map(x => '• ' + x).join('\n')); }
-    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `Рядом: ${f.nearby}` : ''].filter(Boolean);
+    if (key.length) { L.push(''); L.push(key.map(x => '▫️ ' + x).join('\n')); }
+    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `🚶 Рядом: ${f.nearby}` : ''].filter(Boolean);
     if (loc.length) { L.push(''); L.push(loc.join('\n')); }
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['Покажем в удобное для вас время, пишите.', 'Пишите или звоните, ответим быстро.', 'Звоните, договоримся о просмотре.'], k));
+    L.push(pick(['📲 Покажу сегодня или завтра, звоните или пишите.', '📲 Звоните или пишите, покажу в любой день.', '📲 Пишите, договоримся о показе.'], k));
     return { title, text: squash(L).join('\n') };
   }
 
   // Не больше одной пустой строки подряд
   const squash = L => L.filter((x, i) => !(x === '' && (i === 0 || L[i - 1] === '')));
 
-  const HOOK = { sale: [
-    f => `${ICON[f.type]} ${cap(objName(f))}${inD(f)}${benefits(f)[0] ? ', ' + benefits(f)[0] : ''}`,
-    f => `${ICON[f.type]} ${cap(objName(f))}${sizeShort(f) ? ' ' + sizeShort(f) : ''}${where(f) ? ' · ' + where(f) : ''}`,
-    f => `${ICON[f.type]} Продаётся ${objName(f)}${inD(f)}`
-  ] };
+  const UP = s => s ? s.toUpperCase() : s;
+  const atW = f => where(f) ? ' · ' + UP(where(f)) : '';
+  const HOOK = [
+    f => `${ICON[f.type]} ${UP(objName(f))}${atW(f)}`,
+    f => `${ICON[f.type]} ${UP(objName(f))}${sizeShort(f) ? ' ' + sizeShort(f) : ''}${atW(f)}`,
+    f => `🔑 ПРОДАЁТСЯ ${UP(objName(f))}${atW(f)}`
+  ];
 
   function insta(d, k = 0) {
     const f = facts(d);
     const L = [];
-    L.push(pick(HOOK.sale, k)(f));
-    if (f.oldPrice) L.push('🔻 Цена снижена');
-    if (f.price) L.push(`💰 ${money(f)}${wasRu(f)}${terms(f, true).length ? ' · ' + terms(f, true).join(' · ') : ''}`);
-    if (f.monthly) L.push('🏦 ' + monthlyRu(f));
+    L.push(pick(HOOK, k)(f));
+    if (subRu(f)) L.push('✨ ' + subRu(f));
+    L.push('');
+    priceRu(f, L);
     L.push('');
     const sz = szRu(f);
-    if (sz) L.push(`📐 ${cap(sz)}`);
-    const ser = f.series ? (isNumSeries(f.series) ? `${f.series} серия` : lc(f.series)) : '';
-    if (floorStr(f) || ser) L.push(`🏢 ${cap([floorStr(f), ser].filter(Boolean).join(', '))}`);
-    if (f.condition) L.push(`🛠 ${f.condition}`);
-    if (f.heating) L.push(`🔥 Отопление: ${lc(f.heating)}`);
-    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(lc).join(', '))}`);
-    if (utilRu(f)) L.push(`💡 ${cap(utilRu(f))}`);
+    if (sz) L.push(`📐 ${cap(sz.replace(/, /g, ' · '))}`);
+    const fl = [floorStr(f), serRu(f), f.year ? `${f.year} г.` : ''].filter(Boolean).join(' · ');
+    if (fl) L.push(`🏢 ${cap(fl)}`);
+    if (f.heating) L.push(`🔥 Отопление ${lc(f.heating)}`);
+    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(lc).join(' · '))}`);
+    if (utilRu(f)) L.push(`💡 ${cap(utilRu(f).replace(/, /g, ' · '))}`);
     if (f.landuse) L.push(`🏗 Назначение: ${landRu(f)}`);
     if (f.docs) L.push(`📄 ${f.docs}`);
     if (f.landmark || f.nearby) L.push('');
@@ -669,7 +681,7 @@ const G = (() => {
     if (f.nearby) L.push(`🚶 Рядом: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['📩 Пишите в директ или звоните, покажем в удобное время', '📩 Хотите посмотреть? Напишите в директ', '📲 Запись на показ в директ или по телефону'], k));
+    L.push(pick(['📲 Покажу сегодня или завтра, пишите в директ', '📩 Пишите в директ, договоримся о показе', '📲 Запись на показ в директ или по телефону'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
     if (G.tags) { L.push(''); L.push(G.tags(d)); }
     return { text: squash(L).join('\n') };
@@ -730,13 +742,14 @@ if (typeof module !== 'undefined') module.exports = G;
   // ---------- сторис: крупно и коротко ----------
   function story(d, k = 0) {
     const f = G.facts(d), L = [];
+    const U = s => s.toUpperCase(), dw = f.district ? ' · ' + U(f.district) : '';
     L.push(pick([
-      `${G.ICON[f.type]} ${cap(nameRu(f, true))}${f.district ? ' · ' + f.district : ''}`,
-      `🔥 Продаётся: ${nameRu(f, true)}${f.district ? ', ' + f.district : ''}`,
-      `🔑 ${cap(nameRu(f, true))}${f.district ? ' · ' + f.district : ''}`
+      `${G.ICON[f.type]} ${U(nameRu(f, true))}${dw}`,
+      `🔥 ПРОДАЁТСЯ ${U(nameRu(f, true))}${dw}`,
+      `🔑 ${U(nameRu(f, true))}${dw}`
     ], k));
-    if (f.oldPrice) L.push('🔻 Цена снижена');
-    if (f.price) L.push(`💰 ${money(f)}${G.wasRu(f)}`);
+    if (f.price) L.push(`💰 ${money(f)}`);
+    if (f.oldPrice) L.push(`🔻 Цена снижена (было ${G.moneyN(f, f.oldPrice)})`);
     if (f.monthly) L.push(`🏦 от ${G.moneyN(f, f.monthly.pay)} в месяц`);
     const row = [sizeRu(f), floorRu(f), f.condition ? lc(f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
@@ -744,7 +757,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (pl) L.push(cap(pl));
     const tr = G.terms(f, true);
     if (tr.length) L.push(cap(tr.join(' · ')));
-    L.push(pick(['Подробности в директ 📩', 'Пишите «+», расскажем подробнее 📩', 'Покажем в удобное время 📲'], k));
+    L.push(pick(['📩 Подробности в директ', '📩 Пишите «+», расскажу подробнее', '📲 Покажу сегодня или завтра'], k));
     return { title: tags(d, 3), text: L.join('\n') };
   }
 
@@ -783,50 +796,59 @@ if (typeof module !== 'undefined') module.exports = G;
   const wasKy = f => f.oldPrice ? ` (мурда ${G.moneyN(f, f.oldPrice)})` : '';
   const monthlyKy = f => !f.monthly ? '' : `Айына ${G.moneyN(f, f.monthly.pay)} (${f.monthly.kind === 'installment' ? 'бөлүп төлөө' : 'ипотека'}, алгачкы төлөм ${fmtA(f.monthly.down)}%, ${fmtA(f.monthly.years)} жыл${f.monthly.rate ? ', жылдык ' + fmtA(f.monthly.rate) + '%' : ''})`;
   const inDKy = f => f.district ? `, ${f.district}` : '';
+  const subKy = f => cap([f.condition ? map(KY_COND, f.condition) : '', /евро|хорош|дизайн/i.test(f.condition) ? 'кирип жашай берсеңиз болот' : '', f.feat.includes('Мебель') ? 'эмеректери менен' : ''].filter(Boolean).join(', '));
+  function priceKy(f, L) {
+    const t = termsKy(f);
+    if (f.price) L.push(`💰 ${moneyKy(f)}${t.length ? ' · ' + t.join(' · ') : ''}`);
+    else if (t.length) L.push('💰 ' + cap(t.join(' · ')));
+    if (f.oldPrice) L.push(`🔻 Баасы түштү (мурда ${G.moneyN(f, f.oldPrice)})`);
+    if (f.monthly) L.push('🏦 ' + monthlyKy(f));
+  }
+  const U = s => s ? s.toUpperCase() : s;
+  const dwKy = f => f.district ? ' · ' + U(f.district) : '';
   function lalafoKy(d, k = 0) {
     const f = G.facts(d), L = [];
     const title = [cap(nameKy(f)), sizeKy(f), floorKy(f), f.district].filter(Boolean).join(', ');
-    L.push(`${actKy(f)}: ${nameKy(f)}${inDKy(f)}${f.condition ? ', ' + map(KY_COND, f.condition) : ''}.`);
-    if (f.oldPrice) L.push('🔻 Баасы түштү');
-    if (f.price) L.push(`💰 ${moneyKy(f)}${wasKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`);
-    else if (termsKy(f).length) L.push('💰 ' + cap(termsKy(f).join(' · ')));
-    if (f.monthly) L.push('🏦 ' + monthlyKy(f));
+    L.push(`${G.ICON[f.type]} ${actKy(f)}: ${nameKy(f)}${inDKy(f)}`);
+    if (subKy(f)) L.push(subKy(f));
+    L.push('');
+    priceKy(f, L);
     const key = [];
     const sz = szKy(f);
-    if (sz) key.push(sz);
-    const fl = [floorKy(f), seriesKy(f), f.year ? `${f.year}-ж. курулган` : ''].filter(Boolean).join(', ');
+    if (sz) key.push(cap(sz));
+    const fl = [floorKy(f), seriesKy(f), f.year ? `${f.year}-ж. курулган` : ''].filter(Boolean).join(' · ');
     if (fl) key.push(cap(fl));
     if (f.heating) key.push(`Жылытуу: ${map(KY_HEAT, f.heating)}`);
-    if (f.feat.length) key.push('Бар: ' + f.feat.map(x => map(KY_FEAT, x)).join(', '));
+    if (f.feat.length) key.push(cap(f.feat.map(x => map(KY_FEAT, x)).join(', ')));
     if (utilKy(f)) key.push(cap(utilKy(f)));
     if (landKy(f)) key.push(`Жердин багыты: ${landKy(f)}`);
     if (f.docs) key.push(`Документтер: ${map(KY_DOCS, f.docs)}`);
-    if (key.length) { L.push(''); L.push(key.map(x => '• ' + x).join('\n')); }
-    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `Жанында: ${f.nearby}` : ''].filter(Boolean);
+    if (key.length) { L.push(''); L.push(key.map(x => '▫️ ' + x).join('\n')); }
+    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `🚶 Жанында: ${f.nearby}` : ''].filter(Boolean);
     if (loc.length) { L.push(''); L.push(loc.join('\n')); }
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['Ыңгайлуу убакта көрсөтөбүз, жазыңыз.', 'Жазыңыз же чалыңыз, тез жооп беребиз.', 'Чалыңыз, көрүүгө убакыт белгилейбиз.'], k));
+    L.push(pick(['📲 Бүгүн же эртең көрсөтөм, чалыңыз же жазыңыз.', '📲 Чалыңыз же жазыңыз, каалаган күнү көрсөтөм.', '📲 Жазыңыз, көрүүгө убакыт белгилейбиз.'], k));
     return { title, text: squash(L).join('\n') };
   }
   function instaKy(d, k = 0) {
     const f = G.facts(d), L = [];
     L.push(pick([
-      `${G.ICON[f.type]} ${cap(nameKy(f))}${inDKy(f)}${f.condition ? ', ' + map(KY_COND, f.condition) : ''}`,
-      `${G.ICON[f.type]} ${cap(nameKy(f))}${sizeKy(f) ? ' ' + sizeKy(f) : ''}${f.district ? ' · ' + f.district : ''}`,
-      `${G.ICON[f.type]} Сатылат: ${nameKy(f)}${inDKy(f)}`
+      `${G.ICON[f.type]} ${U(nameKy(f))}${dwKy(f)}`,
+      `${G.ICON[f.type]} ${U(nameKy(f))}${sizeKy(f) ? ' ' + sizeKy(f) : ''}${dwKy(f)}`,
+      `🔑 САТЫЛАТ: ${U(nameKy(f))}${dwKy(f)}`
     ], k));
-    if (f.oldPrice) L.push('🔻 Баасы түштү');
-    if (f.price) L.push(`💰 ${moneyKy(f)}${wasKy(f)}${termsKy(f).length ? ' · ' + termsKy(f).join(' · ') : ''}`);
-    if (f.monthly) L.push('🏦 ' + monthlyKy(f));
+    if (subKy(f)) L.push('✨ ' + subKy(f));
+    L.push('');
+    priceKy(f, L);
     L.push('');
     const sz = szKy(f);
-    if (sz) L.push(`📐 ${cap(sz)}`);
-    if (floorKy(f) || seriesKy(f)) L.push(`🏢 ${cap([floorKy(f), seriesKy(f)].filter(Boolean).join(', '))}`);
-    if (f.condition) L.push(`🛠 ${cap(map(KY_COND, f.condition))}`);
+    if (sz) L.push(`📐 ${cap(sz.replace(/, /g, ' · '))}`);
+    const fl = [floorKy(f), seriesKy(f), f.year ? `${f.year}-ж.` : ''].filter(Boolean).join(' · ');
+    if (fl) L.push(`🏢 ${cap(fl)}`);
     if (f.heating) L.push(`🔥 Жылытуу: ${map(KY_HEAT, f.heating)}`);
-    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(KY_FEAT, x)).join(', '))}`);
-    if (utilKy(f)) L.push(`💡 ${cap(utilKy(f))}`);
+    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(KY_FEAT, x)).join(' · '))}`);
+    if (utilKy(f)) L.push(`💡 ${cap(utilKy(f).replace(/, /g, ' · '))}`);
     if (landKy(f)) L.push(`🏗 Жердин багыты: ${landKy(f)}`);
     if (f.docs) L.push(`📄 ${map(KY_DOCS, f.docs)}`);
     if (f.landmark || f.nearby) L.push('');
@@ -834,7 +856,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (f.nearby) L.push(`🚶 Жанында: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['📩 Директке жазыңыз же чалыңыз', '📩 Көргүңүз келеби? Директке жазыңыз', '📲 Көрүүгө жазылуу: директ же телефон'], k));
+    L.push(pick(['📲 Бүгүн же эртең көрсөтөм, директке жазыңыз', '📩 Директке жазыңыз, көрүүгө убакыт белгилейбиз', '📲 Көрүүгө жазылуу: директ же телефон'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
     L.push('');
     L.push(tags(d));
@@ -842,16 +864,16 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function storyKy(d, k = 0) {
     const f = G.facts(d), L = [];
-    L.push(pick([`${G.ICON[f.type]} ${cap(nameKy(f))}${f.district ? ' · ' + f.district : ''}`, `🔥 Сатылат: ${nameKy(f)}${inDKy(f)}`, `🔑 ${cap(nameKy(f))}${f.district ? ' · ' + f.district : ''}`], k));
-    if (f.oldPrice) L.push('🔻 Баасы түштү');
-    if (f.price) L.push(`💰 ${moneyKy(f)}${wasKy(f)}`);
+    L.push(pick([`${G.ICON[f.type]} ${U(nameKy(f))}${dwKy(f)}`, `🔥 САТЫЛАТ: ${U(nameKy(f))}${dwKy(f)}`, `🔑 ${U(nameKy(f))}${dwKy(f)}`], k));
+    if (f.price) L.push(`💰 ${moneyKy(f)}`);
+    if (f.oldPrice) L.push(`🔻 Баасы түштү (мурда ${G.moneyN(f, f.oldPrice)})`);
     if (f.monthly) L.push(`🏦 айына ${G.moneyN(f, f.monthly.pay)}`);
     const row = [sizeKy(f), floorKy(f), f.condition ? map(KY_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const plk = [utilKy(f), landKy(f) ? 'жердин багыты: ' + landKy(f) : ''].filter(Boolean).join(' · ');
     if (plk) L.push(cap(plk));
     if (termsKy(f).length) L.push(cap(termsKy(f).join(' · ')));
-    L.push(pick(['Толук маалымат директте 📩', 'Директке жазыңыз 📩', 'Ыңгайлуу убакта көрсөтөбүз 📲'], k));
+    L.push(pick(['📩 Толук маалымат директте', '📩 Директке жазыңыз', '📲 Бүгүн же эртең көрсөтөм'], k));
     return { title: tags(d, 3), text: L.join('\n') };
   }
 
@@ -909,50 +931,58 @@ if (typeof module !== 'undefined') module.exports = G;
   const monthly = f => !f.monthly ? '' : `From ${moneyNE(f, f.monthly.pay)}/month with ${f.monthly.kind === 'installment' ? 'an installment plan' : 'a mortgage'} (${numEn(f.monthly.down)}% down, ${numEn(f.monthly.years)} ${f.monthly.years === 1 ? 'year' : 'years'}${f.monthly.rate ? ', ' + numEn(f.monthly.rate) + '% a year' : ''})`;
   const ppm = f => f.ppm ? (f.cur === '$' ? '$' + fmtEn(f.ppm) : fmtEn(f.ppm) + ' KGS') + '/m²' : '';
 
+  const subEn = f => cap([f.condition ? map(EN_COND, f.condition) : '', /евро|хорош|дизайн/i.test(f.condition) ? 'move-in ready' : '', f.feat.includes('Мебель') ? 'furnished' : ''].filter(Boolean).join(', '));
+  function priceEn(f, L) {
+    if (f.price) L.push(`💰 ${money(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
+    else if (terms(f).length) L.push('💰 ' + cap(terms(f).join(' · ')));
+    if (f.oldPrice) L.push(`🔻 Price reduced (was ${moneyNE(f, f.oldPrice)})`);
+    if (f.monthly) L.push('🏦 ' + monthly(f));
+  }
+  const U = s => s ? s.toUpperCase() : s;
+  const dwEn = f => f.district ? ' · ' + U(f.district) : '';
   function lalafoEn(d, k = 0) {
     const f = factsEn(d), L = [];
     const title = [cap(name(f)), szEn(f), floor(f), f.district].filter(Boolean).join(', ');
-    L.push(`${act(f)}: ${name(f)}${f.district ? ', ' + f.district : ''}${f.condition ? ', ' + map(EN_COND, f.condition) : ''}.`);
-    if (f.oldPrice) L.push('🔻 Price reduced');
-    if (f.price) L.push(`💰 ${money(f)}${was(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
-    else if (terms(f).length) L.push('💰 ' + cap(terms(f).join(' · ')));
-    if (f.monthly) L.push('🏦 ' + monthly(f));
+    L.push(`${G.ICON[f.type]} ${act(f)}: ${name(f)}${f.district ? ', ' + f.district : ''}`);
+    if (subEn(f)) L.push(subEn(f));
+    L.push('');
+    priceEn(f, L);
     const key = [];
     const sz = szEn(f);
-    if (sz) key.push(sz);
-    const fl = [floor(f), series(f), f.year ? `built ${f.year}` : ''].filter(Boolean).join(', ');
+    if (sz) key.push(cap(sz));
+    const fl = [floor(f), series(f), f.year ? `built ${f.year}` : ''].filter(Boolean).join(' · ');
     if (fl) key.push(cap(fl));
     if (f.heating) key.push(`Heating: ${map(EN_HEAT, f.heating)}`);
-    if (f.feat.length) key.push('Features: ' + f.feat.map(x => map(EN_FEAT, x)).join(', '));
+    if (f.feat.length) key.push(cap(f.feat.map(x => map(EN_FEAT, x)).join(', ')));
     if (util(f)) key.push(cap(util(f)));
     if (land(f)) key.push(`Land use: ${land(f)}`);
     if (f.docs) key.push(`Documents: ${map(EN_DOCS, f.docs)}`);
-    if (key.length) { L.push(''); L.push(key.map(x => '• ' + x).join('\n')); }
-    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `Nearby: ${f.nearby}` : ''].filter(Boolean);
+    if (key.length) { L.push(''); L.push(key.map(x => '▫️ ' + x).join('\n')); }
+    const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `🚶 Nearby: ${f.nearby}` : ''].filter(Boolean);
     if (loc.length) { L.push(''); L.push(loc.join('\n')); }
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['Viewings at a time that suits you.', "Message or call, we'll reply quickly.", 'Call to arrange a viewing.'], k));
+    L.push(pick(['📲 Viewings today or tomorrow, call or message.', '📲 Call or message, I can show it any day.', '📲 Message me to book a viewing.'], k));
     return { title, text: squash(L).join('\n') };
   }
   function instaEn(d, k = 0) {
     const f = factsEn(d), L = [];
     L.push(pick([
-      `${G.ICON[f.type]} ${cap(name(f))}${f.district ? ' in ' + f.district : ''}${f.condition ? ', ' + map(EN_COND, f.condition) : ''}`,
-      `${G.ICON[f.type]} ${cap(name(f))}${size(f) ? ', ' + size(f) : ''}${f.district ? ' · ' + f.district : ''}`,
-      `${G.ICON[f.type]} For sale: ${name(f)}${f.district ? ', ' + f.district : ''}`
+      `${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`,
+      `${G.ICON[f.type]} ${U(name(f))}${size(f) ? ' · ' + size(f) : ''}${dwEn(f)}`,
+      `🔑 FOR SALE: ${U(name(f))}${dwEn(f)}`
     ], k));
-    if (f.oldPrice) L.push('🔻 Price reduced');
-    if (f.price) L.push(`💰 ${money(f)}${was(f)}${terms(f).length ? ' · ' + terms(f).join(' · ') : ''}`);
-    if (f.monthly) L.push('🏦 ' + monthly(f));
+    if (subEn(f)) L.push('✨ ' + subEn(f));
+    L.push('');
+    priceEn(f, L);
     L.push('');
     const sz = szEn(f);
-    if (sz) L.push(`📐 ${cap(sz)}`);
-    if (floor(f) || series(f)) L.push(`🏢 ${cap([floor(f), series(f)].filter(Boolean).join(', '))}`);
-    if (f.condition) L.push(`🛠 ${cap(map(EN_COND, f.condition))}`);
+    if (sz) L.push(`📐 ${cap(sz.replace(/, (?=[a-z])/g, ' · '))}`);
+    const fl = [floor(f), series(f), f.year ? `built ${f.year}` : ''].filter(Boolean).join(' · ');
+    if (fl) L.push(`🏢 ${cap(fl)}`);
     if (f.heating) L.push(`🔥 Heating: ${map(EN_HEAT, f.heating)}`);
-    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(EN_FEAT, x)).join(', '))}`);
-    if (util(f)) L.push(`💡 ${cap(util(f))}`);
+    if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(EN_FEAT, x)).join(' · '))}`);
+    if (util(f)) L.push(`💡 ${cap(util(f).replace(/, /g, ' · '))}`);
     if (land(f)) L.push(`🏗 Land use: ${land(f)}`);
     if (f.docs) L.push(`📄 ${map(EN_DOCS, f.docs)}`);
     if (f.landmark || f.nearby) L.push('');
@@ -960,7 +990,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (f.nearby) L.push(`🚶 Nearby: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['📩 DM or call to book a viewing', '📩 Want to see it? Send a DM', '📲 Viewings by DM or phone'], k));
+    L.push(pick(['📲 Viewings today or tomorrow, DM me', '📩 DM to book a viewing', '📲 Book a viewing by DM or phone'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
     L.push('');
     L.push(G.tags(d));
@@ -968,16 +998,16 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function storyEn(d, k = 0) {
     const f = factsEn(d), L = [];
-    L.push(pick([`${G.ICON[f.type]} ${cap(name(f))}${f.district ? ' · ' + f.district : ''}`, `🔥 For sale: ${name(f)}${f.district ? ', ' + f.district : ''}`, `🔑 ${cap(name(f))}${f.district ? ' · ' + f.district : ''}`], k));
-    if (f.oldPrice) L.push('🔻 Price reduced');
-    if (f.price) L.push(`💰 ${money(f)}${was(f)}`);
+    L.push(pick([`${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`, `🔥 FOR SALE: ${U(name(f))}${dwEn(f)}`, `🔑 ${U(name(f))}${dwEn(f)}`], k));
+    if (f.price) L.push(`💰 ${money(f)}`);
+    if (f.oldPrice) L.push(`🔻 Price reduced (was ${moneyNE(f, f.oldPrice)})`);
     if (f.monthly) L.push(`🏦 from ${moneyNE(f, f.monthly.pay)}/month`);
     const row = [size(f), floor(f), f.condition ? map(EN_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const ple = [util(f), land(f) ? 'land use: ' + land(f) : ''].filter(Boolean).join(' · ');
     if (ple) L.push(cap(ple));
     if (terms(f).length) L.push(cap(terms(f).join(' · ')));
-    L.push(pick(['DM for details 📩', 'Send a DM 📩', 'Viewings at a time that suits you 📲'], k));
+    L.push(pick(['📩 DM for details', '📩 Send a DM', '📲 Viewings today or tomorrow'], k));
     return { title: G.tags(d, 3), text: L.join('\n') };
   }
 
@@ -1004,6 +1034,7 @@ if (typeof module !== 'undefined') module.exports = G;
 <script>
 {
 const KEY='lg.v1';
+try{G.SIG=localStorage.getItem('lg.sig')||''}catch(e){G.SIG=''}
 const FEAT=['Мебель','Бытовая техника','Балкон','Лоджия','Парковка','Лифт','Охрана','Видеонаблюдение','Детская площадка','Кладовка','Газ','Тихий двор'];
 const EXAMPLE={deal:'sale',type:'flat',rooms:'2',area:'65',kitchen:'10',floor:'5',floors:'9',district:'Джал',landmark:'Ахунбаева / Токтоналиева',nearby:'школа, детский сад, остановка',series:'106',year:'2015',condition:'Евроремонт',heating:'Центральное',docs:'Красная книга',extra:'Солнечная сторона, окна во двор',price:'82000',currency:'usd',bargain:true,mortgage:true,installment:false,feat:['Мебель','Балкон','Парковка'],contact:'',example:true};
 const EMPTY={deal:'sale',type:'flat',currency:'usd',feat:[]};
@@ -1433,6 +1464,7 @@ function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
   else{L.push('');L.push('Показов пока не было.')}
   const fb=sh.filter(x=>x.c).map(x=>x.c.toLowerCase());
   if(fb.filter(c=>/дорог|цен/.test(c)).length>=2){L.push('');L.push('Покупатели чаще всего говорят о цене. Предлагаю обсудить корректировку.')}
+  if(G.SIG){L.push('');L.push(G.SIG)}
   return L.join('\n')}
 $('#vReport').onclick=()=>{const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const t=reportText(it),ok=copySync(t);
   const wa=ownerOf(it.st).phones.find(x=>x.wa&&phoneNorm(x.raw));
@@ -1511,7 +1543,7 @@ function restoreCur(){
 
 /* ===== Текст для мессенджеров ===== */
 const fileShareOK0=(()=>{try{return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[new File(['x'],'p.jpg',{type:'image/jpeg'})]})}catch(e){return false}})();
-const QUEST={ru:'Когда вам удобно посмотреть? Напишите или позвоните.',ky:'Качан көргүңүз келет? Жазыңыз же чалыңыз.',en:'When would you like to see it? Message or call me.'};
+const QUEST={ru:'📲 Покажу сегодня или завтра. Когда вам удобно?',ky:'📲 Бүгүн же эртең көрсөтөм. Качан ыңгайлуу?',en:'📲 I can show it today or tomorrow. When suits you?'};
 function msgText(wa){
   const key=lang!=='ru'?'insta_'+lang:'insta';
   if(!res[key]||typeof res[key].text!=='string')res[key]=build()[key];
@@ -1519,11 +1551,12 @@ function msgText(wa){
   L=L.filter(x=>!/^\s*#\S+/.test(x)&&!/^(📩|📲)/.test(x));
   const ph=L.filter(x=>x.startsWith('📞 '));L=L.filter(x=>!x.startsWith('📞 '));
   while(L.length&&!L[L.length-1].trim())L.pop();
-  const qs=lang==='ruky'?[QUEST.ru,QUEST.ky]:lang==='ruen'?[QUEST.ru,QUEST.en]:[QUEST[lang]||QUEST.ru];
+  const qs=lang==='ruky'?[QUEST.ru,QUEST.ky.replace('📲 ','')]:lang==='ruen'?[QUEST.ru,QUEST.en.replace('📲 ','')]:[QUEST[lang]||QUEST.ru];
   L.push('',...qs,...ph);
   let t=L.join('\n').replace(/\n{3,}/g,'\n\n');
   if(wa){
     t=t.replace(/^(.+)$/m,s=>'*'+s.trim()+'*');
+    t=t.replace(/(———\n\n)(.+)/,(m,a,b)=>a+'*'+b.trim()+'*');
     t=t.replace(/^💰 (\S[^·(\n]*?)(?=\s*(\(|·|$))/gm,(m,a)=>'💰 *'+a.trim()+'*');
     t=t.replace(/\((было|мурда|was) ([^)]+)\)/g,'~$2~');
   }
@@ -1775,7 +1808,7 @@ function shareScreen(tx,withPhotos){
 } /* подписанные ссылки на фото объекта, ставит блок сервера */
 function handoffURL(extra){
   const o={};for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
-  const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];
+  const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];if(G.SIG)s.contact=G.SIG;
   const ph=handoffPhotos&&handoffPhotos();
   return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o,...(ph?{ph}:{}),...(extra||{})}));
 }
@@ -1826,7 +1859,7 @@ if(TG){
       BB.onClick(()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen('list');else if(n==='edit')$('#toList').click()});
       try{MB.setParams({color:'#ffd84a',text_color:'#101418'})}catch(e){}
       onScreen=n=>{try{if(n==='home'){MB.hide();BB.hide();return}MB.setText(n==='list'?'+ Новый объект':n==='view'?'Поделиться':'Сохранить');MB.show();BB.show()}catch(e){}};
-      onScreen(sc());
+      onScreen(sc());document.body.classList.add('tgmb');
     }
   }catch(e){}
   const say=m=>$('#st').textContent=m;
@@ -2101,6 +2134,14 @@ if(TG&&CS&&TG.initData){
   set.innerHTML='<summary>⚙ Настройки</summary><p class="note"><b>Сервер для фото и документов.</b> Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p>';
   ($('#homeMore')||$('#hist')).append(set);$('#myid').textContent=String(uid||'не видно, откройте через бота');
   $('#apiurl').value=API;
+  /* Подпись в объявлениях: задаётся один раз, общая для всех объектов */
+  {const box=document.createElement('div');box.innerHTML='<label style="margin-top:12px">Подпись в объявлениях<input id="sigIn" maxlength="120" autocomplete="off" placeholder="Айнура · АН «Этажи» · 0555 000 000"></label><p class="note" id="sigN">Ставится в конец текстов для Instagram, WhatsApp и Телеграма и в отчёт собственнику.</p>';
+   set.insertBefore(box,set.querySelector('p.note'));
+   const inp=$('#sigIn');inp.value=G.SIG||'';
+   const apply=(v,store)=>{v=String(v||'').replace(/\s+/g,' ').trim().slice(0,120);G.SIG=v;inp.value=v;try{localStorage.setItem('lg.sig',v)}catch(e){}if(store)cs('setItem','cfg_sig',v).catch(()=>{});try{gen();render()}catch(e){}};
+   inp.addEventListener('change',()=>{apply(inp.value,true);$('#sigN').textContent=G.SIG?'Подпись сохранена и уже стоит в текстах.':'Подпись убрана из текстов.'});
+   const mig=()=>{if(G.SIG)return;const c=st.contact||((hist.find(x=>x.st&&x.st.contact)||{}).st||{}).contact;if(c)apply(c,true)};
+   cs('getItem','cfg_sig').then(v=>{if(v)apply(v,false);else{mig();setTimeout(mig,3000);setTimeout(mig,10000)}}).catch(()=>{})}
   const check=async()=>{const n=$('#apinote');if(!API){n.textContent='Адрес не указан.';return false}
     try{const j=await (await api('/api/whoami')).json();n.textContent='Сервер работает. Файлы будут приходить в ваш чат с ботом.';return true}
     catch(e){n.textContent=errText(e);return false}};
