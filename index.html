@@ -9,9 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,600;1,9..144,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#f3efe6;--surface:#fffcf6;--ink:#10231c;--mut:#5d6a63;--line:#e0d9ca;--field:#ebe6da;--acc:#14523f;--acc2:#2a7a5c;--acc-ink:#f7efdc;--gold:#d99a3d;--amber:#e6ad55;--sel:#10231c;--sel-ink:#f7efdc;--danger:#a3302a;--shadow:0 1px 1px rgba(16,35,28,.04),0 6px 18px rgba(16,35,28,.07),0 18px 40px -18px rgba(16,35,28,.18)}
-@media(prefers-color-scheme:dark){:root{--bg:#09130f;--surface:#0f1d18;--ink:#efe8d8;--mut:#9aaba2;--line:#1d342b;--field:#132520;--acc:#1c6a50;--acc2:#2f8a68;--acc-ink:#f7efdc;--gold:#e6ad55;--amber:#e9b45c;--sel:#efe8d8;--sel-ink:#09130f;--danger:#ff8a80;--shadow:0 1px 1px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4)}}
+@media(prefers-color-scheme:dark){:root{--bg:#09130f;--surface:#0f1d18;--ink:#efe8d8;--mut:#9aaba2;--line:#1d342b;--field:#132520;--acc:#1c6a50;--acc2:#3a9a76;--acc-ink:#f7efdc;--gold:#e6ad55;--amber:#e9b45c;--sel:#efe8d8;--sel-ink:#09130f;--danger:#ff8a80;--shadow:0 1px 1px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4)}}
 :root[data-th=light]{--bg:#f3efe6;--surface:#fffcf6;--ink:#10231c;--mut:#5d6a63;--line:#e0d9ca;--field:#ebe6da;--acc:#14523f;--acc2:#2a7a5c;--acc-ink:#f7efdc;--gold:#d99a3d;--amber:#e6ad55;--sel:#10231c;--sel-ink:#f7efdc;--danger:#a3302a;--shadow:0 1px 1px rgba(16,35,28,.04),0 6px 18px rgba(16,35,28,.07),0 18px 40px -18px rgba(16,35,28,.18)}
-:root[data-th=dark]{--bg:#09130f;--surface:#0f1d18;--ink:#efe8d8;--mut:#9aaba2;--line:#1d342b;--field:#132520;--acc:#1c6a50;--acc2:#2f8a68;--acc-ink:#f7efdc;--gold:#e6ad55;--amber:#e9b45c;--sel:#efe8d8;--sel-ink:#09130f;--danger:#ff8a80;--shadow:0 1px 1px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4)}
+:root[data-th=dark]{--bg:#09130f;--surface:#0f1d18;--ink:#efe8d8;--mut:#9aaba2;--line:#1d342b;--field:#132520;--acc:#1c6a50;--acc2:#3a9a76;--acc-ink:#f7efdc;--gold:#e6ad55;--amber:#e9b45c;--sel:#efe8d8;--sel-ink:#09130f;--danger:#ff8a80;--shadow:0 1px 1px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
 header,main{max-width:1240px;margin:0 auto;padding:0 16px}
@@ -204,7 +204,7 @@ body[data-screen] #hist{border-top:0;padding-top:0}
 #lbcnt{position:absolute;top:calc(18px + env(safe-area-inset-top));left:16px;color:#fff;font-weight:700;background:rgba(0,0,0,.4);padding:4px 10px;border-radius:999px}
 .vgal{position:relative}
 /* Оформление: выбор зелёной рамкой вместо галочек, мягкие тени, отклик на нажатие */
-:root{--ok:#22a05a;--ok-bg:color-mix(in srgb,#22a05a 13%,transparent)}
+:root{--ok:#1f8a63;--ok-bg:color-mix(in srgb,#1f8a63 12%,transparent)}
 .chips label{position:relative;font-weight:600;transition:border-color .15s,background .15s,box-shadow .15s,transform .12s;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .chips input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 .chips label:has(input:checked){border-color:var(--ok);background:var(--ok-bg);box-shadow:inset 0 0 0 1px var(--ok);font-weight:700}
@@ -298,7 +298,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 .vprice{font-family:Fraunces,Georgia,serif;font-style:italic}
 .topbar b{font-weight:800;letter-spacing:-.01em}
 .etabs{background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.etabs button[aria-pressed=true],.tabs button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.etabs button[aria-pressed=true],.tabs button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);box-shadow:none}
 #sum .big{background:linear-gradient(180deg,var(--acc2),var(--acc));color:var(--acc-ink);border-radius:12px}
 </style>
 </head>
@@ -312,7 +312,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <div class="hero"><div class="brand" aria-hidden="true">realto<i>.</i></div>
 <p class="hello" id="hello">Добрый день</p>
 <p class="htitle">Мои объекты</p>
-<input id="homeQ" type="search" placeholder="🔍 Номер, район, телефон собственника" aria-label="Найти объект" readonly></div>
+<input id="homeQ" type="search" placeholder="🔍 Номер, район, телефон" aria-label="Найти объект" readonly></div>
 <div class="tiles">
 <button type="button" class="tile" id="goBase"><span class="ic" aria-hidden="true">🏠</span><span><b>База объектов</b><small id="baseCount">Пока пусто</small></span></button>
 <button type="button" class="tile acc" id="goNew"><span class="ic" aria-hidden="true">＋</span><span><b>Новый объект</b><small>Заполнить и получить готовые тексты</small></span></button>
@@ -2170,7 +2170,7 @@ if(TG){
     /* Телефон умеет отправлять файлы прямо из Телеграма */
     if(picLabel)picLabel.hidden=false;
     $('#share').onclick=()=>{
-      if(pics.length){origShare();setTimeout(()=>{const s=$('#st').textContent;if(/Текст скопирован/.test(s)&&!/вставьте/.test(s))say(s+' В WhatsApp текст к фото может не подставиться, тогда вставьте его в подпись.')},800)}
+      if(pics.length){origShare();setTimeout(()=>{const s=$('#st').textContent,T=window.t||(x=>x);if((/Текст скопирован/.test(s)&&!/вставьте/.test(s))||s===T('Текст скопирован.'))say(s+' '+T('В WhatsApp текст к фото может не подставиться, тогда вставьте его в подпись.'))},800)}
       else textToChat();
       try{TG.HapticFeedback.impactOccurred('light')}catch(e){}
     };
@@ -2490,7 +2490,7 @@ if(TG&&CS&&TG.initData){
      finally{pb.disabled=false;pb.textContent=openChat&&openChatFor===cur?'Открыть чат с ботом →':'Альбом для пересылки'}
    };
    const _apiSet=$('#apisave').onclick;if(_apiSet)$('#apisave').addEventListener('click',()=>setTimeout(vis,1500));
-   if(!fileShareOK){for(const id of ['shwa','shtg']){const b=$('#'+id),f=b.onclick;b.onclick=async()=>{await f();if(API)$('#st').textContent+=' Чтобы отправить вместе с фото, нажмите «Альбом для пересылки».'}}}
+   if(!fileShareOK){for(const id of ['shwa','shtg']){const b=$('#'+id),f=b.onclick;b.onclick=async()=>{await f();if(API)$('#st').textContent+=' '+(window.t||(x=>x))('Чтобы отправить вместе с фото, нажмите «Альбом для пересылки».')}}}
   }
   /* ===== Отправка с фото на iPhone ===== */
   let botName='';api('/api/whoami').then(r=>r.json()).then(j=>{botName=String(j.bot||'').replace(/[^\w]/g,'');window.__botName=botName}).catch(()=>{});
@@ -2591,7 +2591,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
@@ -2603,7 +2603,7 @@ let L;try{L=localStorage.getItem('lg.lang')}catch(e){}if(!CODES.includes(L))L=CO
 const one=k=>{if(L==='ru'||!k||!D[L])return null;const v=D[L][k];if(v)return v;for(const [r,f] of RX){const m=k.match(r);if(m&&f[L])return f[L](m)}return null};
 const T=k=>{const s=String(k).trim();let v=one(s);if(v)return v;if(s.includes(' · ')){const p=s.split(' · ');const q=p.map(x=>one(x)||x);if(q.some((x,i)=>x!==p[i]))return q.join(' · ')}return null};
 window.t=k=>T(k)||k;
-const EX='script,style,textarea,#hl,.today ul,#vtitle,#vsub,#vprice,#vnum,.vgal,#vshl,#vdealv,datalist,#ldist,.otext,pre,[data-noi18n]';
+const EX='script,style,textarea,#vowner p,#vowner a,#vnote,#vdocs,#vextra,#vtags,#vphones,#hl,.today ul,#vtitle,#vsub,#vprice,#vnum,.vgal,#vshl,#vdealv,datalist,#ldist,.otext,pre,[data-noi18n]';
 const OR=new WeakMap();
 const tx=n=>{const pe=n.parentElement;if(!pe||pe.closest(EX))return;let o=OR.get(n);const cur=n.nodeValue;if(!o||cur!==o.t)o={r:cur};
   if(pe.tagName==='OPTION'&&!pe.hasAttribute('value'))pe.setAttribute('value',pe.textContent);

@@ -11,6 +11,9 @@ RX: [
   [/^Цена аналога (\d+)$/, {en:m=>'Price of comparable '+m[1], ky:m=>m[1]+'-окшоштун баасы', es:m=>'Precio del comparable '+m[1], zh:m=>'同类房源 '+m[1]+' 价格'}]
 ],
 DICT: {
+  "🔍 Номер, район, телефон": {"en": "🔍 Number, district, phone", "ky": "🔍 Номер, район, телефон", "es": "🔍 Número, zona, teléfono", "zh": "🔍 编号、区域、电话"},
+  "В WhatsApp текст к фото может не подставиться, тогда вставьте его в подпись.": {"en": "WhatsApp may not add the text to the photos; if so, paste it as the caption.", "ky": "WhatsApp текстти сүрөткө кошпой калышы мүмкүн, анда аны сүрөттүн астына коюңуз.", "es": "Puede que WhatsApp no añada el texto a las fotos; en ese caso, pégalo como pie de foto.", "zh": "WhatsApp 可能不会自动添加文字，如果没有，请将其粘贴为图片说明。"},
+  "Чтобы отправить вместе с фото, нажмите «Альбом для пересылки».": {"en": "To send it with photos, tap “Album to forward”.", "ky": "Сүрөттөр менен жөнөтүү үчүн «Жөнөтүү үчүн альбом» баскычын басыңыз.", "es": "Para enviarlo con fotos, pulsa «Álbum para reenviar».", "zh": "如需连同照片一起发送，请点击“转发用相册”。"},
   "· объекты и объявления": {"en": "· listings & properties", "ky": "· объекттер жана жарнамалар", "es": "· inmuebles y anuncios", "zh": "· 房源与广告"},
   "Доброе утро": {"en": "Good morning", "ky": "Кутман таң", "es": "Buenos días", "zh": "早上好"},
   "Добрый день": {"en": "Good afternoon", "ky": "Кутман күн", "es": "Buenas tardes", "zh": "下午好"},
