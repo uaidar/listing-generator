@@ -223,6 +223,24 @@ details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 #hl .pill.sold{background:color-mix(in srgb,#4a6cf7 16%,transparent);color:color-mix(in srgb,#4a6cf7 75%,var(--ink));border-color:transparent}
 #hl li.on{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 .tgmb #toHome,.tgmb #vBack,.tgmb #toList{display:none!important}
+/* 10: единые скругления, заголовки разделов, вкладки в строку, ручка меню, значок дома */
+:root{--r-m:12px;--r-l:18px}
+button,input,select,textarea,.pick{border-radius:var(--r-m)}
+.card,.vcard,.today,details.tool,#hl li.obj{border-radius:var(--r-l)}
+.chips label,.flt button,.etabs button,.vpub button,.ask button,#hl .shb,#hl .callb{border-radius:999px}
+.pick{font:600 15px/1.2 Manrope,system-ui,sans-serif}
+#f section h2{font-size:18px;font-weight:800;color:var(--ink);margin:2px 0 12px}
+#f section{padding-top:18px;margin-top:6px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tabs button{font-size:14px;padding:6px 4px;min-height:42px;border-radius:999px}
+#sheet .box::before{content:'';display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:-4px auto 6px}
+#sheet #soX{border:0;color:var(--mut)}
+.vacts #vDrop,.vacts #vReport{grid-column:auto}
+#vExtra #vDel{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
+#vdropf input{min-height:40px}
+#hl .thumb:not(:empty),.vgal .ph0{font-size:0;position:relative}
+#hl .thumb:not(:empty)::after,.vgal .ph0::after{content:'';width:40%;max-width:44px;aspect-ratio:1;background:var(--mut);opacity:.55;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5'/%3E%3Cpath d='M5 9.5V20h14V9.5'/%3E%3Cpath d='M10 20v-6h4v6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5'/%3E%3Cpath d='M5 9.5V20h14V9.5'/%3E%3Cpath d='M10 20v-6h4v6'/%3E%3C/svg%3E") center/contain no-repeat}
+@media(prefers-color-scheme:dark){.card,.vcard,.today,#hl li.obj,.tile,details.tool{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -252,8 +270,8 @@ details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 <p class="note" id="hdue" hidden></p>
 <ul id="hl"></ul>
 <p class="note" id="hs">Загружаю историю…</p>
-<div class="acts"><button type="button" id="hexp">Сохранить все объекты в файл</button><label class="pick">Загрузить из файла<input type="file" id="himp" accept=".json,application/json"></label></div>
-<p class="note">Файл нужен как запасная копия: если вы смените телефон или что-то пропадёт, загрузите его обратно. Объекты из файла добавятся к тем, что уже есть. В файле есть имена и телефоны собственников и ваши заметки, никому его не пересылайте.</p>
+<div class="acts" id="hfile"><button type="button" id="hexp">Сохранить все объекты в файл</button><label class="pick">Загрузить из файла<input type="file" id="himp" accept=".json,application/json"></label></div>
+<p class="note" id="hfilen">Файл нужен как запасная копия: если вы смените телефон или что-то пропадёт, загрузите его обратно. Объекты из файла добавятся к тем, что уже есть. В файле есть имена и телефоны собственников и ваши заметки, никому его не пересылайте.</p>
 </section>
 </div>
 <div id="viewScr">
@@ -265,8 +283,10 @@ details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 <button type="button" class="main wide" id="vShare">Поделиться</button>
 <button type="button" id="vEdit">Редактировать</button>
 <button type="button" id="vTexts">Тексты для площадок</button>
-<button type="button" class="wide" id="vReport">Отчёт собственнику</button>
+<button type="button" id="vDrop">Снизить цену</button>
+<button type="button" id="vReport">Отчёт собственнику</button>
 </div>
+<div class="ask" id="vdropf" hidden><span>Новая цена. Старая сама станет «было».</span><input id="vdropIn" inputmode="decimal" autocomplete="off" style="flex:1 1 140px;margin:0"><button type="button" class="main" id="vdropOk">Снизить</button><button type="button" id="vdropX">Отмена</button></div>
 <div class="ask" id="vunsaved" hidden><span>Есть несохранённые правки этого объекта.</span><button type="button" id="vBackEd">Вернуться к правкам</button></div>
 <div class="vcard owner" id="vowner" hidden><h3>Собственник · видно только вам</h3><p id="vownname" style="margin:0 0 4px;font-weight:800"></p><div id="vphones"></div></div>
 <div class="vcard" id="vdocsc" hidden><h3>Документы</h3><ul class="vdocs" id="vdocs"></ul></div>
@@ -276,7 +296,8 @@ details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 <div class="shf" id="vshf" hidden><div class="grid"><label>Дата<input type="date" id="shD"></label><label>Отзыв<select id="shF"><option value="like">👍 Понравилось</option><option value="think">🤔 Думают</option><option value="no">👎 Не подошло</option></select></label><label class="w">Кто смотрел<input id="shW" placeholder="Например, семья из Оша" autocomplete="off"></label><label class="w">Что сказали<input id="shC" placeholder="Дорого, нет парковки" autocomplete="off"></label></div><div class="acts"><button type="button" class="main" id="shSave">Добавить показ</button><button type="button" id="shX">Отмена</button></div></div>
 <button type="button" id="shAdd">+ Показ</button></div>
 <div class="vcard"><h3>Где опубликовано</h3><div class="vpub" id="vpub"></div><p class="vdue" id="vdue" hidden></p></div>
-<div class="acts" style="margin-top:14px"><button type="button" id="vCopy">Сделать копию</button><button type="button" class="del" id="vDel">Удалить объект</button></div>
+<button type="button" class="link" id="vMoreAct" style="margin-top:10px">Ещё…</button>
+<div class="acts" id="vExtra" hidden><button type="button" id="vCopy">Дублировать объект</button><button type="button" class="del" id="vDel">Удалить объект</button></div>
 <p class="note" id="vst" role="status"></p>
 </div>
 <div id="editScr">
@@ -292,6 +313,17 @@ details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 <p class="note" id="quicknote" hidden></p>
 <p class="note" id="formwarn" hidden style="color:var(--danger)"></p>
 <p class="note" id="ex">Сейчас в форме пример. Замените его данными своего объекта.</p>
+</section>
+<section>
+<h2>Собственник</h2>
+<p class="note" style="margin:-6px 0 10px">Видно только вам, в объявления не попадает.</p>
+<div class="own">
+<label>Имя собственника<input name="ownerName" autocomplete="off" placeholder="Например, Бакыт"></label>
+<div class="ownr"><label>Телефон 1<input name="ownerPhone1" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa1">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg1">Есть Телеграм</label></div></div>
+<div class="ownr" id="own2"><label>Телефон 2<input name="ownerPhone2" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa2">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg2">Есть Телеграм</label></div></div>
+<div class="ownr" id="own3"><label>Телефон 3<input name="ownerPhone3" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa3">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg3">Есть Телеграм</label></div></div>
+<button type="button" class="link" id="ownMore">+ Ещё телефон</button>
+</div>
 </section>
 <section>
 <h2>Где</h2>
@@ -364,15 +396,6 @@ details.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
 <h2>Для себя</h2>
 <label>Теги через запятую<input name="tags" placeholder="эксклюзив, срочно, ЖК Ала-Тоо"></label>
 <label style="margin-top:12px">Заметки (в объявление не попадают)<textarea name="note" rows="2" placeholder="Ключи у соседки, собственник на связи после 18:00"></textarea></label>
-</section>
-<section>
-<h2>Собственник (видно только вам, в объявления и «Поделиться» не попадает)</h2>
-<div class="own">
-<label>Имя собственника<input name="ownerName" autocomplete="off" placeholder="Например, Бакыт"></label>
-<div class="ownr"><label>Телефон 1<input name="ownerPhone1" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa1">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg1">Есть Телеграм</label></div></div>
-<div class="ownr"><label>Телефон 2<input name="ownerPhone2" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa2">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg2">Есть Телеграм</label></div></div>
-<div class="ownr"><label>Телефон 3<input name="ownerPhone3" type="tel" inputmode="tel" autocomplete="off" placeholder="0555 123 456"></label><div class="chips"><label><input type="checkbox" name="ownerWa3">Есть WhatsApp</label><label><input type="checkbox" name="ownerTg3">Есть Телеграм</label></div></div>
-</div>
 </section>
 <div id="fActs"><button type="button" class="main" id="save2">Сохранить</button><button type="button" id="goTexts">Тексты →</button></div>
 </form>
@@ -1131,7 +1154,7 @@ function render(){
   count();summary();
 }
 function count(){const n=$('#text').value.length;$('#cnt').textContent='Текст · '+n+' '+pl(n,'знак','знака','знаков')}
-function update(){try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}st={...st,...read()};st.example=st.example&&!dirty?true:false;unsaved=true;save();show();gen(true);saveEd();$('#st').textContent=''}
+function update(){const _n={...st,...read()};if(JSON.stringify(_n)===JSON.stringify(st))return;try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}st=_n;st.example=st.example&&!dirty?true:false;unsaved=true;save();show();gen(true);saveEd();$('#st').textContent=''}
 let dirty=false;
 f.addEventListener('input',e=>{if(e.target&&(e.target.id==='quick'||e.target.type==='file'))return;dirty=true;update()});
 f.addEventListener('change',e=>{if(e.target&&(e.target.id==='quick'||e.target.type==='file'))return;dirty=true;update()});
@@ -1348,7 +1371,7 @@ $('#vBack').onclick=()=>screen('list');
 $('#vBackEd').onclick=()=>{etab('data');screen('edit')};
 $('#goBase').onclick=()=>{flt='all';tagF='';screen('list')};
 $('#goNew').onclick=()=>$('#newobj').click();
-$('#vEdit').onclick=()=>{etab('data');screen('edit');$('#st').textContent='Поправьте данные и нажмите «Сохранить изменения».'};
+$('#vEdit').onclick=()=>{etab('data');screen('edit');$('#st').textContent='Поправьте данные и нажмите «Сохранить».'};
 $('#vTexts').onclick=()=>{screen('edit');etab('texts')};
 $('#vShare').onclick=()=>openShare(cur);
 $('#vCopy').onclick=()=>{if(cur)copyItem(cur)};
@@ -1411,7 +1434,7 @@ function rowsFor(s){
   }
   return out;
 }
-function renderView(){
+function renderView(){{const d=document.getElementById('vdropf');if(d&&renderView._id!==cur){d.hidden=true;const x=document.getElementById('vExtra');if(x){x.hidden=true;document.getElementById('vMoreAct').textContent='Ещё…'}}renderView._id=cur}
   const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const s=it.st||{};
   $('#vnum').textContent='№ '+numOf(it);$('#vstatus').value=it.status||'sale';
   $('#vtitle').textContent=shortTitle(s);$('#vsub').textContent=subLine(s);
@@ -1472,6 +1495,27 @@ $('#shX').onclick=()=>{$('#vshf').hidden=true;$('#shAdd').hidden=false};
 $('#shSave').onclick=()=>{if(!cur)return;const d=$('#shD').value;let t=Date.now();if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d!==todayISO()){const [y,m,dd]=d.split('-').map(Number);t=new Date(y,m-1,dd,12).getTime()}
   const rec={t,fb:$('#shF').value,who:$('#shW').value.trim().slice(0,100),c:$('#shC').value.trim().slice(0,300)};
   $('#vshf').hidden=true;$('#shAdd').hidden=false;setMeta(cur,f=>({shows:[...(f.shows||[]),rec]}),'Показ добавлен.')};
+
+/* Собственник: телефоны 2 и 3 по кнопке */
+function ownRows(){const f=$('#f');const v=n=>f&&f.elements['ownerPhone'+n]&&f.elements['ownerPhone'+n].value.trim();
+  const s2=!!v(2)||!!v(3)||$('#own2').dataset.open==='1',s3=!!v(3)||$('#own3').dataset.open==='1';
+  $('#own2').hidden=!s2;$('#own3').hidden=!s3;$('#ownMore').hidden=s2&&s3}
+$('#ownMore').onclick=()=>{const t=$('#own2').hidden?'own2':'own3';$('#'+t).dataset.open='1';ownRows();try{$('#'+t+' input').focus()}catch(e){}};
+{const _fill=fill;fill=function(){const r=_fill.apply(this,arguments);$('#own2').dataset.open=$('#own3').dataset.open='';ownRows();return r}}
+ownRows();
+/* Снизить цену из карточки */
+$('#vDrop').onclick=()=>{if(unsaved){$('#st').textContent='Сначала сохраните или отмените правки этого объекта.';return}
+  $('#vdropf').hidden=false;$('#vdropIn').value='';$('#vdropIn').placeholder=st.price?'Сейчас '+G.money(G.facts(st)):'Новая цена';try{$('#vdropIn').focus()}catch(e){}};
+$('#vdropX').onclick=()=>{$('#vdropf').hidden=true};
+$('#vdropOk').onclick=async()=>{const n=Math.round(parseFloat(String($('#vdropIn').value).replace(/[\s ]/g,'').replace(',','.').replace(/к$/i,'e3'))||0);
+  const was=parseFloat(String(st.price||'').replace(/[\s ]/g,''))||0;
+  if(!n){$('#st').textContent='Введите новую цену цифрами.';return}
+  if(was&&n>=was){$('#st').textContent='Новая цена должна быть ниже нынешней.';return}
+  const op=parseFloat(String(st.oldPrice||'').replace(/[\s ]/g,''))||0;
+  st={...st,price:String(n),oldPrice:String(op>was?op:was)};$('#vdropf').hidden=true;fill();dirty=true;save();unsaved=true;gen();
+  await $('#save').onclick();$('#st').textContent=`Цена снижена до ${G.money(G.facts(st))}. В текстах будет «было ${G.moneyN(G.facts(st),op>was?op:was)}».`};
+/* Редкие действия карточки: под «Ещё…» */
+$('#vMoreAct').onclick=()=>{const x=$('#vExtra');x.hidden=!x.hidden;$('#vMoreAct').textContent=x.hidden?'Ещё…':'Скрыть'};
 
 /* ===== Отчёт собственнику ===== */
 function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
@@ -2155,12 +2199,12 @@ if(TG&&CS&&TG.initData){
   /* Настройка сервера: внизу экрана «Объекты» */
   const set=document.createElement('details');set.className='tool';set.id='fset';
   const uid=(TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id)||'';
-  set.innerHTML='<summary>⚙ Настройки</summary><p class="note"><b>Сервер для фото и документов.</b> Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p>';
-  ($('#homeMore')||$('#hist')).append(set);$('#myid').textContent=String(uid||'не видно, откройте через бота');
+  set.innerHTML='<summary>⚙ Настройки</summary><div id="setFile"><p class="note"><b>Копия базы в файл.</b></p></div><details class="adm"><summary>Для администратора</summary><p class="note"><b>Сервер для фото и документов.</b> Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p></details>';
+  ($('#homeMore')||$('#hist')).append(set);{const sf=$('#setFile');sf.append($('#hfile'),$('#hfilen'))}$('#myid').textContent=String(uid||'не видно, откройте через бота');
   $('#apiurl').value=API;
   /* Подпись в объявлениях: задаётся один раз, общая для всех объектов */
   {const box=document.createElement('div');box.innerHTML='<label style="margin-top:12px">Подпись в объявлениях<input id="sigIn" maxlength="120" autocomplete="off" placeholder="Айнура · АН «Этажи» · 0555 000 000"></label><p class="note" id="sigN">Ставится в конец текстов для Instagram, WhatsApp и Телеграма и в отчёт собственнику.</p>';
-   set.insertBefore(box,set.querySelector('p.note'));
+   set.querySelector('summary').after(box);
    const inp=$('#sigIn');inp.value=G.SIG||'';
    const apply=(v,store)=>{v=String(v||'').replace(/\s+/g,' ').trim().slice(0,120);G.SIG=v;inp.value=v;try{localStorage.setItem('lg.sig',v)}catch(e){}if(store)cs('setItem','cfg_sig',v).catch(()=>{});try{gen();render()}catch(e){}};
    inp.addEventListener('change',()=>{apply(inp.value,true);$('#sigN').textContent=G.SIG?'Подпись сохранена и уже стоит в текстах.':'Подпись убрана из текстов.'});
