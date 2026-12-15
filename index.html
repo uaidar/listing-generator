@@ -733,7 +733,7 @@ const G = (() => {
   function insta(d, k = 0) {
     const f = facts(d);
     const L = [];
-    L.push(f.oldPrice ? `🔻 ЦЕНА СНИЖЕНА · ${UP(objName(f))}${atW(f)}` : f.monthly ? `🏦 ОТ ${UP(moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${UP(objName(f))}${atW(f)}` : pick(HOOK, k)(f));
+    L.push(f.oldPrice > f.price ? `🔻 ДЕШЕВЛЕ НА ${UP(moneyN(f, f.oldPrice - f.price))} · ${UP(objName(f))}${atW(f)}` : f.monthly ? `🏦 ОТ ${UP(moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${UP(objName(f))}${atW(f)}` : pick(HOOK, k)(f));
     if (subRu(f)) L.push('✨ ' + subRu(f));
     L.push('');
     priceRu(f, L);
@@ -814,7 +814,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function story(d, k = 0) {
     const f = G.facts(d), L = [];
     const U = s => s.toUpperCase(), dw = f.district ? ' · ' + U(f.district) : '';
-    L.push(f.oldPrice ? `🔻 ЦЕНА СНИЖЕНА · ${U(nameRu(f, true))}${dw}` : f.monthly ? `🏦 ОТ ${U(G.moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${U(nameRu(f, true))}${dw}` : pick([
+    L.push(f.oldPrice > f.price ? `🔻 ДЕШЕВЛЕ НА ${U(G.moneyN(f, f.oldPrice - f.price))} · ${U(nameRu(f, true))}${dw}` : f.monthly ? `🏦 ОТ ${U(G.moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${U(nameRu(f, true))}${dw}` : pick([
       `${G.ICON[f.type]} ${U(nameRu(f, true))}${dw}`,
       `🔥 ПРОДАЁТСЯ ${U(nameRu(f, true))}${dw}`,
       `🔑 ${U(nameRu(f, true))}${dw}`
@@ -904,7 +904,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function instaKy(d, k = 0) {
     const f = G.facts(d), L = [];
-    L.push(f.oldPrice ? `🔻 БААСЫ ТҮШТҮ · ${U(nameKy(f))}${dwKy(f)}` : f.monthly ? `🏦 АЙЫНА ${U(G.moneyN(f, f.monthly.pay))} · ${U(nameKy(f))}${dwKy(f)}` : pick([
+    L.push(f.oldPrice > f.price ? `🔻 ${U(G.moneyN(f, f.oldPrice - f.price))} АРЗАНДАДЫ · ${U(nameKy(f))}${dwKy(f)}` : f.monthly ? `🏦 АЙЫНА ${U(G.moneyN(f, f.monthly.pay))} · ${U(nameKy(f))}${dwKy(f)}` : pick([
       `${G.ICON[f.type]} ${U(nameKy(f))}${dwKy(f)}`,
       `${G.ICON[f.type]} ${U(nameKy(f))}${sizeKy(f) ? ' ' + sizeKy(f) : ''}${dwKy(f)}`,
       `🔑 САТЫЛАТ: ${U(nameKy(f))}${dwKy(f)}`
@@ -1038,7 +1038,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function instaEn(d, k = 0) {
     const f = factsEn(d), L = [];
-    L.push(f.oldPrice ? `🔻 PRICE DROP · ${U(name(f))}${dwEn(f)}` : f.monthly ? `🏦 FROM ${moneyNE(f, f.monthly.pay)}/MONTH · ${U(name(f))}${dwEn(f)}` : pick([
+    L.push(f.oldPrice > f.price ? `🔻 ${moneyNE(f, f.oldPrice - f.price)} OFF · ${U(name(f))}${dwEn(f)}` : f.monthly ? `🏦 FROM ${moneyNE(f, f.monthly.pay)}/MONTH · ${U(name(f))}${dwEn(f)}` : pick([
       `${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`,
       `${G.ICON[f.type]} ${U(name(f))}${size(f) ? ' · ' + size(f) : ''}${dwEn(f)}`,
       `🔑 FOR SALE: ${U(name(f))}${dwEn(f)}`
@@ -1069,7 +1069,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function storyEn(d, k = 0) {
     const f = factsEn(d), L = [];
-    L.push(f.oldPrice ? `🔻 PRICE DROP · ${U(name(f))}${dwEn(f)}` : pick([`${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`, `🔥 FOR SALE: ${U(name(f))}${dwEn(f)}`, `🔑 ${U(name(f))}${dwEn(f)}`], k));
+    L.push(f.oldPrice > f.price ? `🔻 ${moneyNE(f, f.oldPrice - f.price)} OFF · ${U(name(f))}${dwEn(f)}` : pick([`${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`, `🔥 FOR SALE: ${U(name(f))}${dwEn(f)}`, `🔑 ${U(name(f))}${dwEn(f)}`], k));
     if (f.price) L.push(`💰 ${money(f)}`);
     if (f.oldPrice) L.push(`🔻 Price reduced (was ${moneyNE(f, f.oldPrice)})`);
     if (f.monthly) L.push(`🏦 from ${moneyNE(f, f.monthly.pay)}/month`);
@@ -1156,7 +1156,7 @@ function summary(){
   if(fa.ppm){const s=document.createElement('span');s.className='sub';s.textContent=(fa.cur==='$'?'$'+G.fmt(fa.ppm):G.fmt(fa.ppm)+' сом')+' за м²';el.append(s)}
 }
 let res={};
-function build(){const sc={...st,code:curCode()};const r={house:G.house(sc,k),lalafo:G.lalafo(sc,k),insta:G.insta(sc,k),story:G.story(sc,k),lalafo_ky:G.lalafoKy(sc,k),insta_ky:G.instaKy(sc,k),story_ky:G.storyKy(sc,k),lalafo_en:G.lalafoEn(sc,k),insta_en:G.instaEn(sc,k),story_en:G.storyEn(sc,k)};for(const t of KYT){r[t+'_ruky']=G.bi(sc,k,t,'ky');r[t+'_ruen']=G.bi(sc,k,t,'en')}return r}
+function build(){const sc={...st,code:st.code||curCode()};const r={house:G.house(sc,k),lalafo:G.lalafo(sc,k),insta:G.insta(sc,k),story:G.story(sc,k),lalafo_ky:G.lalafoKy(sc,k),insta_ky:G.instaKy(sc,k),story_ky:G.storyKy(sc,k),lalafo_en:G.lalafoEn(sc,k),insta_en:G.instaEn(sc,k),story_en:G.storyEn(sc,k)};for(const t of KYT){r[t+'_ruky']=G.bi(sc,k,t,'ky');r[t+'_ruen']=G.bi(sc,k,t,'en')}return r}
 function gen(formChanged){
   const r=build();
   for(const x in r){if(ed.has(x)){if(formChanged)stale.add(x)}else res[x]=r[x]}
@@ -1406,7 +1406,7 @@ $('#vstatus').onchange=()=>{if(cur)setMeta(cur,{status:$('#vstatus').value},'С�
 /* ===== Номер объекта ===== */
 function numOf(it){if(!it)return 0;if(+it.num)return +it.num;const max=hist.reduce((m,x)=>Math.max(m,+x.num||0),0);const rest=hist.filter(x=>!+x.num).sort((a,b)=>(a.created||0)-(b.created||0)||String(a.id).localeCompare(String(b.id)));return max+rest.indexOf(it)+1}
 function nextNum(){return hist.reduce((m,x)=>Math.max(m,numOf(x)),0)+1}
-function codeOf(it,s){const d=String((s||{}).district||'').replace(/[^A-Za-zА-Яа-яЁёӨөҮүҢң]/g,'').slice(0,4).toUpperCase();return (d||'ОБЪЕКТ')+(it?numOf(it):nextNum())}
+function codeOf(it,s){if(it&&it.code)return it.code;const d=String((s||{}).district||'').replace(/микрорайон|мкр\.?|ж\/м|жилмассив/gi,'').replace(/[^A-Za-zА-Яа-яЁёӨөҮүҢң]/g,'').slice(0,4).toUpperCase();return (d||'ОБЪЕКТ')+(it?numOf(it):nextNum())}
 function curCode(){return codeOf(hist.find(x=>x.id===cur),st)}
 const capF=s=>s?s[0].toUpperCase()+s.slice(1):s;
 function shortTitle(s){try{const fa=G.facts(s||{});const n=capF(G.objName(fa)),z=G.sizeShort(fa);return n+(z?', '+z:'')}catch(e){return 'Объект'}}
@@ -1521,7 +1521,7 @@ function renderShows(it){const ul=$('#vshl');ul.textContent='';const all=[...(it
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 $('#shAdd').onclick=()=>{$('#shD').value=todayISO();$('#shT').value='';$('#shW').value='';$('#shC').value='';$('#shF').value='like';$('#vshf').hidden=false;$('#shAdd').hidden=true;try{$('#shW').focus()}catch(e){}};
 $('#shX').onclick=()=>{$('#vshf').hidden=true;$('#shAdd').hidden=false};
-$('#shSave').onclick=()=>{if(!cur)return;const d=$('#shD').value,tm=$('#shT').value;let t=Date.now();if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(d!==todayISO()||tm)){const [y,m,dd]=d.split('-').map(Number);const [hh,mm]=/^\d{2}:\d{2}$/.test(tm)?tm.split(':').map(Number):[12,0];t=new Date(y,m-1,dd,hh,mm).getTime()}
+$('#shSave').onclick=()=>{if(!cur)return;const d=$('#shD').value,tm=$('#shT').value;let t=Date.now();if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(d!==todayISO()||tm||$('#shF').value==='plan')){const [y,m,dd]=d.split('-').map(Number);const [hh,mm]=/^\d{2}:\d{2}$/.test(tm)?tm.split(':').map(Number):[12,0];t=new Date(y,m-1,dd,hh,mm).getTime()}
   const rec={t,fb:$('#shF').value,who:$('#shW').value.trim().slice(0,100),c:$('#shC').value.trim().slice(0,300)};
   $('#vshf').hidden=true;$('#shAdd').hidden=false;setMeta(cur,f=>({shows:[...(f.shows||[]),rec]}),rec.fb==='plan'?`Показ назначен: ${dShort(rec.t)}${tShort(rec.t)}. Утром в этот день бот напомнит.`:'Показ добавлен.')};
 
@@ -1674,20 +1674,20 @@ $('#igGo').onclick=async()=>{const cap=igCaption(),ok=copySync(cap);const say=m=
   say('Нажмите на картинку и удерживайте, чтобы сохранить её.'+(ok?' Подпись к посту скопирована.':''))};
 
 /* Показ сегодня одним нажатием */
-for(const b of $$('#shq button'))b.onclick=()=>{if(!cur)return;const fb=b.dataset.fb;const day=new Date().toDateString();let hit=false;setMeta(cur,f=>{const sh=[...(f.shows||[])];const i=sh.findIndex(x=>x.fb==='plan'&&new Date(x.t).toDateString()===day);if(i>=0){sh[i]={...sh[i],fb};hit=true}else sh.push({t:Date.now(),fb,who:'',c:''});return {shows:sh}},`Показ записан: ${FB[fb]} ${FBT[fb]}. Комментарий можно добавить через «+ Записать».`)};
+let shqAt=0;for(const b of $$('#shq button'))b.onclick=()=>{if(!cur||Date.now()-shqAt<4000)return;shqAt=Date.now();const fb=b.dataset.fb;const day=new Date().toDateString();setMeta(cur,f=>{const sh=[...(f.shows||[])];const i=sh.findIndex(x=>x.fb==='plan'&&new Date(x.t).toDateString()===day);if(i>=0)sh[i]={...sh[i],fb};else sh.push({t:Date.now(),fb,who:'',c:''});return {shows:sh}},`Показ записан: ${FB[fb]} ${FBT[fb]}. Комментарий можно добавить через «+ Записать».`)};
 /* Задаток и продажа: дата, суммы, комиссия */
 function dealAsk(v){const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const d=it.deal||{},box=$('#vdeal');
   box.hidden=false;box.dataset.v=v;$('#vdealT').textContent=v==='deposit'?'Задаток: сумма и дата сделки':'Продано: цена сделки и комиссия';
   $('#dlA').placeholder=v==='deposit'?'Сумма задатка':'Цена сделки';$('#dlA').value=v==='deposit'?(d.dep||''):(d.final||G.num(it.st&&it.st.price)||'');
-  $('#dlB').type=v==='deposit'?'date':'text';$('#dlB').inputMode=v==='deposit'?'none':'decimal';$('#dlB').placeholder=v==='deposit'?'':'Комиссия агентства';
+  $('#dlB').type=v==='deposit'?'date':'text';$('#dlB').inputMode=v==='deposit'?'none':'decimal';$('#dlB').placeholder=v==='deposit'?'':'Сумма или процент, например 3%';
   $('#dlB').value=v==='deposit'?(d.dealOn?(t=>{const z=new Date(t);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')})(d.dealOn):''):(d.comm||'');$('#dlBL').textContent=v==='deposit'?'Дата сделки':'Комиссия агентства';
   try{box.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-const dnum=v=>{const n=parseFloat(String(v||'').replace(/[\s ]/g,'').replace(',','.').replace(/к$/i,'e3'));return isFinite(n)&&n>0?Math.round(n):null};
+const dnum=v=>{let t=String(v||'').toLowerCase().replace(/[\s\u00a0$]|сом|usd/g,'').replace(',','.');let k=1;if(/(млн|m)$/.test(t)){k=1e6;t=t.replace(/(млн|m)$/,'')}else if(/(к|k|тыс)$/.test(t)){k=1e3;t=t.replace(/(к|k|тыс)$/,'')}const n=parseFloat(t)*k;return isFinite(n)&&n>0&&/^[\d.]+$/.test(t)?Math.round(n):null};
 $('#dlX').onclick=()=>{$('#vdeal').hidden=true};
-$('#dlOk').onclick=()=>{const v=$('#vdeal').dataset.v;if(!cur)return;const a=dnum($('#dlA').value),bv=$('#dlB').value;const now=Date.now();
+$('#dlOk').onclick=()=>{const v=$('#vdeal').dataset.v;if(!cur)return;const a=dnum($('#dlA').value),bv=$('#dlB').value;const now=Date.now();if($('#dlA').value.trim()&&!a){$('#st').textContent='Не понял сумму. Введите число, например 2000 или 85к.';try{$('#dlA').focus()}catch(e){}return}
   setMeta(cur,f=>{const d={...(f.deal||{})};if((f.st&&f.st.currency)==='som')d.cur='som';
     if(v==='deposit'){if(a)d.dep=a;d.depAt=d.depAt||now;if(/^\d{4}-\d{2}-\d{2}$/.test(bv)){const [y,m,dd]=bv.split('-').map(Number);d.dealOn=new Date(y,m-1,dd,12).getTime()}}
-    else{if(a)d.final=a;const c=dnum(bv);if(c)d.comm=c;d.soldAt=d.soldAt||now}
+    else{if(a)d.final=a;const pc=String(bv).match(/^\s*(\d+(?:[.,]\d+)?)\s*%\s*$/);const c=pc&&(d.final||a)?Math.round((d.final||a)*parseFloat(pc[1].replace(',','.'))/100):dnum(bv);if(c)d.comm=c;d.soldAt=d.soldAt||now}
     return {deal:d}},v==='deposit'?'Задаток записан.':'Сделка записана.');$('#vdeal').hidden=true};
 function renderDeal(it){const d=it.deal||{},el=$('#vdealc'),L=[];const m=n=>G.moneyN({cur:d.cur==='som'?'сом':'$'},n);
   if(d.dep)L.push('Задаток: '+m(d.dep)+(d.depAt?' ('+dShort(d.depAt)+')':''));if(d.dealOn)L.push('Сделка назначена: '+dShort(d.dealOn));
@@ -1696,7 +1696,7 @@ function renderDeal(it){const d=it.deal||{},el=$('#vdealc'),L=[];const m=n=>G.mo
   el.hidden=!L.length;$('#vdealv').textContent=L.join('\n')}
 $('#vdealE').onclick=()=>{const it=cur&&hist.find(x=>x.id===cur);if(it)dealAsk(it.status==='sold'?'sold':'deposit')};
 for(const id of ['vstatus','mstatus']){const el=$('#'+id);el.onchange=()=>{const v=el.value;if(cur)setMeta(cur,f=>({status:v,slog:[...(f.slog||[]),{s:v,t:Date.now()}].slice(-30)}),'Статус: '+stName(v).toLowerCase()+'.');if(v==='deposit'||v==='sold'){if(document.body.dataset.screen!=='view')screen('view');setTimeout(()=>dealAsk(v),60)}}}
-{const _rvD=renderView;renderView=function(){const r=_rvD.apply(this,arguments);const it=cur&&hist.find(x=>x.id===cur);if(it)renderDeal(it);return r}}
+{let lastV=null;const _rvD=renderView;renderView=function(){const r=_rvD.apply(this,arguments);const it=cur&&hist.find(x=>x.id===cur);if(cur!==lastV){$('#vdeal').hidden=true;lastV=cur}if(it){renderDeal(it);$('#shq').hidden=it.status==='sold'||it.status==='off'}return r}}
 
 /* ===== Отчёт собственнику ===== */
 function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
@@ -1938,7 +1938,7 @@ $('#save').onclick=async()=>{
   {const np=G.num(st.price),nc=st.currency||'usd';
     if(!ph.length&&old){const op=G.num(old.st?.price);if(op)ph.push({t:old.created||now,p:op,c:old.st?.currency||'usd'})}
     const last=ph[ph.length-1];if(np&&(!last||last.p!==np||last.c!==nc))ph.push({t:now,p:np,c:nc})}
-  const it={id:cur||idgen(),num:old?numOf(old):nextNum(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...(old&&Array.isArray(old.shows)?{shows:old.shows}:{}),...(ph.length?{ph:ph.slice(-30)}:{}),...snapItem()};
+  const it={id:cur||idgen(),num:old?numOf(old):nextNum(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...(old&&Array.isArray(old.shows)?{shows:old.shows}:{}),...(old&&old.deal?{deal:old.deal}:{}),...(old&&Array.isArray(old.slog)?{slog:old.slog}:{}),...((old&&old.code)||st.district?{code:(old&&old.code)||codeOf(old||null,st)}:{}),...(ph.length?{ph:ph.slice(-30)}:{}),...snapItem()};
   try{await put(it);cur=it.id;unsaved=false;if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();if(document.body.dataset.screen==='edit'&&!saveQuiet)screen('view');$('#st').textContent=(old?'Изменения сохранены.':'Объект сохранён.')+(dropped?' Цена ниже прежней, в тексты добавлено «Цена снижена». Если не нужно, очистите поле «Цена до снижения».':'')}
   catch(e){$('#st').textContent=store==='db'?'Не удалось сохранить. Проверьте интернет и нажмите ещё раз.':'Не сохранено: браузер не даёт хранить данные или в нём нет места. Скопируйте текст, чтобы не потерять его.'}
   finally{b.disabled=false}
@@ -1995,6 +1995,7 @@ function cleanItem(x){
   if(x.res&&typeof x.res==='object'&&!Array.isArray(x.res))it.res=x.res;
   if(Array.isArray(x.ed))it.ed=x.ed.filter(v=>typeof v==='string');
   if(['sale','deposit','sold','off'].includes(x.status))it.status=x.status;
+  if(typeof x.code==='string'&&/^[A-Za-zА-Яа-яЁёӨөҮүҢң0-9]{1,16}$/.test(x.code))it.code=x.code;
   if(Array.isArray(x.shows))it.shows=x.shows.filter(v=>v&&typeof v.t==='number'&&isFinite(v.t)).slice(-100).map(v=>({t:v.t,fb:['like','think','no','plan'].includes(v.fb)?v.fb:'think',who:String(v.who||'').slice(0,100),c:String(v.c||'').slice(0,300)}));
   if(Array.isArray(x.ph))it.ph=x.ph.filter(v=>v&&typeof v.t==='number'&&typeof v.p==='number'&&isFinite(v.p)).slice(-30).map(v=>({t:v.t,p:v.p,c:v.c==='som'?'som':'usd'}));
   if(x.deal&&typeof x.deal==='object'&&!Array.isArray(x.deal)){const d={};for(const y of ['dep','final','comm'])if(typeof x.deal[y]==='number'&&isFinite(x.deal[y]))d[y]=x.deal[y];for(const y of ['depAt','dealOn','soldAt'])if(typeof x.deal[y]==='number'&&isFinite(x.deal[y]))d[y]=x.deal[y];if(x.deal.cur==='som')d.cur='som';it.deal=d}
@@ -2475,7 +2476,7 @@ if(TG&&CS&&TG.initData){
   }
   /* ===== Утренние напоминания и резервная копия ===== */
   let remOff=false,stateSent='',stT=null;
-  const stateNow=()=>JSON.stringify({items:hist.map(it=>({n:numOf(it),title:shortTitle(it.st),status:it.status||'sale',pub:it.pub||{},created:it.created||0,sv:(it.shows||[]).filter(x=>x.fb==='plan'&&x.t>Date.now()-12*3600000).map(x=>x.t).sort().slice(0,5),deal:it.deal&&it.deal.dealOn||0})),off:remOff});
+  const stateNow=()=>JSON.stringify({items:hist.map(it=>({n:numOf(it),title:shortTitle(it.st),status:it.status||'sale',pub:it.pub||{},created:it.created||0,sv:(it.shows||[]).filter(x=>x.fb==='plan'&&x.t>Date.now()-12*3600000).map(x=>x.t).sort().slice(0,5),deal:it.status==='deposit'&&it.deal&&it.deal.dealOn||0})),off:remOff});
   const pushState=()=>{if(!API||!tgReady)return;clearTimeout(stT);stT=setTimeout(()=>{const js=stateNow();if(js===stateSent)return;
     const body=JSON.parse(js);body.app=location.origin+location.pathname;
     api('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(()=>{stateSent=js}).catch(()=>{})},3000)};
