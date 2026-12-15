@@ -241,7 +241,7 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 .vacts #vDrop,.vacts #vReport{grid-column:auto}
 #vExtra #vDel{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
 #vdropf input{min-height:40px}
-#hl .thumb:not(:empty),.vgal .ph0{font-size:0;position:relative}
+#hl .thumb:not(:empty),#hl li.obj .thumb:not(:empty),.vgal .ph0{font-size:0;position:relative}
 #hl .thumb:not(:empty)::after,.vgal .ph0::after{content:'';width:40%;max-width:44px;aspect-ratio:1;background:var(--mut);opacity:.55;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5'/%3E%3Cpath d='M5 9.5V20h14V9.5'/%3E%3Cpath d='M10 20v-6h4v6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5'/%3E%3Cpath d='M5 9.5V20h14V9.5'/%3E%3Cpath d='M10 20v-6h4v6'/%3E%3C/svg%3E") center/contain no-repeat}
 @media(prefers-color-scheme:dark){.card,.vcard,.today,#hl li.obj,.tile,details.tool{box-shadow:none}}
 /* Картинки для Instagram */
@@ -1571,7 +1571,7 @@ function igInfo(){const fa=G.facts(st);const U=s=>String(s||'').toUpperCase();
   if(fa.landuse)fx.push(['🏗',G.landRu(fa),'Назначение']);
   const terms=G.terms(fa,true).map(t=>t[0].toUpperCase()+t.slice(1));
   return {fa,U,name,sub,sig,fx,terms,price:G.money(fa),old:fa.oldPrice?G.moneyN(fa,fa.oldPrice):'',feat:fa.feat.map(s=>s.toLowerCase()),loc:[fa.landmark,fa.nearby?'рядом '+fa.nearby:''].filter(Boolean).join(' · ')}}
-function igBg(x,W,H,T,bmp){x.fillStyle=T.bg;x.fillRect(0,0,W,H);if(bmp){x.save();x.globalAlpha=.18;igImg(x,bmp,0,0,W,H);x.restore();x.fillStyle=T.bg;x.globalAlpha=.55;x.fillRect(0,0,W,H);x.globalAlpha=1}}
+function igBg(x,W,H,T){x.fillStyle=T.bg;x.fillRect(0,0,W,H)}
 function igPrice(x,I,X,Y,maxW,size){if(!I.price)return Y;const s=igFit(x,I.price,maxW-60,v=>IGF(900,v),size,48);const h=s*1.45;const w=x.measureText(I.price).width+s*.7;igRR(x,X,Y,w,h,s*.32);x.fillStyle='#ffd84a';x.fill();x.fillStyle='#101418';x.textBaseline='middle';x.fillText(I.price,X+s*.35,Y+h/2+2);x.textBaseline='alphabetic';
   if(I.old){x.font=IGF(700,Math.round(s*.42));x.fillStyle='rgba(255,255,255,.8)';const ox=X+w+22,oy=Y+h/2+s*.15;if(ox+x.measureText(I.old).width<X+maxW){x.fillText(I.old,ox,oy);const ow=x.measureText(I.old).width;x.fillRect(ox,oy-s*.15,ow,4)}}
   return Y+h}
@@ -1593,7 +1593,7 @@ function igCoverSlide(I,bmp,T,W,H,more){const [c,x]=igCanvas(W,H);
   y-=10;x.fillStyle='#fff';x.font=IGF(900,66);const tl=igWrap(x,I.U(I.name),W-pad*2,2);for(let i=tl.length-1;i>=0;i--){x.fillText(tl[i],pad,y);y-=74}
   return c}
 /* 2. Параметры */
-function igFactsSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H);igBg(x,W,H,T,bmp);const pad=64;let y=igFmt==='story'?260:96;
+function igFactsSlide(I,bmp,T,W,H){const [c0,x0]=igCanvas(W,H);igBg(x0,W,H,T);const [c,x]=igCanvas(W,H);const pad=64;let y=igFmt==='story'?260:96;
   x.fillStyle=T.mut;x.font=IGF(800,30);x.fillText('О ОБЪЕКТЕ',pad,y);y+=24;
   x.fillStyle=T.ink;x.font=IGF(900,58);for(const l of igWrap(x,I.name[0].toUpperCase()+I.name.slice(1),W-pad*2,2)){y+=66;x.fillText(l,pad,y)}
   y+=40;const fx=I.fx.slice(0,6),gap=22,cw=(W-pad*2-gap)/2,ch=igFmt==='story'?200:178;
@@ -1602,16 +1602,17 @@ function igFactsSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H);igBg(x,W,H,T,bmp);c
     const vs=igFit(x,f[1],cww-56,v=>IGF(800,v),46,24);x.fillStyle=T.ink;x.fillText(f[1],cx+28,cy+ch-64);
     x.font=IGF(600,26);x.fillStyle=T.mut;x.fillText(f[2],cx+28,cy+ch-26)});
   y+=Math.ceil(fx.length/2)*(ch+gap)+18;
-  if(I.feat.length){x.font=IGF(700,28);let cx=pad;for(const t of I.feat.slice(0,8)){const w=x.measureText(t).width+44;if(cx+w>W-pad){cx=pad;y+=66}if(y>H-300)break;igRR(x,cx,y,w,54,27);x.fillStyle=T.card;x.fill();x.strokeStyle='#22a05a';x.lineWidth=3;x.stroke();x.fillStyle=T.ink;x.textBaseline='middle';x.fillText(t,cx+22,y+28);x.textBaseline='alphabetic';cx+=w+12}y+=86}
+  if(I.feat.length){x.font=IGF(700,28);let cx=pad;for(const t of I.feat.slice(0,8)){const w=x.measureText(t).width+44;if(cx+w>W-pad){cx=pad;y+=66}if(y>H-300)break;igRR(x,cx,y,w,54,27);x.fillStyle=igTheme==='light'?'#fff3c4':'rgba(255,216,74,.18)';x.fill();x.fillStyle=T.ink;x.textBaseline='middle';x.fillText(t,cx+22,y+28);x.textBaseline='alphabetic';cx+=w+12}y+=86}
   if(I.loc&&y<H-260){x.font=IGF(600,32);x.fillStyle=T.ink;for(const l of igWrap(x,'📍 '+I.loc,W-pad*2,2)){y+=6;x.fillText(l,pad,y+30);y+=44}}
-  const by=H-(igFmt==='story'?420:200);igRR(x,pad,by,W-pad*2,128,32);x.fillStyle='#ffd84a';x.fill();x.fillStyle='#101418';x.textBaseline='middle';
+  const by=Math.min(H-(igFmt==='story'?420:200),y+40);igRR(x,pad,by,W-pad*2,128,32);x.fillStyle='#ffd84a';x.fill();x.fillStyle='#101418';x.textBaseline='middle';
   if(I.price){igFit(x,I.price,(W-pad*2)*.55,v=>IGF(900,v),64,36);x.fillText(I.price,pad+36,by+66)}
   const tr=I.terms.join(' · ');if(tr){x.font=IGF(700,30);x.textAlign='right';x.fillText(tr,W-pad-36,by+66);x.textAlign='left'}x.textBaseline='alphabetic';
-  return c}
+  {const top=igFmt==='story'?260:96,off=Math.max(0,(H-(by+128)-(igFmt==='story'?250:0)-top+ (igFmt==='story'?0:0))/2);x0.drawImage(c,0,Math.round(off));c.width=c.height=0}
+  return c0}
 /* 3. Фото */
 function igPhotoSlide(I,bmp,T,W,H,n,tot){const [c,x]=igCanvas(W,H);igImg(x,bmp,0,0,W,H);
-  const t=[I.fa.district,I.price].filter(Boolean).join(' · ');if(t){x.font=IGF(800,28);const w=x.measureText(t).width+44,yy=H-(igFmt==='story'?320:104);igRR(x,48,yy,w,56,28);x.fillStyle='rgba(16,20,24,.72)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(t,70,yy+29);x.textBaseline='alphabetic'}
-  x.font=IGF(800,26);const k=n+' / '+tot,kw=x.measureText(k).width+36,ky=igFmt==='story'?250:48;igRR(x,W-48-kw,ky,kw,50,25);x.fillStyle='rgba(16,20,24,.6)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(k,W-48-kw+18,ky+26);x.textBaseline='alphabetic';
+  const t=[I.fa.district,I.price].filter(Boolean).join(' · ');if(t){x.font=IGF(800,28);const w=x.measureText(t).width+44,yy=H-(igFmt==='story'?320:104);igRR(x,64,yy,w,56,28);x.fillStyle='rgba(16,20,24,.72)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(t,86,yy+29);x.textBaseline='alphabetic'}
+  if(igFmt==='story'){x.font=IGF(800,26);const k=n+' / '+tot,kw=x.measureText(k).width+36,ky=igFmt==='story'?250:48;igRR(x,W-48-kw,ky,kw,50,25);x.fillStyle='rgba(16,20,24,.6)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(k,W-48-kw+18,ky+26);x.textBaseline='alphabetic'}
   return c}
 /* 4. Контакты */
 function igContactSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H);x.fillStyle='#ffd84a';x.fillRect(0,0,W,H);const pad=72;let y=igFmt==='story'?420:210;
@@ -1629,11 +1630,12 @@ function igContactSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H);x.fillStyle='#ffd
   return c}
 async function igRender(){const W=1080,H=igFmt==='story'?1920:1350,T=IGT[igTheme],I=igInfo();
   let srcs=[];try{srcs=igSrc?await igSrc():pics.filter(f=>!f.__cover)}catch(e){srcs=[]}
-  const bmps=[];for(const s of srcs.slice(0,8)){try{bmps.push(await createImageBitmap(s))}catch(e){}}
-  const out=[igCoverSlide(I,bmps[0],T,W,H,true),igFactsSlide(I,bmps[0],T,W,H)];
+  const bmps=[];for(const s of srcs.slice(0,8)){try{const b0=await createImageBitmap(s);const k=Math.min(1,1400/Math.max(b0.width,b0.height));if(k<1){const b1=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close();bmps.push(b1)}else bmps.push(b0)}catch(e){}}
+  const out=[igCoverSlide(I,bmps[0],T,W,H,igFmt!=='story'),igFactsSlide(I,bmps[0],T,W,H)];
   const rest=bmps.slice(1,igFmt==='story'?4:7);rest.forEach((b,i)=>out.push(igPhotoSlide(I,b,T,W,H,i+2,rest.length+1)));
   out.push(igContactSlide(I,bmps[1]||bmps[0],T,W,H));
   const files=[];for(const [i,cv] of out.entries()){const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9));if(b)files.push(new File([b],`${igFmt==='story'?'storis':'post'}-${String(i+1).padStart(2,'0')}.jpg`,{type:'image/jpeg'}))}
+  for(const b of bmps)try{b.close&&b.close()}catch(e){}for(const cv of out){cv.width=cv.height=0}
   return {files,photos:bmps.length}}
 function igCaption(){const key=lang!=='ru'?'insta_'+lang:'insta';if(!res[key]||typeof res[key].text!=='string')res[key]=build()[key];return String(res[key].text)}
 async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true;
@@ -1928,7 +1930,7 @@ async function delItem(id){
 }
 function newAd(force){if(!force&&unsaved&&!twice('new','Несохранённые изменения пропадут. Нажмите «Новый объект» ещё раз, чтобы продолжить.'))return false;cur=null;st={...EMPTY,contact:st.contact||''};k=0;dirty=true;unsaved=false;pics=[];updPics();resetEd();fill();save();show();gen();renderHist();$('#st').textContent='Новый объект. Заполните его и сохраните.';keepCur();edHead();return true}
 $('#new').onclick=()=>newAd();
-$('#hq').addEventListener('input',renderHist);
+{let hqT=0;$('#hq').addEventListener('input',()=>{clearTimeout(hqT);hqT=setTimeout(renderHist,150)})}
 
 // ---------- выгрузка и загрузка истории ----------
 const pad=n=>String(n).padStart(2,'0');
