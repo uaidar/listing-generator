@@ -76,7 +76,11 @@ async function handle(req, env, url, json, cors) {
       const f = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${g.result.file_path}`);
       if (!f.ok) return json({ ok: false, error: 'download' }, 502);
       const h = new Headers(cors);
-      h.set('Content-Type', f.headers.get('Content-Type') || 'application/octet-stream');
+      // Файловый сервер Телеграма почти всегда отдаёт application/octet-stream: тип берём по расширению
+      const ext = (g.result.file_path.split('.').pop() || '').toLowerCase();
+      const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', pdf: 'application/pdf', mp4: 'video/mp4' };
+      const ct = f.headers.get('Content-Type') || '';
+      h.set('Content-Type', MIME[ext] || (ct && ct !== 'application/octet-stream' ? ct : 'application/octet-stream'));
       h.set('Cache-Control', 'private, max-age=86400');
       return new Response(f.body, { headers: h });
     }
@@ -92,7 +96,7 @@ async function handle(req, env, url, json, cors) {
       const me = String(env.OWNER_ID).trim();
       const capOk = text && text.length <= 1024;
       let captionUsed = false;
-      const group = async (ids, type, withCap) => {
+      const group = async (ids, type, withCap, fallback) => {
         for (let i = 0; i < ids.length; i += 10) {
           const part = ids.slice(i, i + 10);
           const cap = withCap && i === 0 && capOk ? text : '';
@@ -106,13 +110,18 @@ async function handle(req, env, url, json, cors) {
             fd.append('media', JSON.stringify(part.map((id, k) => ({ type, media: id, ...(k === 0 && cap ? { caption: cap } : {}) }))));
             r = await tg('sendMediaGroup', fd);
           }
+          if (!r.ok && fallback) {
+            if (cap) captionUsed = false;
+            const again = await group(part, fallback, withCap && i === 0, null);
+            if (!again.ok) return again;
+            continue;
+          }
           if (!r.ok) return r;
         }
         return { ok: true };
       };
       if (photos.length) {
-        let r = await group(photos, 'photo', true);
-        if (!r.ok) { captionUsed = false; r = await group(photos, 'document', true); }
+        const r = await group(photos, 'photo', true, 'document');
         if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
       }
       if (text && !captionUsed) {
