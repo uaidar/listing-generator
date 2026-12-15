@@ -196,6 +196,8 @@ async function handle(req, env, url, json, cors) {
       const items = (Array.isArray(b.items) ? b.items : []).slice(0, 500).map(x => ({
         n: Number.isFinite(+x.n) ? +x.n : 0, title: String(x.title || '').slice(0, 120), status: String(x.status || 'sale').slice(0, 10),
         created: Number.isFinite(+x.created) ? +x.created : 0,
+        sv: (Array.isArray(x.sv) ? x.sv : []).map(Number).filter(Number.isFinite).slice(0, 5),
+        deal: Number.isFinite(+x.deal) ? +x.deal : 0,
         pub: Object.fromEntries(['house', 'lalafo', 'insta'].filter(k => x.pub && Number.isFinite(+x.pub[k]) && +x.pub[k] > 0).map(k => [k, +x.pub[k]]))
       }));
       const app = typeof b.app === 'string' && /^https:\/\/uaidar\.github\.io\//.test(b.app) ? b.app.slice(0, 200) : '';
@@ -243,15 +245,26 @@ async function remind(env, force) {
   const st = store(env); if (!st || !env.BOT_TOKEN || !env.OWNER_ID) return false;
   const v = await st.read(); if (!v || (v.off && !force)) return false;
   const now = Date.now(), NAMES = { house: 'house.kg', lalafo: 'lalafo', insta: 'Instagram' };
-  const lines = [];
+  const lines = [], today = [];
+  // Конец сегодняшнего дня по Бишкеку (UTC+6)
+  const TZ = 6 * 3600000, dayEnd = Math.floor((now + TZ) / DAY) * DAY + DAY - TZ;
+  const hm = t => { const d = new Date(t + TZ); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+  for (const it of v.items || []) {
+    for (const t of it.sv || []) if (t >= now - 3 * 3600000 && t < dayEnd) today.push(`• ${hm(t) === '12:00' ? 'сегодня' : 'в ' + hm(t)}: показ № ${it.n} ${it.title}`);
+    if (it.deal && it.deal >= now - 12 * 3600000 && it.deal < dayEnd) today.push(`• сегодня сделка: № ${it.n} ${it.title}`);
+  }
+  today.sort();
   for (const it of v.items || []) {
     if (it.status !== 'sale') continue;
     const old = Object.entries(it.pub || {}).filter(([, t]) => now - t >= 7 * DAY).map(([k, t]) => `${NAMES[k]} ${Math.floor((now - t) / DAY)} дн.`);
     if (old.length) lines.push(`• № ${it.n} ${it.title}: поднять на ${old.join(', ')}`);
     else if (!Object.keys(it.pub || {}).length && it.created && now - it.created >= 2 * DAY) lines.push(`• № ${it.n} ${it.title}: отметьте, где опубликовано`);
   }
-  if (!lines.length && !force) return false;
-  const text = lines.length ? `Доброе утро! На сегодня по объектам:\n\n${lines.slice(0, 30).join('\n')}${lines.length > 30 ? `\n…и ещё ${lines.length - 30}` : ''}` : 'Доброе утро! Сегодня поднимать нечего.';
+  if (!lines.length && !today.length && !force) return false;
+  const parts = [];
+  if (today.length) parts.push('Сегодня:\n' + today.slice(0, 15).join('\n'));
+  if (lines.length) parts.push('Поднять объявления:\n' + lines.slice(0, 30).join('\n') + (lines.length > 30 ? `\n…и ещё ${lines.length - 30}` : ''));
+  const text = parts.length ? 'Доброе утро!\n\n' + parts.join('\n\n') : 'Доброе утро! Сегодня поднимать нечего и показов нет.';
   const fd = new FormData();
   fd.append('chat_id', String(env.OWNER_ID).trim());
   fd.append('text', text);

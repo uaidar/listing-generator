@@ -253,6 +253,9 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 #igPrev img.story{flex-basis:58%;max-width:320px}
 #igGo{min-height:52px;font-size:17px}
 .vacts #vIg{grid-column:1/-1}
+.shq{display:flex;align-items:center;gap:6px;margin:4px 0 8px;flex-wrap:wrap}.shq span{font-weight:700;font-size:14px;flex:1 1 auto}.shq button{min-height:44px;min-width:56px;font-size:22px;border-radius:999px}
+.shres{display:inline-flex;gap:4px;margin-left:8px}.shres button{min-height:32px;padding:0 8px;font-size:16px;border-radius:999px}
+#dlBL{font-size:13px}
 </style>
 </head>
 <body>
@@ -307,9 +310,12 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 <div class="vcard" id="vdocsc" hidden><h3>Документы</h3><ul class="vdocs" id="vdocs"></ul></div>
 <div class="vcard"><h3>Подробно</h3><dl class="vrows" id="vrows"></dl><div class="vchips" id="vfeat" style="margin-top:10px"></div><p id="vextra" style="margin:10px 0 0"></p></div>
 <div class="vcard" id="vnotec" hidden><h3>Заметки и теги</h3><p id="vnote" style="margin:0;white-space:pre-wrap"></p><p class="note" id="vtags" style="margin:6px 0 0"></p></div>
+<div class="ask" id="vdeal" hidden><span id="vdealT"></span><input id="dlA" inputmode="decimal" autocomplete="off" style="flex:1 1 140px;margin:0"><label id="dlBL" style="flex:1 1 100%;margin:0"></label><input id="dlB" autocomplete="off" style="flex:1 1 140px;margin:0"><button type="button" class="main" id="dlOk">Записать</button><button type="button" id="dlX">Позже</button></div>
+<div class="vcard" id="vdealc" hidden><h3>Сделка</h3><p id="vdealv" style="margin:0;white-space:pre-line;font-weight:600"></p><button type="button" class="link" id="vdealE">Изменить</button></div>
 <div class="vcard" id="vshows"><h3>Показы</h3><ul class="shl" id="vshl"></ul>
-<div class="shf" id="vshf" hidden><div class="grid"><label>Дата<input type="date" id="shD"></label><label>Отзыв<select id="shF"><option value="like">👍 Понравилось</option><option value="think">🤔 Думают</option><option value="no">👎 Не подошло</option></select></label><label class="w">Кто смотрел<input id="shW" placeholder="Например, семья из Оша" autocomplete="off"></label><label class="w">Что сказали<input id="shC" placeholder="Дорого, нет парковки" autocomplete="off"></label></div><div class="acts"><button type="button" class="main" id="shSave">Добавить показ</button><button type="button" id="shX">Отмена</button></div></div>
-<button type="button" id="shAdd">+ Показ</button></div>
+<div class="shf" id="vshf" hidden><div class="grid"><label>Дата<input type="date" id="shD"></label><label>Время<input type="time" id="shT"></label><label class="w">Отзыв<select id="shF"><option value="plan">📅 Запланирован, ещё не было</option><option value="like">👍 Понравилось</option><option value="think">🤔 Думают</option><option value="no">👎 Не подошло</option></select></label><label class="w">Кто смотрел<input id="shW" placeholder="Например, семья из Оша" autocomplete="off"></label><label class="w">Что сказали<input id="shC" placeholder="Дорого, нет парковки" autocomplete="off"></label></div><div class="acts"><button type="button" class="main" id="shSave">Добавить показ</button><button type="button" id="shX">Отмена</button></div></div>
+<div class="shq" id="shq"><span>Показ сегодня:</span><button type="button" data-fb="like">👍</button><button type="button" data-fb="think">🤔</button><button type="button" data-fb="no">👎</button></div>
+<button type="button" id="shAdd">+ Записать или назначить показ</button></div>
 <div class="vcard"><h3>Где опубликовано</h3><div class="vpub" id="vpub"></div><p class="vdue" id="vdue" hidden></p></div>
 <button type="button" class="link" id="vMoreAct" style="margin-top:10px">Ещё…</button>
 <div class="acts" id="vExtra" hidden><button type="button" id="vCopy">Дублировать объект</button><button type="button" class="del" id="vDel">Удалить объект</button></div>
@@ -524,6 +530,8 @@ const G = (() => {
     f.nearby = cleanEnd(d.nearby);
     f.extra = clean(d.extra).replace(/[\s,;:]+$/, '');
     f.contact = clean((typeof G !== 'undefined' && G.SIG) || d.contact);
+    f.code = clean(d.code);
+    f.wa = /\d[\d\s()+-]{7,}/.test(f.contact || '');
     f.feat = Array.isArray(d.feat) ? d.feat.filter(Boolean) : [];
     if (/газ/i.test(f.heating)) f.feat = f.feat.filter(x => x !== 'Газ');
     f.bargain = !!d.bargain; f.mortgage = !!d.mortgage; f.installment = !!d.installment;
@@ -725,7 +733,7 @@ const G = (() => {
   function insta(d, k = 0) {
     const f = facts(d);
     const L = [];
-    L.push(pick(HOOK, k)(f));
+    L.push(f.oldPrice ? `🔻 ЦЕНА СНИЖЕНА · ${UP(objName(f))}${atW(f)}` : f.monthly ? `🏦 ОТ ${UP(moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${UP(objName(f))}${atW(f)}` : pick(HOOK, k)(f));
     if (subRu(f)) L.push('✨ ' + subRu(f));
     L.push('');
     priceRu(f, L);
@@ -744,7 +752,7 @@ const G = (() => {
     if (f.nearby) L.push(`🚶 Рядом: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['📲 Покажу сегодня или завтра, пишите в директ', '📩 Пишите в директ, договоримся о показе', '📲 Запись на показ в директ или по телефону'], k));
+    L.push(f.code ? `📩 Напишите «${f.code}» в директ${f.wa ? ' или WhatsApp' : ''}, покажу сегодня или завтра` : pick(['📲 Покажу сегодня или завтра, пишите в директ', '📩 Пишите в директ, договоримся о показе', '📲 Запись на показ в директ или по телефону'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
     if (G.tags) { L.push(''); L.push(G.tags(d)); }
     return { text: squash(L).join('\n') };
@@ -806,7 +814,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function story(d, k = 0) {
     const f = G.facts(d), L = [];
     const U = s => s.toUpperCase(), dw = f.district ? ' · ' + U(f.district) : '';
-    L.push(pick([
+    L.push(f.oldPrice ? `🔻 ЦЕНА СНИЖЕНА · ${U(nameRu(f, true))}${dw}` : f.monthly ? `🏦 ОТ ${U(G.moneyN(f, f.monthly.pay))} В МЕСЯЦ · ${U(nameRu(f, true))}${dw}` : pick([
       `${G.ICON[f.type]} ${U(nameRu(f, true))}${dw}`,
       `🔥 ПРОДАЁТСЯ ${U(nameRu(f, true))}${dw}`,
       `🔑 ${U(nameRu(f, true))}${dw}`
@@ -820,7 +828,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (pl) L.push(cap(pl));
     const tr = G.terms(f, true);
     if (tr.length) L.push(cap(tr.join(' · ')));
-    L.push(pick(['📩 Подробности в директ', '📩 Пишите «+», расскажу подробнее', '📲 Покажу сегодня или завтра'], k));
+    L.push(f.code ? `📩 Напишите «${f.code}» в директ` : pick(['📩 Подробности в директ', '📩 Пишите «+», расскажу подробнее', '📲 Покажу сегодня или завтра'], k));
     return { title: tags(d, 3), text: L.join('\n') };
   }
 
@@ -896,7 +904,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function instaKy(d, k = 0) {
     const f = G.facts(d), L = [];
-    L.push(pick([
+    L.push(f.oldPrice ? `🔻 БААСЫ ТҮШТҮ · ${U(nameKy(f))}${dwKy(f)}` : f.monthly ? `🏦 АЙЫНА ${U(G.moneyN(f, f.monthly.pay))} · ${U(nameKy(f))}${dwKy(f)}` : pick([
       `${G.ICON[f.type]} ${U(nameKy(f))}${dwKy(f)}`,
       `${G.ICON[f.type]} ${U(nameKy(f))}${sizeKy(f) ? ' ' + sizeKy(f) : ''}${dwKy(f)}`,
       `🔑 САТЫЛАТ: ${U(nameKy(f))}${dwKy(f)}`
@@ -919,7 +927,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (f.nearby) L.push(`🚶 Жанында: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['📲 Бүгүн же эртең көрсөтөм, директке жазыңыз', '📩 Директке жазыңыз, көрүүгө убакыт белгилейбиз', '📲 Көрүүгө жазылуу: директ же телефон'], k));
+    L.push(f.code ? `📩 Директке${f.wa ? ' же WhatsAppка' : ''} «${f.code}» деп жазыңыз, бүгүн же эртең көрсөтөм` : pick(['📲 Бүгүн же эртең көрсөтөм, директке жазыңыз', '📩 Директке жазыңыз, көрүүгө убакыт белгилейбиз', '📲 Көрүүгө жазылуу: директ же телефон'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
     L.push('');
     L.push(tags(d));
@@ -949,7 +957,7 @@ if (typeof module !== 'undefined') module.exports = G;
   const TR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',ң:'ng',ө:'o',ү:'u' };
   const KNOWN = { 'центр':'City Center','золотой квадрат':'Golden Square','мкр':'md.','микрорайон':'md.' };
   const tr = s => !s || !/[а-яёңөү]/i.test(s) ? s : s.replace(/золотой квадрат|центр|микрорайон|мкр/gi, m => KNOWN[m.toLowerCase()]).replace(/[а-яёңөү]/gi, c => { const l = c.toLowerCase(), t = TR[l] ?? c; return c === l ? t : t.charAt(0).toUpperCase() + t.slice(1); });
-  const factsEn = d => { const f = G.facts(d); f.district = tr(f.district); f.landmark = tr(f.landmark); return f; };
+  const factsEn = d => { const f = G.facts(d); f.district = tr(f.district); f.landmark = tr(f.landmark); f.code = tr(f.code).toUpperCase(); return f; };
   const fmtEn = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const numEn = n => { const [i, d] = (Math.round(n * 10) / 10).toString().split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + d : ''); };
   const endDot = G.endDot, squash = G.squash, isNum = G.isNumSeries;
@@ -1030,7 +1038,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function instaEn(d, k = 0) {
     const f = factsEn(d), L = [];
-    L.push(pick([
+    L.push(f.oldPrice ? `🔻 PRICE DROP · ${U(name(f))}${dwEn(f)}` : f.monthly ? `🏦 FROM ${moneyNE(f, f.monthly.pay)}/MONTH · ${U(name(f))}${dwEn(f)}` : pick([
       `${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`,
       `${G.ICON[f.type]} ${U(name(f))}${size(f) ? ' · ' + size(f) : ''}${dwEn(f)}`,
       `🔑 FOR SALE: ${U(name(f))}${dwEn(f)}`
@@ -1053,7 +1061,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (f.nearby) L.push(`🚶 Nearby: ${f.nearby}`);
     if (f.extra) { L.push(''); L.push(cap(endDot(f.extra))); }
     L.push('');
-    L.push(pick(['📲 Viewings today or tomorrow, DM me', '📩 DM to book a viewing', '📲 Book a viewing by DM or phone'], k));
+    L.push(f.code ? `📩 DM${f.wa ? ' or WhatsApp' : ''} “${f.code}” and I'll show it today or tomorrow` : pick(['📲 Viewings today or tomorrow, DM me', '📩 DM to book a viewing', '📲 Book a viewing by DM or phone'], k));
     if (f.contact) L.push(`📞 ${f.contact}`);
     L.push('');
     L.push(G.tags(d));
@@ -1061,7 +1069,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function storyEn(d, k = 0) {
     const f = factsEn(d), L = [];
-    L.push(pick([`${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`, `🔥 FOR SALE: ${U(name(f))}${dwEn(f)}`, `🔑 ${U(name(f))}${dwEn(f)}`], k));
+    L.push(f.oldPrice ? `🔻 PRICE DROP · ${U(name(f))}${dwEn(f)}` : pick([`${G.ICON[f.type]} ${U(name(f))}${dwEn(f)}`, `🔥 FOR SALE: ${U(name(f))}${dwEn(f)}`, `🔑 ${U(name(f))}${dwEn(f)}`], k));
     if (f.price) L.push(`💰 ${money(f)}`);
     if (f.oldPrice) L.push(`🔻 Price reduced (was ${moneyNE(f, f.oldPrice)})`);
     if (f.monthly) L.push(`🏦 from ${moneyNE(f, f.monthly.pay)}/month`);
@@ -1070,7 +1078,7 @@ if (typeof module !== 'undefined') module.exports = G;
     const ple = [util(f), land(f) ? 'land use: ' + land(f) : ''].filter(Boolean).join(' · ');
     if (ple) L.push(cap(ple));
     if (terms(f).length) L.push(cap(terms(f).join(' · ')));
-    L.push(pick(['📩 DM for details', '📩 Send a DM', '📲 Viewings today or tomorrow'], k));
+    L.push(f.code ? `📩 DM “${f.code}” for details` : pick(['📩 DM for details', '📩 Send a DM', '📲 Viewings today or tomorrow'], k));
     return { title: G.tags(d, 3), text: L.join('\n') };
   }
 
@@ -1148,7 +1156,7 @@ function summary(){
   if(fa.ppm){const s=document.createElement('span');s.className='sub';s.textContent=(fa.cur==='$'?'$'+G.fmt(fa.ppm):G.fmt(fa.ppm)+' сом')+' за м²';el.append(s)}
 }
 let res={};
-function build(){const r={house:G.house(st,k),lalafo:G.lalafo(st,k),insta:G.insta(st,k),story:G.story(st,k),lalafo_ky:G.lalafoKy(st,k),insta_ky:G.instaKy(st,k),story_ky:G.storyKy(st,k),lalafo_en:G.lalafoEn(st,k),insta_en:G.instaEn(st,k),story_en:G.storyEn(st,k)};for(const t of KYT){r[t+'_ruky']=G.bi(st,k,t,'ky');r[t+'_ruen']=G.bi(st,k,t,'en')}return r}
+function build(){const sc={...st,code:curCode()};const r={house:G.house(sc,k),lalafo:G.lalafo(sc,k),insta:G.insta(sc,k),story:G.story(sc,k),lalafo_ky:G.lalafoKy(sc,k),insta_ky:G.instaKy(sc,k),story_ky:G.storyKy(sc,k),lalafo_en:G.lalafoEn(sc,k),insta_en:G.instaEn(sc,k),story_en:G.storyEn(sc,k)};for(const t of KYT){r[t+'_ruky']=G.bi(sc,k,t,'ky');r[t+'_ruen']=G.bi(sc,k,t,'en')}return r}
 function gen(formChanged){
   const r=build();
   for(const x in r){if(ed.has(x)){if(formChanged)stale.add(x)}else res[x]=r[x]}
@@ -1398,6 +1406,8 @@ $('#vstatus').onchange=()=>{if(cur)setMeta(cur,{status:$('#vstatus').value},'С�
 /* ===== Номер объекта ===== */
 function numOf(it){if(!it)return 0;if(+it.num)return +it.num;const max=hist.reduce((m,x)=>Math.max(m,+x.num||0),0);const rest=hist.filter(x=>!+x.num).sort((a,b)=>(a.created||0)-(b.created||0)||String(a.id).localeCompare(String(b.id)));return max+rest.indexOf(it)+1}
 function nextNum(){return hist.reduce((m,x)=>Math.max(m,numOf(x)),0)+1}
+function codeOf(it,s){const d=String((s||{}).district||'').replace(/[^A-Za-zА-Яа-яЁёӨөҮүҢң]/g,'').slice(0,4).toUpperCase();return (d||'ОБЪЕКТ')+(it?numOf(it):nextNum())}
+function curCode(){return codeOf(hist.find(x=>x.id===cur),st)}
 const capF=s=>s?s[0].toUpperCase()+s.slice(1):s;
 function shortTitle(s){try{const fa=G.facts(s||{});const n=capF(G.objName(fa)),z=G.sizeShort(fa);return n+(z?', '+z:'')}catch(e){return 'Объект'}}
 function subLine(s){try{const fa=G.facts(s||{});return [s.district,s.landmark,fa.floor?G.floorStr(fa):''].filter(Boolean).join(' · ')}catch(e){return s&&s.district||''}}
@@ -1453,7 +1463,7 @@ function rowsFor(s){
 }
 function renderView(){{const d=document.getElementById('vdropf');if(d&&renderView._id!==cur){d.hidden=true;const x=document.getElementById('vExtra');if(x){x.hidden=true;document.getElementById('vMoreAct').textContent='Ещё…'}}renderView._id=cur}
   const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const s=it.st||{};
-  $('#vnum').textContent='№ '+numOf(it);$('#vstatus').value=it.status||'sale';
+  $('#vnum').textContent='№ '+numOf(it)+' · «'+codeOf(it,it.st)+'»';$('#vstatus').value=it.status||'sale';
   $('#vtitle').textContent=shortTitle(s);$('#vsub').textContent=subLine(s);
   const pr=$('#vprice');pr.textContent='';const fa=G.facts(s),m=G.money(fa);
   pr.append(document.createTextNode(m||'Цена не указана'));
@@ -1493,12 +1503,14 @@ function renderView(){{const d=document.getElementById('vdropf');if(d&&renderVie
 }
 
 /* ===== Показы ===== */
-const FB={like:'👍',think:'🤔',no:'👎'},FBT={like:'понравилось',think:'думают',no:'не подошло'};
+const FB={like:'👍',think:'🤔',no:'👎',plan:'📅'},FBT={like:'понравилось',think:'думают',no:'не подошло',plan:'запланирован'};
+const tShort=t=>{const d=new Date(t);return d.getHours()===12&&d.getMinutes()===0?'':' в '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const dShort=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 const moneyOf=x=>G.money(G.facts({price:String(x.p),currency:x.c}))||'';
 let shArm=null;
-function renderShows(it){const ul=$('#vshl');ul.textContent='';const sh=[...(it.shows||[])].sort((a,b)=>b.t-a.t);
-  for(const x of sh){const li=document.createElement('li'),sp=document.createElement('span');sp.textContent=`${FB[x.fb]||'🤔'} ${dShort(x.t)}${x.who?' · '+x.who:''}`;
+function renderShows(it){const ul=$('#vshl');ul.textContent='';const all=[...(it.shows||[])].sort((a,b)=>b.t-a.t),sh=all.filter(x=>x.fb!=='plan');
+  for(const x of [...all.filter(x=>x.fb==='plan').sort((a,b)=>a.t-b.t),...sh]){const li=document.createElement('li'),sp=document.createElement('span');sp.textContent=`${FB[x.fb]||'🤔'} ${dShort(x.t)}${tShort(x.t)}${x.who?' · '+x.who:''}${x.fb==='plan'?' · запланирован':''}`;
+    if(x.fb==='plan'){const r=document.createElement('span');r.className='shres';for(const k of ['like','think','no']){const b=document.createElement('button');b.type='button';b.textContent=FB[k];b.setAttribute('aria-label','Итог показа: '+FBT[k]);b.onclick=()=>setMeta(it.id,f=>({shows:(f.shows||[]).map(y=>y.t===x.t&&y.fb==='plan'?{...y,fb:k}:y)}),'Итог показа: '+FBT[k]+'.');r.append(b)}sp.append(r)}
     if(x.c){const sm=document.createElement('small');sm.textContent=x.c;sp.append(sm)}
     const del=document.createElement('button');del.type='button';del.textContent=shArm===x.t?'Точно?':'✕';del.setAttribute('aria-label','Удалить показ');
     del.onclick=()=>{if(shArm!==x.t){shArm=x.t;renderShows(it);setTimeout(()=>{if(shArm===x.t){shArm=null;const f=hist.find(y=>y.id===it.id);if(f)renderShows(f)}},4000);return}
@@ -1507,11 +1519,11 @@ function renderShows(it){const ul=$('#vshl');ul.textContent='';const sh=[...(it.
   const n=sh.length,sum=n?` · ${n}: `+['like','think','no'].filter(k=>sh.some(x=>x.fb===k)).map(k=>FB[k]+' '+sh.filter(x=>x.fb===k).length).join('  '):'';
   $('#vshows h3').textContent='Показы'+sum}
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-$('#shAdd').onclick=()=>{$('#shD').value=todayISO();$('#shW').value='';$('#shC').value='';$('#shF').value='like';$('#vshf').hidden=false;$('#shAdd').hidden=true;try{$('#shW').focus()}catch(e){}};
+$('#shAdd').onclick=()=>{$('#shD').value=todayISO();$('#shT').value='';$('#shW').value='';$('#shC').value='';$('#shF').value='like';$('#vshf').hidden=false;$('#shAdd').hidden=true;try{$('#shW').focus()}catch(e){}};
 $('#shX').onclick=()=>{$('#vshf').hidden=true;$('#shAdd').hidden=false};
-$('#shSave').onclick=()=>{if(!cur)return;const d=$('#shD').value;let t=Date.now();if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d!==todayISO()){const [y,m,dd]=d.split('-').map(Number);t=new Date(y,m-1,dd,12).getTime()}
+$('#shSave').onclick=()=>{if(!cur)return;const d=$('#shD').value,tm=$('#shT').value;let t=Date.now();if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(d!==todayISO()||tm)){const [y,m,dd]=d.split('-').map(Number);const [hh,mm]=/^\d{2}:\d{2}$/.test(tm)?tm.split(':').map(Number):[12,0];t=new Date(y,m-1,dd,hh,mm).getTime()}
   const rec={t,fb:$('#shF').value,who:$('#shW').value.trim().slice(0,100),c:$('#shC').value.trim().slice(0,300)};
-  $('#vshf').hidden=true;$('#shAdd').hidden=false;setMeta(cur,f=>({shows:[...(f.shows||[]),rec]}),'Показ добавлен.')};
+  $('#vshf').hidden=true;$('#shAdd').hidden=false;setMeta(cur,f=>({shows:[...(f.shows||[]),rec]}),rec.fb==='plan'?`Показ назначен: ${dShort(rec.t)}${tShort(rec.t)}. Утром в этот день бот напомнит.`:'Показ добавлен.')};
 
 /* Собственник: телефоны 2 и 3 по кнопке */
 function ownRows(){const f=$('#f');const v=n=>f&&f.elements['ownerPhone'+n]&&f.elements['ownerPhone'+n].value.trim();
@@ -1555,7 +1567,7 @@ function igPill(x,t,X,Y,bg,ink,size){x.font=IGF(800,size);const w=x.measureText(
 function igCanvas(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;return [c,c.getContext('2d')]}
 function igInfo(){const fa=G.facts(st);const U=s=>String(s||'').toUpperCase();
   const name=G.objName(fa),sub=[G.sizeShort(fa),fa.type!=='house'?G.floorStr(fa):'',fa.district].filter(Boolean).join(' · ');
-  const sig=String(G.SIG||fa.contact||'').trim();
+  const sig=String(G.SIG||fa.contact||'').trim();const code=curCode();
   const fx=[];const cond=fa.condition?String(fa.condition).replace(/\s*\(.*\)$/,''):'';
   if(fa.area&&fa.type!=='plot')fx.push(['📐',G.fmtA(fa.area)+' м²','Площадь']);
   if(fa.land)fx.push(['🌳',G.sot(fa.land),'Участок']);
@@ -1570,7 +1582,7 @@ function igInfo(){const fa=G.facts(st);const U=s=>String(s||'').toUpperCase();
   if(G.utilRu(fa))fx.push(['💡',G.utilRu(fa),'Коммуникации']);
   if(fa.landuse)fx.push(['🏗',G.landRu(fa),'Назначение']);
   const terms=G.terms(fa,true).map(t=>t[0].toUpperCase()+t.slice(1));
-  return {fa,U,name,sub,sig,fx,terms,price:G.money(fa),old:fa.oldPrice?G.moneyN(fa,fa.oldPrice):'',feat:fa.feat.map(s=>s.toLowerCase()),loc:[fa.landmark,fa.nearby?'рядом '+fa.nearby:''].filter(Boolean).join(' · ')}}
+  return {fa,U,name,sub,sig,code,mon:fa.monthly?'от '+G.moneyN(fa,fa.monthly.pay)+' в месяц':'',fx,terms,price:G.money(fa),old:fa.oldPrice?G.moneyN(fa,fa.oldPrice):'',feat:fa.feat.map(s=>s.toLowerCase()),loc:[fa.landmark,fa.nearby?'рядом '+fa.nearby:''].filter(Boolean).join(' · ')}}
 function igBg(x,W,H,T){x.fillStyle=T.bg;x.fillRect(0,0,W,H)}
 function igPrice(x,I,X,Y,maxW,size){if(!I.price)return Y;const s=igFit(x,I.price,maxW-60,v=>IGF(900,v),size,48);const h=s*1.45;const w=x.measureText(I.price).width+s*.7;igRR(x,X,Y,w,h,s*.32);x.fillStyle='#ffd84a';x.fill();x.fillStyle='#101418';x.textBaseline='middle';x.fillText(I.price,X+s*.35,Y+h/2+2);x.textBaseline='alphabetic';
   if(I.old){x.font=IGF(700,Math.round(s*.42));x.fillStyle='rgba(255,255,255,.8)';const ox=X+w+22,oy=Y+h/2+s*.15;if(ox+x.measureText(I.old).width<X+maxW){x.fillText(I.old,ox,oy);const ow=x.measureText(I.old).width;x.fillRect(ox,oy-s*.15,ow,4)}}
@@ -1581,7 +1593,8 @@ function igCoverSlide(I,bmp,T,W,H,more){const [c,x]=igCanvas(W,H);
   let g=x.createLinearGradient(0,0,0,260);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,260);
   g=x.createLinearGradient(0,H*.42,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.45,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.88)');x.fillStyle=g;x.fillRect(0,H*.42,W,H*.58);
   const pad=64,top=igFmt==='story'?250:64;
-  igPill(x,I.old?'🔻 ЦЕНА СНИЖЕНА':'ПРОДАЁТСЯ',pad,top,'#ffd84a','#101418',30);
+  const pw=igPill(x,I.old?'🔻 ЦЕНА СНИЖЕНА':'ПРОДАЁТСЯ',pad,top,'#ffd84a','#101418',30);
+  if(I.mon){x.font=IGF(800,30);const t='🏦 '+I.mon;if(pad+pw+14+x.measureText(t).width+40<W-pad)igPill(x,t,pad+pw+14,top,'#fff','#101418',30);else igPill(x,t,pad,top+72,'#fff','#101418',30)}
   let y=H-(igFmt==='story'?300:72);
   x.fillStyle='rgba(255,255,255,.85)';
   if(I.sig){x.font=IGF(600,30);const s=igWrap(x,I.sig,W-pad*2-(more?190:0),1)[0];x.fillText(s,pad,y)}
@@ -1624,7 +1637,7 @@ function igContactSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H);x.fillStyle='#ffd
     if(rest[1]){x.font=IGF(600,34);x.fillStyle='#a3acb6';x.fillText(rest.slice(1).join(' · '),pad+50,cy);cy+=60}
     if(phone){x.fillStyle='#ffd84a';igFit(x,'📞 '+phone,W-pad*2-100,v=>IGF(900,v),60,34);x.fillText('📞 '+phone,pad+50,y+ch-52)}
     y+=ch+60}
-  x.fillStyle='#101418';x.font=IGF(800,40);x.fillText('📩 Пишите в директ',pad,y);y+=60;
+  x.fillStyle='#101418';{const t=I.code?'📩 Напишите «'+I.code+'» в директ'+(/\d{3}/.test(I.sig)?' или WhatsApp':''):'📩 Пишите в директ';igFit(x,t,W-pad*2,v=>IGF(800,v),40,26);x.fillText(t,pad,y)}y+=60;
   const by=H-(igFmt==='story'?330:110);
   if(bmp&&by-60-y>220){const py=y+10,phh=by-60-py;x.save();igRR(x,pad,py,W-pad*2,phh,36);x.clip();igImg(x,bmp,pad,py,W-pad*2,phh);x.restore()}x.font=IGF(600,30);x.fillStyle='rgba(16,20,24,.7)';const ol=[I.name,I.fa.district,I.price].filter(Boolean).join(' · ');x.fillText(igWrap(x,ol,W-pad*2,1)[0],pad,by);
   return c}
@@ -1660,6 +1673,31 @@ $('#igGo').onclick=async()=>{const cap=igCaption(),ok=copySync(cap);const say=m=
     catch(e){say(typeof errText==='function'?errText(e):'Не получилось отправить.');b.textContent='Прислать в чат с ботом'}finally{b.disabled=false}return}
   say('Нажмите на картинку и удерживайте, чтобы сохранить её.'+(ok?' Подпись к посту скопирована.':''))};
 
+/* Показ сегодня одним нажатием */
+for(const b of $$('#shq button'))b.onclick=()=>{if(!cur)return;const fb=b.dataset.fb;const day=new Date().toDateString();let hit=false;setMeta(cur,f=>{const sh=[...(f.shows||[])];const i=sh.findIndex(x=>x.fb==='plan'&&new Date(x.t).toDateString()===day);if(i>=0){sh[i]={...sh[i],fb};hit=true}else sh.push({t:Date.now(),fb,who:'',c:''});return {shows:sh}},`Показ записан: ${FB[fb]} ${FBT[fb]}. Комментарий можно добавить через «+ Записать».`)};
+/* Задаток и продажа: дата, суммы, комиссия */
+function dealAsk(v){const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const d=it.deal||{},box=$('#vdeal');
+  box.hidden=false;box.dataset.v=v;$('#vdealT').textContent=v==='deposit'?'Задаток: сумма и дата сделки':'Продано: цена сделки и комиссия';
+  $('#dlA').placeholder=v==='deposit'?'Сумма задатка':'Цена сделки';$('#dlA').value=v==='deposit'?(d.dep||''):(d.final||G.num(it.st&&it.st.price)||'');
+  $('#dlB').type=v==='deposit'?'date':'text';$('#dlB').inputMode=v==='deposit'?'none':'decimal';$('#dlB').placeholder=v==='deposit'?'':'Комиссия агентства';
+  $('#dlB').value=v==='deposit'?(d.dealOn?(t=>{const z=new Date(t);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')})(d.dealOn):''):(d.comm||'');$('#dlBL').textContent=v==='deposit'?'Дата сделки':'Комиссия агентства';
+  try{box.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+const dnum=v=>{const n=parseFloat(String(v||'').replace(/[\s ]/g,'').replace(',','.').replace(/к$/i,'e3'));return isFinite(n)&&n>0?Math.round(n):null};
+$('#dlX').onclick=()=>{$('#vdeal').hidden=true};
+$('#dlOk').onclick=()=>{const v=$('#vdeal').dataset.v;if(!cur)return;const a=dnum($('#dlA').value),bv=$('#dlB').value;const now=Date.now();
+  setMeta(cur,f=>{const d={...(f.deal||{})};if((f.st&&f.st.currency)==='som')d.cur='som';
+    if(v==='deposit'){if(a)d.dep=a;d.depAt=d.depAt||now;if(/^\d{4}-\d{2}-\d{2}$/.test(bv)){const [y,m,dd]=bv.split('-').map(Number);d.dealOn=new Date(y,m-1,dd,12).getTime()}}
+    else{if(a)d.final=a;const c=dnum(bv);if(c)d.comm=c;d.soldAt=d.soldAt||now}
+    return {deal:d}},v==='deposit'?'Задаток записан.':'Сделка записана.');$('#vdeal').hidden=true};
+function renderDeal(it){const d=it.deal||{},el=$('#vdealc'),L=[];const m=n=>G.moneyN({cur:d.cur==='som'?'сом':'$'},n);
+  if(d.dep)L.push('Задаток: '+m(d.dep)+(d.depAt?' ('+dShort(d.depAt)+')':''));if(d.dealOn)L.push('Сделка назначена: '+dShort(d.dealOn));
+  if(d.final)L.push('Цена сделки: '+m(d.final));if(d.comm)L.push('Комиссия: '+m(d.comm));
+  if(d.soldAt&&it.created)L.push('Продано за '+Math.max(1,Math.round((d.soldAt-it.created)/DAY))+' дн. с момента добавления');
+  el.hidden=!L.length;$('#vdealv').textContent=L.join('\n')}
+$('#vdealE').onclick=()=>{const it=cur&&hist.find(x=>x.id===cur);if(it)dealAsk(it.status==='sold'?'sold':'deposit')};
+for(const id of ['vstatus','mstatus']){const el=$('#'+id);el.onchange=()=>{const v=el.value;if(cur)setMeta(cur,f=>({status:v,slog:[...(f.slog||[]),{s:v,t:Date.now()}].slice(-30)}),'Статус: '+stName(v).toLowerCase()+'.');if(v==='deposit'||v==='sold'){if(document.body.dataset.screen!=='view')screen('view');setTimeout(()=>dealAsk(v),60)}}}
+{const _rvD=renderView;renderView=function(){const r=_rvD.apply(this,arguments);const it=cur&&hist.find(x=>x.id===cur);if(it)renderDeal(it);return r}}
+
 /* ===== Отчёт собственнику ===== */
 function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
   L.push(`Отчёт по объекту № ${numOf(it)}`);L.push(shortTitle(s)+(s.district?', '+s.district:''));L.push('');
@@ -1669,7 +1707,7 @@ function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
   if(it.created){const d=Math.max(0,Math.floor((Date.now()-it.created)/DAY));L.push(d?`В работе: ${d} ${pl(d,'день','дня','дней')} (с ${dShort(it.created)})`:'В работе: с сегодняшнего дня')}
   const pb=it.pub||{},pubs=PUBS.filter(([x])=>pb[x]).map(([x,t])=>`${t} (${ago(pb[x])==='сегодня'?'сегодня':ago(pb[x])==='вчера'?'вчера':ago(pb[x])+' назад'})`);
   L.push('Реклама: '+(pubs.length?pubs.join(', '):'готовим публикацию'));
-  const sh=[...(it.shows||[])].sort((a,b)=>a.t-b.t);
+  const sh=[...(it.shows||[])].filter(x=>x.fb!=='plan').sort((a,b)=>a.t-b.t);
   if(sh.length){L.push('');L.push(`Показы: ${sh.length}. `+['like','think','no'].filter(k=>sh.some(x=>x.fb===k)).map(k=>`${FBT[k]} ${sh.filter(x=>x.fb===k).length}`).join(', ')+'.');
     for(const x of sh.slice(-5).reverse())L.push(`• ${dShort(x.t)}: ${FBT[x.fb]||'думают'}${x.c?', «'+x.c+'»':''}`)}
   else{L.push('');L.push('Показов пока не было.')}
@@ -1844,7 +1882,7 @@ function renderHist(){
   const norm=s=>String(s).toLowerCase().replace(/[\s\u00a0]/g,'');
   const TN={flat:'квартира',house:'дом',plot:'участок сотки',commercial:'помещение офис'};
   let qq=norm(q).replace(/^#/,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
-  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>String(it.st?.['ownerPhone'+i]||'').replace(/\D/g,'')).join(' '));
+  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>String(it.st?.['ownerPhone'+i]||'').replace(/\D/g,'')).join(' '));
   const list=sortList([...hist].filter(passFilter).filter(it=>!qq||hay(it).includes(qq)));
   $('#hn').textContent=hist.length?'· '+hist.length:'';
   for(const it of list){
@@ -1958,8 +1996,10 @@ function cleanItem(x){
   if(x.res&&typeof x.res==='object'&&!Array.isArray(x.res))it.res=x.res;
   if(Array.isArray(x.ed))it.ed=x.ed.filter(v=>typeof v==='string');
   if(['sale','deposit','sold','off'].includes(x.status))it.status=x.status;
-  if(Array.isArray(x.shows))it.shows=x.shows.filter(v=>v&&typeof v.t==='number'&&isFinite(v.t)).slice(-100).map(v=>({t:v.t,fb:['like','think','no'].includes(v.fb)?v.fb:'think',who:String(v.who||'').slice(0,100),c:String(v.c||'').slice(0,300)}));
+  if(Array.isArray(x.shows))it.shows=x.shows.filter(v=>v&&typeof v.t==='number'&&isFinite(v.t)).slice(-100).map(v=>({t:v.t,fb:['like','think','no','plan'].includes(v.fb)?v.fb:'think',who:String(v.who||'').slice(0,100),c:String(v.c||'').slice(0,300)}));
   if(Array.isArray(x.ph))it.ph=x.ph.filter(v=>v&&typeof v.t==='number'&&typeof v.p==='number'&&isFinite(v.p)).slice(-30).map(v=>({t:v.t,p:v.p,c:v.c==='som'?'som':'usd'}));
+  if(x.deal&&typeof x.deal==='object'&&!Array.isArray(x.deal)){const d={};for(const y of ['dep','final','comm'])if(typeof x.deal[y]==='number'&&isFinite(x.deal[y]))d[y]=x.deal[y];for(const y of ['depAt','dealOn','soldAt'])if(typeof x.deal[y]==='number'&&isFinite(x.deal[y]))d[y]=x.deal[y];if(x.deal.cur==='som')d.cur='som';it.deal=d}
+  if(Array.isArray(x.slog))it.slog=x.slog.filter(v=>v&&typeof v.t==='number'&&['sale','deposit','sold','off'].includes(v.s)).slice(-30).map(v=>({s:v.s,t:v.t}));
   if(x.pub&&typeof x.pub==='object'){const pb={};for(const y of ['house','lalafo','insta'])if(typeof x.pub[y]==='number'&&isFinite(x.pub[y]))pb[y]=x.pub[y];it.pub=pb}
   return it;
 }
@@ -2019,7 +2059,7 @@ function shareScreen(tx,withPhotos){
 } /* подписанные ссылки на фото объекта, ставит блок сервера */
 function handoffURL(extra){
   const o={};for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
-  const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];if(G.SIG)s.contact=G.SIG;
+  const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];if(G.SIG)s.contact=G.SIG;s.code=curCode();
   const ph=handoffPhotos&&handoffPhotos();
   return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o,...(ph?{ph}:{}),...(extra||{})}));
 }
@@ -2130,7 +2170,7 @@ if(CS){
       const keys=parts.map((_,i)=>`v_${s}_${ver}_${i}_${parts.length}`);
       try{
         /* новая версия под новыми ключами, старую удаляем только после успеха */
-        for(let i=0;i<parts.length;i++)await cs('setItem',keys[i],parts[i]);
+        for(let i=0;i<parts.length;i++){await cs('setItem',keys[i],parts[i]);kv.set(keys[i],parts[i])}
         const old=c?c.keys.filter(x=>!keys.includes(x)):[];
         cloud.set(s,{ver,keys});
         if(tomb.has(s)){await cs('removeItem','d_'+s);tomb.delete(s)}
@@ -2155,10 +2195,16 @@ if(CS){
   const PDEL='lg.pdel';let pdel=new Set();try{pdel=new Set(JSON.parse(localStorage.getItem(PDEL)||'[]'))}catch(e){}
   const savePdel=()=>{try{localStorage.setItem(PDEL,JSON.stringify([...pdel]))}catch(e){}};
   const _di=delItem;delItem=async function(id){if(armed===id){pdel.add(id);savePdel()}return _di(id)};
+  /* Ключи v_ не меняются (версия в имени): читаем из облака только новые */
+  const kv=new Map();
   async function pullOnce(){
     const keys=(await cs('getKeys'))||[];
-    const vals={};const need=keys.filter(x=>/^(v|h|d)_/.test(x));
-    for(let i=0;i<need.length;i+=50)Object.assign(vals,await cs('getItems',need.slice(i,i+50)));
+    const need=keys.filter(x=>/^(v|h|d)_/.test(x)),ks=new Set(need);
+    for(const x of [...kv.keys()])if(!ks.has(x))kv.delete(x);
+    const fetch1=need.filter(x=>!kv.has(x)||x.startsWith('d_'));
+    for(let i=0;i<fetch1.length;i+=50){const got=await cs('getItems',fetch1.slice(i,i+50))||{};for(const x in got)kv.set(x,got[x])}
+    const vals={};for(const x of need)vals[x]=kv.get(x);
+    const sid=new Map(hist.map(it=>[safe(it.id),it.id]));
     const groups=new Map();
     const add=(s,ver,rank,i,n,x)=>{const g=groups.get(s)||new Map();const v=g.get(ver)||{n,p:{},keys:[],rank};v.p[i]=vals[x];v.keys.push(x);g.set(ver,v);groups.set(s,g)};
     for(const x of need){
@@ -2171,6 +2217,7 @@ if(CS){
       const vers=[...g.entries()].sort((a,b)=>b[1].rank-a[1].rank);let chosen=null;
       for(const [ver,v] of vers){
         if(chosen){v.keys.forEach(x=>junk.add(x));continue}
+        {const kc=cloud.get(s);if(kc&&kc.ver===ver&&sid.has(s)&&merged.has(sid.get(s))){chosen={ver,keys:v.keys,it:merged.get(sid.get(s)),same:true};continue}}
         let it=null;try{let js='';for(let i=0;i<v.n;i++){if(typeof v.p[i]!=='string')throw 0;js+=v.p[i]}it=JSON.parse(js)}catch(e){}
         if(!it||!it.id||!it.st){v.keys.forEach(x=>junk.add(x));continue}
         chosen={ver,keys:v.keys,it};
@@ -2429,7 +2476,7 @@ if(TG&&CS&&TG.initData){
   }
   /* ===== Утренние напоминания и резервная копия ===== */
   let remOff=false,stateSent='',stT=null;
-  const stateNow=()=>JSON.stringify({items:hist.map(it=>({n:numOf(it),title:shortTitle(it.st),status:it.status||'sale',pub:it.pub||{},created:it.created||0})),off:remOff});
+  const stateNow=()=>JSON.stringify({items:hist.map(it=>({n:numOf(it),title:shortTitle(it.st),status:it.status||'sale',pub:it.pub||{},created:it.created||0,sv:(it.shows||[]).filter(x=>x.fb==='plan'&&x.t>Date.now()-12*3600000).map(x=>x.t).sort().slice(0,5),deal:it.deal&&it.deal.dealOn||0})),off:remOff});
   const pushState=()=>{if(!API||!tgReady)return;clearTimeout(stT);stT=setTimeout(()=>{const js=stateNow();if(js===stateSent)return;
     const body=JSON.parse(js);body.app=location.origin+location.pathname;
     api('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(()=>{stateSent=js}).catch(()=>{})},3000)};
