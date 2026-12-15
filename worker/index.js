@@ -65,7 +65,13 @@ async function handle(req, env, url, json, cors) {
       const id = 'p' + Date.now().toString(36);
       let result;
       if (photo) {
-        if (text.length > 1024) { const cut = text.slice(0, 1020); text = cut.slice(0, Math.max(cut.lastIndexOf('\n'), 900)) + '…'; }
+        if (text.length > 1024) {
+          // сокращаем середину, а строки с телефоном риелтора в конце сохраняем
+          const lines = text.split('\n'), tail = lines.filter(l => l.startsWith('📞')).join('\n');
+          const room = 1020 - (tail ? tail.length + 2 : 0);
+          const body = lines.filter(l => !l.startsWith('📞')).join('\n').slice(0, room);
+          text = body.slice(0, Math.max(body.lastIndexOf('\n'), room - 120)) + '…' + (tail ? '\n\n' + tail : '');
+        }
         result = { type: 'photo', id, photo_file_id: photo, ...(text ? { caption: text } : {}) };
       } else {
         if (!text) return json({ ok: false, error: 'empty' }, 400);
@@ -75,7 +81,13 @@ async function handle(req, env, url, json, cors) {
       fd.append('user_id', String(user.id));
       fd.append('result', JSON.stringify(result));
       for (const k of ['allow_user_chats', 'allow_group_chats', 'allow_channel_chats']) fd.append(k, 'true');
-      const r = await tg('savePreparedInlineMessage', fd);
+      let r = await tg('savePreparedInlineMessage', fd);
+      if (!r.ok && photo && !/inline/i.test(r.description || '')) {
+        // фото хранится как документ или недоступно: отправляем хотя бы текст
+        const t2 = String(b.text || '').slice(0, 4000);
+        fd.set('result', JSON.stringify({ type: 'article', id: id + 't', title: t2.split('\n')[0].slice(0, 100) || 'Объявление', input_message_content: { message_text: t2 } }));
+        r = await tg('savePreparedInlineMessage', fd);
+      }
       if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
       return json({ ok: true, id: r.result.id });
     }
