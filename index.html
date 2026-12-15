@@ -1711,8 +1711,6 @@ function reportText(it){const s=it.st||{},fa=G.facts(s),L=[];
   if(sh.length){L.push('');L.push(`Показы: ${sh.length}. `+['like','think','no'].filter(k=>sh.some(x=>x.fb===k)).map(k=>`${FBT[k]} ${sh.filter(x=>x.fb===k).length}`).join(', ')+'.');
     for(const x of sh.slice(-5).reverse())L.push(`• ${dShort(x.t)}: ${FBT[x.fb]||'думают'}${x.c?', «'+x.c+'»':''}`)}
   else{L.push('');L.push('Показов пока не было.')}
-  const fb=sh.filter(x=>x.c).map(x=>x.c.toLowerCase());
-  if(fb.filter(c=>/дорог|цен/.test(c)).length>=2){L.push('');L.push('Покупатели чаще всего говорят о цене. Предлагаю обсудить корректировку.')}
   if(G.SIG){L.push('');L.push(G.SIG)}
   return L.join('\n')}
 $('#vReport').onclick=()=>{const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const t=reportText(it),ok=copySync(t);
