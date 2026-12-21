@@ -72,7 +72,25 @@ async function handle(req, env, url, json, cors) {
       const b = await req.json().catch(() => ({}));
       let text = String(b.text || '').slice(0, 4000);
       const photo = typeof b.photo === 'string' && /^[\w-]{10,250}$/.test(b.photo) ? b.photo : '';
+      const photos = (Array.isArray(b.photos) ? b.photos : []).filter(x => typeof x === 'string' && /^[\w-]{10,250}$/.test(x)).slice(0, 10);
       const id = 'p' + Date.now().toString(36);
+      const save = async (res) => {
+        const f = new FormData();
+        f.append('user_id', String(user.id));
+        f.append('result', JSON.stringify(res));
+        for (const k of ['allow_user_chats', 'allow_group_chats', 'allow_channel_chats']) f.append(k, 'true');
+        return tg('savePreparedInlineMessage', f);
+      };
+      if (photos.length > 1) {
+        /* Несколько фото: одно «богатое» сообщение (Bot API 10.1+) — коллаж из всех фото и текст под ним */
+        const full = String(b.text || '').slice(0, 4000);
+        const paras = full.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => ({ type: 'paragraph', text: x }));
+        const rich = { blocks: [{ type: 'collage', blocks: photos.map(f => ({ type: 'photo', photo: { type: 'photo', media: f } })) }, ...paras] };
+        const r = await save({ type: 'article', id: id + 'r', title: full.split('\n')[0].slice(0, 100) || 'Объявление', input_message_content: { rich_message: rich } });
+        if (r.ok) return json({ ok: true, id: r.result.id, mode: 'album', n: photos.length });
+        if (/inline/i.test(r.description || '')) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
+        /* не принял (старый формат файла и т. п.): ниже обычное сообщение с главным фото */
+      }
       let result;
       if (photo) {
         if (text.length > 1024) {
@@ -99,7 +117,7 @@ async function handle(req, env, url, json, cors) {
         r = await tg('savePreparedInlineMessage', fd);
       }
       if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
-      return json({ ok: true, id: r.result.id });
+      return json({ ok: true, id: r.result.id, mode: JSON.parse(fd.get('result')).type === 'photo' ? 'photo' : 'text' });
     }
 
     if (url.pathname === '/api/upload' && req.method === 'POST') {

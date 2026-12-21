@@ -2507,10 +2507,11 @@ if(TG&&CS&&TG.initData){
   /* Телеграм: главное фото и текст сразу в выбранный чат (окно «Отправить» Телеграма, Bot API 8.0) */
   const canShareMsg=typeof TG.shareMessage==='function'&&TG.isVersionAtLeast('8.0');
   async function tgWithPhoto(){
-    const ph=filesOf().find(f=>f.kind==='photo'),txt=msgText(false),copied=copySync(txt);
+    const all=filesOf().filter(f=>f.kind==='photo'),ph=all[0],txt=msgText(false),copied=copySync(txt);
     say('Готовлю сообщение…');
-    try{const j=await (await api('/api/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:ph?ph.fid:'',text:txt})})).json();
-      TG.shareMessage(j.id,ok=>say(ok?'Отправлено.':'Не отправлено.'+(copied?' Текст скопирован.':'')));say(ph?'Выберите чат: туда уйдут главное фото и текст.':'Выберите чат: туда уйдёт текст объявления.')}
+    try{const j=await (await api('/api/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:ph?ph.fid:'',photos:all.slice(0,10).map(f=>f.fid),text:txt})})).json();
+      TG.shareMessage(j.id,ok=>say(ok?'Отправлено.':'Не отправлено.'+(copied?' Текст скопирован.':'')));
+      say(j.mode==='album'?`Выберите чат: туда уйдут все фото (${j.n}) и текст одним сообщением.`:j.mode==='photo'?'Выберите чат: туда уйдут главное фото и текст.':'Выберите чат: туда уйдёт текст объявления.')}
     catch(e){const d=String(e&&e.info&&e.info.detail||'');
       say(/inline/i.test(d)?'Чтобы отправлять с фото, включите у бота inline-режим: @BotFather → /setinline → ваш бот → любой текст, например «объявление». Пока текст скопирован.':errText(e)+(copied?' Текст скопирован.':''))}
   }
