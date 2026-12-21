@@ -530,7 +530,8 @@ const G = (() => {
     if (/\d(млн|mln)\.?$/.test(s)) { mult = 1e6; s = s.replace(/(млн|mln)\.?$/, ''); }
     else if (/\d(тыс|к|k)\.?$/.test(s)) { mult = 1000; s = s.replace(/(тыс|к|k)\.?$/, ''); }
     s = s.replace(/^[^\d-]+/, '').replace(/[^\d]+$/, '');
-    if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
+    if (/,/.test(s) && /\./.test(s)) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
     else s = s.replace(',', '.');
     const n = parseFloat(s);
     return isFinite(n) && n > 0 ? n * mult : null;
@@ -541,11 +542,11 @@ const G = (() => {
   const sotWord = n => Number.isInteger(Math.round(n * 10) / 10) ? plural(Math.round(n), 'сотка', 'сотки', 'соток') : 'сотки';
   const sot = n => `${fmtA(n)} ${sotWord(n)}`;
   // Точка в конце своего текста, если там нет . ! ? …
-  const endDot = s => /[.!?…]$/.test(s) ? s : s + '.';
+  const endDot = s => /[.!?…]$/.test(s) || /\p{Extended_Pictographic}\uFE0F?$/u.test(s) ? s : s + '.';
   const isNumSeries = s => /^\d+$/.test(s);
   const OLD_COND = { 'ПСО (предчистовая отделка)': 'ПСО (под самоотделку)' };
   const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const m = n % 10; if (n > 10 && n < 20) return c; if (m > 1 && m < 5) return b; if (m === 1) return a; return c; };
-  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const cap = s => s ? s.replace(/^([^\p{L}\d]*)(\p{L})/u, (m, a, b) => a + b.toUpperCase()) : s;
   const lc = s => s ? (s.length > 1 && /[A-ZА-ЯЁ]/.test(s[1]) ? s : s[0].toLowerCase() + s.slice(1)) : s;
   const pick = (arr, k) => arr[((k % arr.length) + arr.length) % arr.length];
   const clean = s => String(s ?? '').trim().replace(/\s{2,}/g, ' ');
@@ -578,7 +579,7 @@ const G = (() => {
     f.heating = clean(d.heating);
     f.docs = clean(d.docs);
     f.nearby = cleanEnd(d.nearby);
-    f.extra = clean(d.extra).replace(/[\s,;:]+$/, '');
+    f.extra = String(d.extra ?? '').replace(/\r/g, '').split('\n').map(x => x.replace(/[ \t\u00a0]{2,}/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim().replace(/[\s,;:]+$/, '');
     f.contact = clean((typeof G !== 'undefined' && G.SIG) || d.contact);
     f.code = clean(d.code);
     f.wa = /\d[\d\s()+-]{7,}/.test(f.contact || '');
@@ -631,7 +632,7 @@ const G = (() => {
     if (f.type === 'house' && f.land) return [a, sot(f.land)].filter(Boolean).join(', ');
     return a;
   };
-  const floorStr = f => f.floor && f.floors ? `${f.floor}/${f.floors} этаж` : f.floor ? `${f.floor} этаж` : f.floors && f.type === 'house' ? `${f.floors} ${plural(f.floors, 'этаж', 'этажа', 'этажей')}` : '';
+  const floorStr = f => f.floor && f.floors ? `${f.floor}/${f.floors} этаж` : f.floor ? `${f.floor} этаж` : f.floors && f.type === 'house' ? `${f.floors} ${plural(f.floors, 'этаж', 'этажа', 'этажей')}` : f.floors && f.type !== 'plot' ? `${f.floors}-этажный дом` : '';
   const condLower = f => f.condition ? lc(f.condition) : '';
 
   // «свет есть, вода рядом, газа нет»
@@ -649,6 +650,7 @@ const G = (() => {
     }
     if (f.type === 'house' && f.floors) out.push(`Этажность: ${f.floors}`);
     if (f.area && f.type !== 'plot') out.push(`Площадь: ${fmtA(f.area)} м²` + (f.kitchen ? `, кухня ${fmtA(f.kitchen)} м²` : ''));
+    else if (f.kitchen && f.type !== 'plot') out.push(`Кухня: ${fmtA(f.kitchen)} м²`);
     if (f.land) out.push(`Участок: ${sot(f.land)}`);
     if (f.rooms && f.type !== 'plot') out.push(`Комнат: ${f.rooms}`);
     if (f.series) out.push(isNumSeries(f.series) ? `Серия: ${f.series}` : `Тип дома: ${lc(f.series)}`);
@@ -658,7 +660,7 @@ const G = (() => {
     if (f.feat.length) out.push(`Есть: ${f.feat.map(lc).join(', ')}`);
     if (utilRu(f)) out.push(`Коммуникации: ${utilRu(f)}`);
     if (f.landuse) out.push(`Назначение земли: ${landRu(f)}`);
-    if (f.docs) out.push(`Документы: ${f.docs}`);
+    if (f.docs) out.push(f.docs === 'Документы в процессе оформления' ? 'Документы: в процессе оформления' : `Документы: ${f.docs}`);
     return out;
   }
 
@@ -725,10 +727,10 @@ const G = (() => {
     if (f.landmark) loc.push(`Адрес: ${f.landmark}.`);
     if (f.nearby) loc.push(`Рядом: ${f.nearby}.`);
     if (loc.length) p.push(loc.join('\n'));
-    if (f.extra) p.push(cap(endDot(f.extra)));
-    p.push(pick(CLOSE, k)(f));
     // house.kg без эмодзи: убираем их и из того, что ввёл пользователь
-    const noEmo = t => t.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D\u20E3]/gu, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([.,:;!?)])/g, '$1').replace(/ +$/gm, '');
+    const noEmo = t => t.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D\u20E3]/gu, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([.,:;!?)])/g, '$1').replace(/ +$/gm, '').replace(/^ +/gm, '');
+    { const ex = noEmo(f.extra || '').trim(); if (ex) p.push(cap(endDot(ex))); }
+    p.push(pick(CLOSE, k)(f));
     return { title: noEmo(title), text: noEmo(p.join('\n\n')) };
   }
 
@@ -761,7 +763,7 @@ const G = (() => {
     if (f.feat.length) key.push(cap(f.feat.map(lc).join(', ')));
     if (utilRu(f)) key.push(cap(utilRu(f)));
     if (f.landuse) key.push(`Назначение: ${landRu(f)}`);
-    if (f.docs) key.push(`Документы: ${f.docs}`);
+    if (f.docs) key.push(f.docs === 'Документы в процессе оформления' ? 'Документы: в процессе оформления' : `Документы: ${f.docs}`);
     if (key.length) { L.push(''); L.push(key.map(x => '▫️ ' + x).join('\n')); }
     const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `🚶 Рядом: ${f.nearby}` : ''].filter(Boolean);
     if (loc.length) { L.push(''); L.push(loc.join('\n')); }
@@ -819,7 +821,7 @@ if (typeof module !== 'undefined') module.exports = G;
   const fmt = G.fmt;
   const fmtA = G.fmtA, endDot = G.endDot, squash = G.squash, isNum = G.isNumSeries;
   const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const m = n % 10; if (n > 10 && n < 20) return c; if (m > 1 && m < 5) return b; if (m === 1) return a; return c; };
-  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const cap = s => s ? s.replace(/^([^\p{L}\d]*)(\p{L})/u, (m, a, b) => a + b.toUpperCase()) : s;
   const lc = s => s ? (s.length > 1 && /[A-ZА-ЯЁ]/.test(s[1]) ? s : s[0].toLowerCase() + s.slice(1)) : s;
   const pick = (arr, k) => arr[((k % arr.length) + arr.length) % arr.length];
   const map = (m, v) => v ? (m[v] || lc(v)) : '';
@@ -874,7 +876,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (f.price) L.push(`💰 ${money(f)}${f.oldPrice > f.price ? ` (было ${G.moneyN(f, f.oldPrice)})` : ''}`);
     if (f.monthly && f.oldPrice > f.price) L.push(`🏦 ${f.monthly.kind === 'installment' ? 'В рассрочку' : 'В ипотеку'} от ${G.moneyN(f, f.monthly.pay)} в месяц`);
     const row = [sizeRu(f), floorRu(f), f.condition ? lc(f.condition) : ''].filter(Boolean).join(' · ');
-    if (row) L.push(row);
+    if (row) L.push(cap(row));
     const pl = [G.utilRu(f), f.landuse ? 'назначение: ' + G.landRu(f) : ''].filter(Boolean).join(' · ');
     if (pl) L.push(cap(pl.replace(/, /g, ' · ')));
     const tr = G.terms(f, true);
@@ -900,7 +902,7 @@ if (typeof module !== 'undefined') module.exports = G;
     const l = f.land ? `${fmtA(f.land)} сотых` : '';
     return [a, l].filter(Boolean).join(', ');
   }
-  const floorKy = f => f.type !== 'house' && f.floor ? (f.floors ? `${f.floor}/${f.floors} кабат` : `${f.floor}-кабат`) : (f.type === 'house' && f.floors ? `${f.floors} кабаттуу` : '');
+  const floorKy = f => f.type !== 'house' && f.floor ? (f.floors ? `${f.floor}/${f.floors} кабат` : `${f.floor}-кабат`) : (f.floors && f.type !== 'plot' ? `${f.floors} кабаттуу${f.type === 'house' ? '' : ' үй'}` : '');
   const actKy = f => 'Сатылат';
   const moneyKy = f => f.price ? (f.cur === '$' ? '$' + fmt(f.price) : fmt(f.price) + ' сом') : '';
   const KY_UT = { power: 'жарык', water: 'суу', gas: 'газ' };
@@ -944,7 +946,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (f.feat.length) key.push(cap(f.feat.map(x => map(KY_FEAT, x)).join(', ')));
     if (utilKy(f)) key.push(cap(utilKy(f)));
     if (landKy(f)) key.push(`Жердин багыты: ${landKy(f)}`);
-    if (f.docs) key.push(`Документтер: ${map(KY_DOCS, f.docs)}`);
+    if (f.docs) key.push(f.docs === 'Документы в процессе оформления' ? 'Документтер даярдалып жатат' : `Документтер: ${map(KY_DOCS, f.docs)}`);
     if (key.length) { L.push(''); L.push(key.map(x => '▫️ ' + x).join('\n')); }
     const loc = [f.landmark ? `📍 ${f.landmark}` : '', f.nearby ? `🚶 Жанында: ${f.nearby}` : ''].filter(Boolean);
     if (loc.length) { L.push(''); L.push(loc.join('\n')); }
@@ -990,7 +992,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (f.price) L.push(`💰 ${moneyKy(f)}${f.oldPrice > f.price ? ` (мурда ${G.moneyN(f, f.oldPrice)})` : ''}`);
     if (f.monthly && f.oldPrice > f.price) L.push(`🏦 ${f.monthly.kind === 'installment' ? 'Бөлүп төлөө' : 'Ипотека'}: айына ${G.moneyN(f, f.monthly.pay)}`);
     const row = [sizeKy(f), floorKy(f), f.condition ? map(KY_COND, f.condition) : ''].filter(Boolean).join(' · ');
-    if (row) L.push(row);
+    if (row) L.push(cap(row));
     const plk = [utilKy(f), landKy(f) ? 'жердин багыты: ' + landKy(f) : ''].filter(Boolean).join(' · ');
     if (plk) L.push(cap(plk.replace(/, /g, ' · ')));
     if (termsKy(f).length) L.push(cap(termsKy(f).join(' · ')));
@@ -1006,12 +1008,12 @@ if (typeof module !== 'undefined') module.exports = G;
   // Район и ориентир латиницей: иностранцу «Джал» не прочитать
   const TR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',ң:'ng',ө:'o',ү:'u' };
   const KNOWN = { 'центр':'City Center','золотой квадрат':'Golden Square','мкр':'md.','микрорайон':'md.' };
-  const tr = s => !s || !/[а-яёңөү]/i.test(s) ? s : s.replace(/золотой квадрат|центр|микрорайон|мкр/gi, m => KNOWN[m.toLowerCase()]).replace(/[а-яёңөү]/gi, c => { const l = c.toLowerCase(), t = TR[l] ?? c; return c === l ? t : t.charAt(0).toUpperCase() + t.slice(1); });
+  const tr = s => !s || !/[а-яёңөү]/i.test(s) ? s : s.replace(/(?<![а-яёңөүa-z])(золотой квадрат|центр|микрорайон|мкр)(?![а-яёңөүa-z])/gi, m => KNOWN[m.toLowerCase()]).replace(/[а-яёңөү]/gi, c => { const l = c.toLowerCase(), t = TR[l] ?? c; return c === l ? t : t.charAt(0).toUpperCase() + t.slice(1); });
   const factsEn = d => { const f = G.facts(d); f.district = tr(f.district); f.landmark = tr(f.landmark); f.code = String(f.code || '').replace(/[а-яёңөү]/gi, c => TR[c.toLowerCase()] ?? c).toUpperCase(); return f; };
   const fmtEn = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const numEn = n => { const [i, d] = (Math.round(n * 10) / 10).toString().split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + d : ''); };
   const endDot = G.endDot, squash = G.squash, isNum = G.isNumSeries;
-  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const cap = s => s ? s.replace(/^([^\p{L}\d]*)(\p{L})/u, (m, a, b) => a + b.toUpperCase()) : s;
   const pick = (arr, k) => arr[((k % arr.length) + arr.length) % arr.length];
   const map = (m, v) => v ? (m[v] || v) : '';
 
@@ -1033,7 +1035,7 @@ if (typeof module !== 'undefined') module.exports = G;
     const l = f.land ? `${fmtEn(f.land * 100)} m² (${numEn(f.land)} ${f.land <= 1 ? 'sotka' : 'sotkas'})` : '';
     return [a, l].filter(Boolean).join(', ');
   }
-  const floor = f => f.type !== 'house' && f.floor ? (f.floors ? `floor ${f.floor} of ${f.floors}` : `floor ${f.floor}`) : (f.type === 'house' && f.floors ? `${f.floors} ${f.floors === 1 ? 'story' : 'stories'}` : '');
+  const floor = f => f.type !== 'house' && f.floor ? (f.floors ? `floor ${f.floor} of ${f.floors}` : `floor ${f.floor}`) : (f.type === 'house' && f.floors ? `${f.floors} ${f.floors === 1 ? 'story' : 'stories'}` : f.floors && f.type !== 'plot' ? `${f.floors}-storey building` : '');
   const series = f => !f.series ? '' : isNum(f.series) ? `series ${f.series}` : map(EN_SERIES, f.series);
   const money = f => f.price ? (f.cur === '$' ? '$' + fmtEn(f.price) : fmtEn(f.price) + ' KGS') : '';
   const EN_UT = { power: 'electricity', water: 'water', gas: 'gas' };
@@ -1064,7 +1066,7 @@ if (typeof module !== 'undefined') module.exports = G;
   const dwEn = f => f.district ? ' · ' + U(f.district) : '';
   function lalafoEn(d, k = 0) {
     const f = factsEn(d), L = [];
-    const title = [cap(name(f)), szEn(f), floor(f), f.district].filter(Boolean).join(', ');
+    const title = [cap(name(f)), f.type === 'house' ? [f.area ? `${numEn(f.area)} m²` : '', f.land ? size({ ...f, area: null }) : ''].filter(Boolean).join(' + ') : szEn({ ...f, kitchen: null }), floor(f), f.district].filter(Boolean).join(', ');
     L.push(`${G.ICON[f.type]} ${act(f)}: ${name(f)}${f.district ? ', ' + f.district : ''}`);
     if (subEn(f)) L.push(subEn(f));
     L.push('');
@@ -1124,7 +1126,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (f.price) L.push(`💰 ${money(f)}${f.oldPrice > f.price ? ` (was ${moneyNE(f, f.oldPrice)})` : ''}`);
     if (f.monthly && f.oldPrice > f.price) L.push(`🏦 ${f.monthly.kind === 'installment' ? 'Installments' : 'Mortgage'} from ${moneyNE(f, f.monthly.pay)}/month`);
     const row = [size(f), floor(f), f.condition ? map(EN_COND, f.condition) : ''].filter(Boolean).join(' · ');
-    if (row) L.push(row);
+    if (row) L.push(cap(row));
     const ple = [util(f), land(f) ? 'land use: ' + land(f) : ''].filter(Boolean).join(' · ');
     if (ple) L.push(cap(ple.replace(/, /g, ' · ')));
     if (terms(f).length) L.push(cap(terms(f).join(' · ')));
@@ -1179,6 +1181,7 @@ function fill(){
   for(const el of f.elements){if(!el.name)continue;if(el.type==='checkbox')el.checked=!!st[el.name];else el.value=st[el.name]??''}
   for(const c of $$('#feat input'))c.checked=(st.feat||[]).includes(c.value);
   if(!st.currency)f.elements.currency.value='usd';
+  if(!st.mkind&&f.elements.mkind)f.elements.mkind.value='mortgage';
 }
 function read(){
   const d={deal:st.deal,type:st.type};
@@ -1230,6 +1233,9 @@ function render(){
 function count(){const n=$('#text').value.length,ig=/^insta/.test(String(tab||''))&&n>2200;$('#cnt').textContent='Текст · '+n+' '+pl(n,'знак','знака','знаков')+(ig?' · Instagram обрежет после 2200':'');$('#cnt').style.color=ig?'#c0392b':''}
 function update(){const _n={...st,...read()};if(JSON.stringify(_n)===JSON.stringify(st))return;try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}st=_n;st.example=st.example&&!dirty?true:false;unsaved=true;save();show();gen(true);saveEd();$('#st').textContent=''}
 let dirty=false;
+/* валюта, вписанная в цену («4 500 000 сом», «$82 000»), переключает выбор валюты */
+f.elements.price&&f.elements.price.addEventListener('input',()=>{const v=String(f.elements.price.value).toLowerCase(),c=f.elements.currency;if(!c)return;
+  if(/(сом|som|kgs)\.?\s*$/.test(v))c.value='som';else if(/\$|usd|долл/.test(v))c.value='usd'});
 f.addEventListener('input',e=>{if(e.target&&(e.target.id==='quick'||e.target.type==='file'))return;dirty=true;update()});
 f.addEventListener('change',e=>{if(e.target&&(e.target.id==='quick'||e.target.type==='file'))return;dirty=true;update()});
 f.addEventListener('submit',e=>e.preventDefault());
@@ -1358,7 +1364,7 @@ function parseQuick(raw){
   take(new RegExp(NUM+'\\s*(\\$|долл[а-я]*|usd|у\\.?\\s?е\\.?|сом[а-я]*|kgs)'),m=>{price(n(m[1]))})||
   take(/(?<![\d.,])(\d{1,3}(?:[  ]\d{3})+|\d{5,})(?![\d.,])/,m=>{price(n(m[1]))});
   take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*(м2|м²|кв\\.?\\s*м\\.?|кв\\.?|м'+NW+')'),m=>{p.area=m[1].replace(',','.')});
-  if(p.price)p.currency=cur||'usd';
+  if(p.price)p.currency=cur||(p.price>=1e6?'som':'usd'); /* миллион и больше без значка: это сомы */
   const sm=s.match(/(10[4-7])\s*-?\s*(сер[а-я]*)|сер[а-я]*\s*(10[4-7])/);if(sm)p.series=sm[1]||sm[3];
   else if(/элит/.test(s))p.series='Элитка';else if(/хрущ/.test(s))p.series='Хрущёвка';else if(/сталин/.test(s))p.series='Сталинка';else if(/малосем/.test(s))p.series='Малосемейка';
   if(/евро/.test(s))p.condition='Евроремонт';else if(/хорош[а-я]*\s*ремонт/.test(s))p.condition='Хороший ремонт';else if(/средн[а-я]*\s*ремонт/.test(s))p.condition='Средний ремонт';
@@ -1381,7 +1387,7 @@ $('#quickgo').onclick=()=>{
   if(!raw){note.hidden=false;note.textContent='Напишите объект одной строкой, например: 2к 65м 5/9 Джал 82к евро ипотека.';return}
   const {p,got}=parseQuick(raw);
   if(!got.length){note.hidden=false;note.textContent='Не удалось ничего распознать. Пример: 2к 65м 5/9 Джал 82к евро ипотека.';return}
-  if(cur){st={...st,...p,example:false};dirty=true;fill();update();note.hidden=false;note.textContent='Обновлено в этом объекте: '+got.join(', ')+'. Проверьте поля и сохраните. Для нового объекта нажмите «Новый объект».';return}
+  if(cur){st={...st,...p,example:false};dirty=true;fill();try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}unsaved=true;save();show();gen(true);saveEd();note.hidden=false;note.textContent='Обновлено в этом объекте: '+got.join(', ')+'. Проверьте поля и сохраните. Для нового объекта нажмите «Новый объект».';return}
   const keep={contact:st.contact||''};for(const x of ['mkind','mdown','mrate','myears','tags','note',...OWNER_KEYS])if(st[x])keep[x]=st[x];
   cur=null;armed=null;st={...EMPTY,...keep,...p,example:false};dirty=true;k=0;pics=[];updPics();res={};ed=new Set();stale=new Set();
   fill();update();renderHist();
@@ -1443,13 +1449,13 @@ function edHead(){
   const ms=$('#mstatus');ms.hidden=!it;if(it)ms.value=it.status||'sale';
 }
 $('#mstatus').onchange=()=>{if(cur)setMeta(cur,{status:$('#mstatus').value},'Статус: '+stName($('#mstatus').value).toLowerCase()+'.')};
-$('#toList').onclick=()=>screen(cur&&hist.some(x=>x.id===cur)?'view':'home');
+$('#toList').onclick=()=>screen(cur&&hist.some(x=>x.id===cur)?'view':(newFrom==='list'?'list':'home'));
 $('#toHome').onclick=()=>screen('home');
 $('#vBack').onclick=()=>screen(viewFrom);
 $('#vBackEd').onclick=()=>{etab('data');screen('edit')};
-$('#goBase').onclick=()=>{flt='all';tagF='';screen('list')};
+$('#goBase').onclick=()=>{flt='all';tagF='';$('#hq').value='';screen('list')};
 $('#goNew').onclick=()=>$('#newobj').click();
-$('#vEdit').onclick=()=>{etab('data');screen('edit');$('#st').textContent='Поправьте данные и нажмите «Сохранить».'};
+$('#vEdit').onclick=()=>{etab('data');screen('edit')};
 $('#vTexts').onclick=()=>{screen('edit');etab('texts')};
 $('#vShare').onclick=()=>openShare(cur);
 $('#vCopy').onclick=()=>{if(cur)copyItem(cur)};
@@ -1590,11 +1596,11 @@ ownRows();
 $('#vDrop').onclick=()=>{if(unsaved){$('#st').textContent='Сначала сохраните или отмените правки этого объекта.';return}
   $('#vdropf').hidden=false;$('#vdropIn').value='';$('#vdropIn').placeholder=st.price?'Сейчас '+G.money(G.facts(st)):'Новая цена';try{$('#vdropIn').focus()}catch(e){}};
 $('#vdropX').onclick=()=>{$('#vdropf').hidden=true};
-$('#vdropOk').onclick=async()=>{const n=Math.round(parseFloat(String($('#vdropIn').value).replace(/[\s ]/g,'').replace(',','.').replace(/к$/i,'e3'))||0);
-  const was=parseFloat(String(st.price||'').replace(/[\s ]/g,''))||0;
+$('#vdropOk').onclick=async()=>{const n=Math.round(G.num($('#vdropIn').value)||0);
+  const was=G.num(st.price)||0;
   if(!n){$('#st').textContent='Введите новую цену цифрами.';return}
   if(was&&n>=was){$('#st').textContent='Новая цена должна быть ниже нынешней.';return}
-  const op=parseFloat(String(st.oldPrice||'').replace(/[\s ]/g,''))||0;
+  const op=G.num(st.oldPrice)||0;
   st={...st,price:String(n),oldPrice:String(op>was?op:was)};$('#vdropf').hidden=true;fill();dirty=true;save();unsaved=true;gen();
   await $('#save').onclick();$('#st').textContent=`Цена снижена до ${G.money(G.facts(st))}. В текстах будет «было ${G.moneyN(G.facts(st),op>was?op:was)}».`};
 /* Редкие действия карточки: под «Ещё…» */
@@ -1673,7 +1679,7 @@ function igFactsSlide(I,bmp,T,W,H){const [c0,x0]=igCanvas(W,H);igBg(x0,W,H,T);co
   y+=Math.ceil(fx.length/2)*(ch+gap)+18;
   if(I.feat.length){x.font=IGF(700,28);let cx=pad;for(const t of I.feat.slice(0,8)){const w=x.measureText(t).width+44;if(cx+w>W-pad){cx=pad;y+=66}if(y>H-300)break;igRR(x,cx,y,w,54,27);x.fillStyle=igTheme==='light'?'#fff3c4':'rgba(255,216,74,.18)';x.fill();x.fillStyle=T.ink;x.textBaseline='middle';x.fillText(t,cx+22,y+28);x.textBaseline='alphabetic';cx+=w+12}y+=86}
   if(I.loc&&y<H-260){x.font=IGF(600,32);x.fillStyle=T.ink;for(const l of igWrap(x,'📍 '+I.loc,W-pad*2,2)){y+=6;x.fillText(l,pad,y+30);y+=44}}
-  const by=Math.min(H-(igFmt==='story'?420:200),y+40);igRR(x,pad,by,W-pad*2,128,32);x.fillStyle='#ffd84a';x.fill();x.fillStyle='#101418';x.textBaseline='middle';
+  const by=Math.min(H-(igFmt==='story'?420:200),y+40);if(I.price||I.terms.length){igRR(x,pad,by,W-pad*2,128,32);x.fillStyle='#ffd84a';x.fill()}x.fillStyle='#101418';x.textBaseline='middle';
   if(I.price){igFit(x,I.price,(W-pad*2)*.55,v=>IGF(900,v),64,36);x.fillText(I.price,pad+36,by+66)}
   const tr=I.terms.join(' · ');if(tr){x.font=IGF(700,30);x.textAlign='right';x.fillText(tr,W-pad-36,by+66);x.textAlign='left'}x.textBaseline='alphabetic';
   {const top=igFmt==='story'?260:96,off=Math.max(0,(H-(by+128)-(igFmt==='story'?250:0)-top+ (igFmt==='story'?0:0))/2);x0.drawImage(c,0,Math.round(off));c.width=c.height=0}
@@ -1715,7 +1721,7 @@ function igStatusSlide(I,bmp,W,H){const [c,x]=igCanvas(W,H);const pad=64;
     y-=h+40}
   const ph=I.price?Math.round(igFit(x,I.price,W-pad*2-60,v=>IGF(900,v),112,48)*1.45):0;
   if(ph){igPrice(x,I,pad,y-ph,W-pad*2,112);y-=ph+36}
-  const chips=I.fx.filter(f=>['📐','🌳','🚪','🏢','🏠','✨'].includes(f[0])).slice(0,4).map(f=>f[0]==='🚪'?'🚪 '+f[1]+' '+f[2].toLowerCase():f[0]==='🏢'?'🏢 '+f[1]+' эт.':f[0]+' '+f[1]);
+  const chips=I.fx.filter(f=>['📐','🌳','🚪','🏢','🏠','✨'].includes(f[0])).slice(0,4).map(f=>f[0]==='🚪'?'🚪 '+f[1]+' '+f[2].toLowerCase():f[0]==='🏢'?'🏢 '+f[1]+' эт.':f[0]==='🏠'?'🏠 '+f[1]+' '+f[2].toLowerCase():f[0]+' '+f[1]);
   if(chips.length){x.font=IGF(800,34);const rows=[[]];let w=0;for(const t of chips){const cw=x.measureText(t).width+48;if(w+cw>W-pad*2&&rows[rows.length-1].length){rows.push([]);w=0}rows[rows.length-1].push([t,cw]);w+=cw+14}
     for(let r=rows.length-1;r>=0;r--){let cx=pad;const yy=y-68;for(const [t,cw] of rows[r]){igRR(x,cx,yy,Math.min(cw,W-pad*2),68,34);x.fillStyle='rgba(255,255,255,.16)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(igClip(x,t,W-pad*2-48),cx+24,yy+36);x.textBaseline='alphabetic';cx+=cw+14}y-=82}
     y-=14}
@@ -1796,9 +1802,10 @@ $('#dlOk').onclick=()=>{const v=$('#vdeal').dataset.v;if(!cur)return;const a=dnu
     return {deal:d}},v==='deposit'?'Задаток записан.':'Сделка записана.');$('#vdeal').hidden=true};
 function renderDeal(it){const d=it.deal||{},el=$('#vdealc'),L=[];const m=n=>G.moneyN({cur:d.cur==='som'?'сом':'$'},n);
   if(d.dep)L.push('Задаток: '+m(d.dep)+(d.depAt?' ('+dShort(d.depAt)+')':''));if(d.dealOn)L.push('Сделка назначена: '+dShort(d.dealOn));
-  if(d.final)L.push('Цена сделки: '+m(d.final));if(d.comm)L.push('Комиссия: '+m(d.comm));
-  if(d.soldAt&&it.created)L.push('Продано за '+Math.max(1,Math.round((d.soldAt-it.created)/DAY))+' дн. с момента добавления');
-  el.hidden=!L.length;$('#vdealv').textContent=L.join('\n')}
+  const sold=it.status==='sold';
+  if(sold&&d.final)L.push('Цена сделки: '+m(d.final));if(d.comm)L.push('Комиссия: '+m(d.comm));
+  if(sold&&d.soldAt&&it.created)L.push('Продано за '+Math.max(1,Math.round((d.soldAt-it.created)/DAY))+' дн. с момента добавления');
+  el.hidden=!L.length;$('#vdealv').textContent=L.map(tt).join('\n')}
 $('#vdealE').onclick=()=>{const it=cur&&hist.find(x=>x.id===cur);if(it)dealAsk(it.status==='sold'?'sold':'deposit')};
 for(const id of ['vstatus','mstatus']){const el=$('#'+id);el.onchange=()=>{const v=el.value;if(cur)setMeta(cur,f=>({status:v,slog:[...(f.slog||[]),{s:v,t:Date.now()}].slice(-30)}),'Статус: '+stName(v).toLowerCase()+'.');if(v==='deposit'||v==='sold'){if(document.body.dataset.screen!=='view')screen('view');setTimeout(()=>dealAsk(v),60)}}}
 {let lastV=null;const _rvD=renderView;renderView=function(){const r=_rvD.apply(this,arguments);const it=cur&&hist.find(x=>x.id===cur);if(cur!==lastV){$('#vdeal').hidden=true;lastV=cur}if(it){renderDeal(it);$('#shq').hidden=it.status==='sold'||it.status==='off'}return r}}
@@ -1854,7 +1861,8 @@ function showPhotos(list,start){const st0=$('#lbstrip'),cnt=$('#lbcnt');st0.text
   list.forEach((x,i)=>{const im=document.createElement('img');im.alt='Фото объекта '+(i+1);if(i===start)im.id='lbimg';Promise.resolve(x.src).then(u=>{if(u&&!im.src)im.src=u});if(x.full)x.full().then(u=>{if(u)im.src=u}).catch(()=>{});st0.append(im)});
   const upd=()=>{const i=Math.round(st0.scrollLeft/Math.max(1,st0.clientWidth));cnt.textContent=(i+1)+' / '+list.length};
   cnt.hidden=list.length<2;$('#lightbox').hidden=false;st0.scrollLeft=start*st0.clientWidth;upd();st0.onscroll=upd}
-$('#newobj').onclick=()=>{
+var newFrom='home';
+$('#newobj').onclick=()=>{newFrom=document.body.dataset.screen;
   if(unsaved&&(cur||!st.example)&&!twice('newobj','Есть несохранённые изменения. Нажмите «Новый объект» ещё раз, чтобы начать новый, или откройте черновик и сохраните его.')){$('#hs2').textContent=$('#st').textContent;return}
   pend=null;newAd(true);etab('data');screen('edit');
 };
@@ -1901,7 +1909,7 @@ function msgText(wa){
   const key=lang!=='ru'?'insta_'+lang:'insta';
   if(!res[key]||typeof res[key].text!=='string')res[key]=build()[key];
   let L=String(res[key].text).split('\n');
-  L=L.filter(x=>!/^\s*#\S+/.test(x)&&!/^(📩|📲)/.test(x));
+  L=L.filter(x=>!/^\s*#\S+(\s+#\S+)*\s*$/.test(x)&&!/^(📩|📲)/.test(x));
   const ph=L.filter(x=>x.startsWith('📞 '));L=L.filter(x=>!x.startsWith('📞 '));
   while(L.length&&!L[L.length-1].trim())L.pop();
   const qs=lang==='ruky'?[QUEST.ru,QUEST.ky.replace('📲 ','')]:lang==='ruen'?[QUEST.ru,QUEST.en.replace('📲 ','')]:[QUEST[lang]||QUEST.ru];
@@ -1911,7 +1919,7 @@ function msgText(wa){
     t=t.replace(/^(.+)$/m,s=>'*'+s.trim()+'*');
     t=t.replace(/(———\n\n)(.+)/,(m,a,b)=>a+'*'+b.trim()+'*');
     t=t.replace(/^💰 (\S[^·(\n]*?)(?=\s*(\(|·|$))/gm,(m,a)=>'💰 *'+a.trim()+'*');
-    t=t.replace(/\((было|мурда|was) ([^)]+)\)/g,'~$2~');
+    t=t.replace(/^(💰 .*?)\((было|мурда|was) ([^)]+)\)/gm,'$1~$3~');
   }
   return t;
 }
@@ -1990,6 +1998,7 @@ function renderHist(){
   const qj=/^[a-z0-9]+$/.test(qq)?qq.replace(/dzh|dj|zh/g,'j'):qq;
   let list=sortList([...hist].filter(passFilter).filter(it=>!qq||hay(it).includes(qq)||hay(it).includes(qj)));
   if(/^\d+$/.test(qq)){const ex=list.filter(it=>String(numOf(it))===qq);if(ex.length)list=[...ex,...list.filter(it=>!ex.includes(it))]}
+  else if(qq){const ex=list.filter(it=>{const c=codeOf(it,it.st),l=norm(latCode(c));return norm(c)===qq||l===qq||l.replace(/dzh|dj|zh/g,'j')===qj});if(ex.length)list=[...ex,...list.filter(it=>!ex.includes(it))]}
   $('#hn').textContent=hist.length?'· '+hist.length:'';
   for(const it of list){
     const s=it.st||{},sv=it.status||'sale';
@@ -1998,16 +2007,16 @@ function renderHist(){
     const th=document.createElement('span');th.className='thumb';th.textContent=G.ICON[s.type||'flat']||'🏠';th.setAttribute('aria-hidden','true');
     const oi=document.createElement('div');oi.className='oi';
     const ot=document.createElement('div');ot.className='ot';const nm=document.createElement('span');nm.className='num';nm.textContent='№ '+numOf(it);
-    const pill=document.createElement('span');pill.className='pill '+sv;pill.textContent=stName(sv);ot.append(nm,pill);
+    const pill=document.createElement('span');pill.className='pill '+sv;pill.textContent=tt(stName(sv));ot.append(nm,pill);
     const b=document.createElement('b');b.className='onm';b.textContent=shortTitle(s);b.setAttribute('role','link');b.tabIndex=0;b.onkeydown=e=>{if(e.key==='Enter')openItem(it.id)};
-    const pr=document.createElement('div');pr.className='op';pr.textContent=G.money(G.facts(s))||'Цена не указана';
-    const sm=document.createElement('small');sm.textContent=[subLine(s),'обновлено '+day(it.updated||it.created)].filter(Boolean).join(' · ');
+    const pr=document.createElement('div');pr.className='op';pr.textContent=G.money(G.facts(s))||tt('Цена не указана');
+    const sm=document.createElement('small');sm.textContent=[subLine(s),tt('обновлено '+day(it.updated||it.created))].filter(Boolean).join(' · ');
     oi.append(ot,b,pr,sm);
     const tg=tagsOf(s.tags);if(tg.length){const t=document.createElement('small');t.className='tg';t.textContent=tg.map(x=>'#'+x).join(' ');oi.append(t)}
     const due=dueOf(it);if(due){const p2=document.createElement('small');p2.className='due';p2.textContent=due;oi.append(p2)}
     const bt=document.createElement('div');bt.className='obtn';
-    const sh=document.createElement('button');sh.type='button';sh.className='shb';sh.textContent='Поделиться';sh.onclick=()=>openShare(it.id);bt.append(sh);
-    {const ph=ownerOf(s).phones.map(x=>phoneNorm(x.raw)).find(Boolean);if(ph){const a=document.createElement('a');a.className='callb';a.href='tel:+'+ph;a.textContent='📞 Звонок';a.setAttribute('aria-label','Позвонить собственнику');bt.append(a)}}
+    const sh=document.createElement('button');sh.type='button';sh.className='shb';sh.textContent=tt('Поделиться');sh.onclick=()=>openShare(it.id);bt.append(sh);
+    {const ph=ownerOf(s).phones.map(x=>phoneNorm(x.raw)).find(Boolean);if(ph){const a=document.createElement('a');a.className='callb';a.href='tel:+'+ph;a.textContent=tt('📞 Звонок');a.setAttribute('aria-label',tt('Позвонить собственнику'));bt.append(a)}}
     oi.append(bt);
     li.append(th,oi);if(onThumb)onThumb(it,th);
     ul.append(li);
@@ -2046,13 +2055,14 @@ $('#save').onclick=async()=>{
     if(!ph.length&&old){const op=G.num(old.st?.price);if(op)ph.push({t:old.created||now,p:op,c:old.st?.currency||'usd'})}
     const last=ph[ph.length-1];if(np&&(!last||last.p!==np||last.c!==nc))ph.push({t:now,p:np,c:nc})}
   const it={id:cur||idgen(),num:old?numOf(old):nextNum(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...(old&&Array.isArray(old.shows)?{shows:old.shows}:{}),...(old&&old.deal?{deal:old.deal}:{}),...(old&&Array.isArray(old.slog)?{slog:old.slog}:{}),...((old&&old.code)||st.district?{code:(old&&old.code)||codeOf(old||null,st)}:{}),...(ph.length?{ph:ph.slice(-30)}:{}),...snapItem()};
-  try{await put(it);cur=it.id;unsaved=false;if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();if(document.body.dataset.screen==='edit'&&!saveQuiet)screen('view');$('#st').textContent=(old?'Изменения сохранены.':'Объект сохранён.')+(dropped?' Цена ниже прежней, в тексты добавлено «Цена снижена». Если не нужно, очистите поле «Цена до снижения».':'')}
+  try{await put(it);cur=it.id;unsaved=false;baseSt={...st,_u:it.updated};if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();if(document.body.dataset.screen==='edit'&&!saveQuiet)screen('view');$('#st').textContent=(old?'Изменения сохранены.':'Объект сохранён.')+(dropped?' Цена ниже прежней, в тексты добавлено «Цена снижена». Если не нужно, очистите поле «Цена до снижения».':'')}
   catch(e){$('#st').textContent=store==='db'?'Не удалось сохранить. Проверьте интернет и нажмите ещё раз.':'Не сохранено: браузер не даёт хранить данные или в нём нет места. Скопируйте текст, чтобы не потерять его.'}
   finally{b.disabled=false}
 };
+var baseSt=null; /* данные объекта, какими их открыли: для слияния с правками с другого телефона */
 function loadItem(id){
   const it=hist.find(x=>x.id===id);if(!it)return false;
-  cur=id;armed=null;st={...EMPTY,...it.st,example:false};dirty=true;k=it.k||0;unsaved=false;pics=[];updPics();fill();save();show();
+  cur=id;armed=null;st={...EMPTY,...it.st,example:false};baseSt={...st,_u:it.updated||0};dirty=true;k=it.k||0;unsaved=false;pics=[];updPics();fill();save();show();
   res=JSON.parse(JSON.stringify(it.res||{}));stale=new Set();
   {const b=build();ed=new Set(Object.keys(res).filter(x=>b[x]&&res[x]&&(res[x].text!==b[x].text||(res[x].title||'')!==(b[x].title||''))))}
   saveEd();if(!res.house)gen();else render();keepCur();
@@ -2098,7 +2108,10 @@ const readText=f=>typeof f.text==='function'?f.text():new Promise((ok,no)=>{cons
 function cleanItem(x){
   if(!x||typeof x!=='object'||!x.st||typeof x.st!=='object'||Array.isArray(x.st))return null;
   const num=v=>typeof v==='number'&&isFinite(v)?v:0;
-  const it={id:typeof x.id==='string'&&x.id?x.id.slice(0,40):idgen(),created:num(x.created),updated:num(x.updated)||num(x.created),st:x.st,k:+x.k||0};
+  /* у старых файлов нет id: берём постоянный по содержимому, чтобы повторная загрузка не удваивала объекты */
+  const sid=()=>{const t=JSON.stringify([x.created||0,x.st]);let h=5381;for(let i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))>>>0;return 'imp'+h.toString(36)+t.length.toString(36)};
+  const it={id:typeof x.id==='string'&&x.id?x.id.slice(0,40):sid(),created:num(x.created),updated:num(x.updated)||num(x.created),st:x.st,k:+x.k||0};
+  if(Number.isInteger(x.num)&&x.num>0&&x.num<1e6)it.num=x.num;
   if(x.res&&typeof x.res==='object'&&!Array.isArray(x.res))it.res=x.res;
   if(Array.isArray(x.ed))it.ed=x.ed.filter(v=>typeof v==='string');
   if(['sale','deposit','sold','off'].includes(x.status))it.status=x.status;
@@ -2125,6 +2138,7 @@ $('#himp').addEventListener('change',async e=>{
     else if((it.updated||0)>(next[i].updated||0)){next[i]=it;todo.push(it);upd++}
     else same++;
   }
+  {const now=Date.now();todo.forEach((it,i)=>{it.updated=Math.max(it.updated||0,now+i)})}
   try{
     {const prev=hist;hist=next;if(!localSave()){hist=prev;throw new Error('nospace')}}
     renderHist();
@@ -2154,7 +2168,7 @@ function shareScreen(tx,withPhotos,app){
   const css=document.createElement('style');css.textContent='#shs{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}#shs h2{font-size:22px;color:var(--ink);margin:0 0 4px}#shs .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}#shs .g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}#shs pre{white-space:pre-wrap;font:15px/1.45 system-ui,sans-serif;background:var(--field);border-radius:14px;padding:12px;margin:0 0 14px;max-height:34vh;overflow:auto}#shs .go{width:100%;min-height:58px;font-size:18px;font-weight:800;border-radius:16px}#shs .x{margin-top:10px;width:100%}';document.head.append(css);
   const w=document.createElement('div');w.id='shs';w.innerHTML='<h2>'+(sm?'Выложить в статус':nm?'Отправить в '+nm:'Поделиться')+'</h2><p class="note" id="shsN"></p><button type="button" class="main go" id="shsGo">Отправить</button><div class="g" id="shsG"></div><pre id="shsT"></pre><button type="button" class="x" id="shsX">Открыть форму</button>';document.body.append(w);
   $('#shsT').textContent=tx;$('#shsT').hidden=!tx;if(sm)$('#shsX').hidden=true;const go=$('#shsGo'),note=$('#shsN');let files=[];
-  const ready=fs=>{if(!w.isConnected)return;files=fs||[];$('#shsG').textContent='';for(const f of files){const im=document.createElement('img');im.alt='';im.src=URL.createObjectURL(f);$('#shsG').append(im)}
+  const ready=fs=>{if(!w.isConnected)return;files=fs||[];$('#shsG').textContent='';for(const f of files){const im=document.createElement('img');im.alt='';if(sm)im.style.aspectRatio='9/16';im.src=URL.createObjectURL(f);$('#shsG').append(im)}
     if(sm){go.disabled=!files.length;go.textContent=files.length?'Выложить':'Картинка не загрузилась';note.textContent=files.length?'Нажмите «Выложить», в меню выберите WhatsApp, затем «Мой статус» вверху списка.':'Ссылка устарела. Откройте «Картинка в статус» в Телеграме ещё раз.';if(files.length)$('#shsG').style.gridTemplateColumns='minmax(0,220px)';return}
     go.disabled=false;go.textContent=files.length?`Отправить ${files.length} фото и текст`:'Отправить текст';note.textContent=files.length?`Нажмите кнопку и в меню выберите ${nm||'WhatsApp, Телеграм или другое приложение'}, затем чат.`:'Фото не загрузились, отправится только текст.'};
   window.__shs=ready;
@@ -2171,7 +2185,7 @@ function handoffURL(extra){
   const o={};if(!(extra&&extra.go))for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
   const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];if(G.SIG)s.contact=G.SIG;s.code=curCode();
   const ph=handoffPhotos&&handoffPhotos();
-  return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o,...(ph?{ph}:{}),...(extra||{})}));
+  return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o,ui:window.__ui||'ru',...(ph?{ph}:{}),...(extra||{})}));
 }
 (function readHandoff(){
   const h=location.hash||'';if(!h.startsWith('#ad='))return;
@@ -2219,7 +2233,7 @@ if(TG){
       try{MB.setParams({color:TG.colorScheme==='dark'?'#1c6a50':'#14523f',text_color:'#f7efdc'})}catch(e){}
       onScreen=n=>{try{if(!$('#igv').hidden){MB.hide();BB.show();return}if(n==='home'){MB.hide();BB.hide();return}MB.setText((window.t||(x=>x))(n==='list'?'+ Новый объект':n==='view'||shareMode()?'Поделиться':'Сохранить'));MB.show();BB.show()}catch(e){}};
       onScreen(sc());document.body.classList.add('tgmb');
-      window.__onLang=()=>onScreen(sc());{let last='';setInterval(()=>{const k=sc()+'|'+document.body.dataset.etab+'|'+unsaved+'|'+cur+'|'+$('#igv').hidden;if(k!==last){last=k;onScreen(sc())}},400)}
+      window.__onLang=()=>{onScreen(sc());try{renderHist()}catch(e){}};{let last='';setInterval(()=>{const k=sc()+'|'+document.body.dataset.etab+'|'+unsaved+'|'+cur+'|'+$('#igv').hidden;if(k!==last){last=k;onScreen(sc())}},400)}
     }
   }catch(e){}
   const say=m=>$('#st').textContent=m;
@@ -2259,6 +2273,7 @@ if(CS){
   const cloud=new Map();   /* safe id -> {ver, keys}: версия объявления, которая сейчас в облаке */
   const tomb=new Map();    /* safe id -> время удаления */
   const junk=new Set();    /* старые или недописанные ключи, их можно удалить */
+  const ptomb=new Set();   /* удалённые объекты, отметку об удалении которых ещё не записали */
   let chain=Promise.resolve(),total=0;
   const say=m=>$('#st').textContent=m;
   let syncFailed=false,retryT=null;
@@ -2266,18 +2281,26 @@ if(CS){
     const want=new Map(hist.map(it=>[safe(it.id),it]));let errs=0,lastErr='';
     /* сначала удаления: они освобождают место */
     for(const [s,c] of [...cloud])if(!want.has(s)){
-      try{await cs('setItem','d_'+s,String(Date.now()));tomb.set(s,Date.now());await cs('removeItems',c.keys);cloud.delete(s)}catch(e){errs++;lastErr=String(e)}
+      try{await cs('removeItems',c.keys);cloud.delete(s);ptomb.add(s)}catch(e){errs++;lastErr=String(e)}
     }
+    for(const s of [...ptomb]){if(want.has(s)){ptomb.delete(s);continue}
+      try{const t=Date.now();await cs('setItem','d_'+s,String(t));tomb.set(s,t);ptomb.delete(s)}catch(e){errs++;lastErr=String(e)}}
     for(const [t,ts] of [...tomb])if(Date.now()-ts>120*86400000){junk.add('d_'+t);tomb.delete(t)}
     if(junk.size){const j=[...junk];junk.clear();try{await cs('removeItems',j)}catch(e){j.forEach(x=>junk.add(x))}}
     for(const [s,it] of want){
       const c=cloud.get(s),ver=verOf(it);
       if(c&&c.ver===ver)continue;
-      const js=JSON.stringify(it),parts=[];for(let i=0;i<js.length;i+=4000)parts.push(js.slice(i,i+4000));
+      const js=JSON.stringify(it),parts=[];for(let i=0;i<js.length;){let e=Math.min(i+4000,js.length);const c=js.charCodeAt(e-1);if(e<js.length&&c>=0xD800&&c<=0xDBFF)e--;parts.push(js.slice(i,e));i=e}
       const keys=parts.map((_,i)=>`v_${s}_${ver}_${i}_${parts.length}`);
       try{
         /* новая версия под новыми ключами, старую удаляем только после успеха */
-        for(let i=0;i<parts.length;i++){await cs('setItem',keys[i],parts[i]);kv.set(keys[i],parts[i])}
+        try{for(let i=0;i<parts.length;i++){await cs('setItem',keys[i],parts[i]);kv.set(keys[i],parts[i])}}
+        catch(e){
+          /* облако заполнено: освобождаем место старой версией этого объекта и пишем заново */
+          if(!c||!/too.?many|limit|quota|STORAGE/i.test(String(e)))throw e;
+          await cs('removeItems',keys.filter(x=>!c.keys.includes(x)));await cs('removeItems',c.keys);cloud.delete(s);
+          for(let i=0;i<parts.length;i++){await cs('setItem',keys[i],parts[i]);kv.set(keys[i],parts[i])}
+        }
         const old=c?c.keys.filter(x=>!keys.includes(x)):[];
         cloud.set(s,{ver,keys});
         if(tomb.has(s)){await cs('removeItem','d_'+s);tomb.delete(s)}
@@ -2287,12 +2310,13 @@ if(CS){
     /* отложенные удаления дошли до облака */
     if(pdel.size){for(const id of [...pdel])if(!cloud.has(safe(id)))pdel.delete(id);savePdel()}
     total=[...cloud.values()].reduce((a,c)=>a+c.keys.length,0)+tomb.size;
-    syncFailed=errs>0;clearTimeout(retryT);
+    const wasFailed=syncFailed;syncFailed=errs>0;clearTimeout(retryT);
     if(errs){
       const full=total>=1000||/limit|quota|too many|STORAGE/i.test(lastErr);
       say(full?'Облако Телеграма заполнено: последние изменения сохранены только в этом телефоне. Удалите старые объекты или сохраните объекты в файл.':'Не все изменения дошли до облака Телеграма. В этом телефоне они есть, попробую ещё раз.');
       retryT=setTimeout(()=>tgSync(),30000);
-    }else if(total>900)say(`Облако Телеграма почти заполнено (${total} из 1024 мест). Удалите старые объекты или сохраните их в файл.`);
+    }else if(wasFailed&&total<=900&&/дошли до облака|заполнено/.test($('#st').textContent))say('Готово: все изменения дошли до облака Телеграма.');
+    else if(total>900)say(`Облако Телеграма почти заполнено (${total} из 1024 мест). Удалите старые объекты или сохраните их в файл.`);
   }).catch(()=>{syncFailed=true;clearTimeout(retryT);retryT=setTimeout(()=>tgSync(),30000)})};
   const _ls=localSave;localSave=function(){const r=_ls();if(!tgReady)return r;tgSync();return true};
   const _ll=localLoad;localLoad=function(){return tgReady?hist:_ll()};
@@ -2312,6 +2336,10 @@ if(CS){
     for(let i=0;i<fetch1.length;i+=50){const got=await cs('getItems',fetch1.slice(i,i+50))||{};for(const x in got)kv.set(x,got[x])}
     const vals={};for(const x of need)vals[x]=kv.get(x);
     const sid=new Map(hist.map(it=>[safe(it.id),it.id]));
+    /* отметки об удалении берём только те, что сейчас в облаке: восстановленный объект не удаляется снова */
+    for(const t of [...tomb.keys()])if(!ks.has('d_'+t))tomb.delete(t);
+    /* если ключей нашей версии в облаке уже нет (их удалил другой телефон), версию запишем заново */
+    for(const [s,c] of [...cloud])if(c.keys.some(x=>!ks.has(x)))cloud.delete(s);
     const groups=new Map();
     const add=(s,ver,rank,i,n,x)=>{const g=groups.get(s)||new Map();const v=g.get(ver)||{n,p:{},keys:[],rank};v.p[i]=vals[x];v.keys.push(x);g.set(ver,v);groups.set(s,g)};
     for(const x of need){
@@ -2325,6 +2353,8 @@ if(CS){
       for(const [ver,v] of vers){
         if(chosen){v.keys.forEach(x=>junk.add(x));continue}
         {const kc=cloud.get(s);if(kc&&kc.ver===ver&&sid.has(s)&&merged.has(sid.get(s))){chosen={ver,keys:v.keys,it:merged.get(sid.get(s)),same:true};continue}}
+        /* версию, которую другой телефон ещё дописывает, не трогаем (свежее 10 минут) */
+        if(v.keys.length<v.n&&ver!=='legacy'&&Date.now()-v.rank<600000)continue;
         let it=null;try{let js='';for(let i=0;i<v.n;i++){if(typeof v.p[i]!=='string')throw 0;js+=v.p[i]}it=JSON.parse(js)}catch(e){}
         if(!it||typeof it!=='object'||!it.id||!it.st||typeof it.st!=='object'){v.keys.forEach(x=>junk.add(x));continue}
         /* поля неверного типа (повреждённые данные) убираем, чтобы карточка открывалась */
@@ -2347,11 +2377,20 @@ if(CS){
   const _sm=setMeta;setMeta=function(id,patch,msg){const p=metaQ.then(async()=>{if(tgReady){try{if(await pull())_ls()}catch(e){}}return _sm(id,patch,msg)});metaQ=p.catch(()=>{});return p};
   /* Перед сохранением берём свежую версию: статус, отметки и фото с другого телефона не теряются */
   {const sb=$('#save'),_save=sb.onclick;sb.onclick=async function(){
+    if(tgReady&&!(cur&&hist.some(x=>x.id===cur))){try{if(await pull())_ls()}catch(e){}}
     if(tgReady&&cur&&hist.some(x=>x.id===cur)){try{if(await pull()){_ls();const fr=hist.find(x=>x.id===cur);
+      if(fr&&baseSt&&(fr.updated||0)>baseSt._u){
+        /* поля, которые вы не меняли, а другой телефон поменял, берём оттуда */
+        const nx={...st};let ch=false;
+        for(const f of new Set([...Object.keys(fr.st||{}),...Object.keys(baseSt)])){if(f==='files'||f==='_u'||f==='example')continue;
+          const a=JSON.stringify(baseSt[f]??''),b=JSON.stringify(fr.st[f]??''),m=JSON.stringify(st[f]??'');
+          if(m===a&&b!==a){nx[f]=fr.st[f];ch=true}}
+        baseSt={...nx,_u:fr.updated||0};if(ch){st=nx;fill();save();show();gen(true)}}
       if(fr){const mine=Array.isArray(st.files)?st.files.filter(f=>f&&f.fid):[];const theirs=Array.isArray(fr.st&&fr.st.files)?fr.st.files.filter(f=>f&&f.fid):[];
         const add=theirs.filter(f=>!mine.some(m=>m.fid===f.fid)&&!goneFids.has(f.fid));if(add.length){st={...st,files:[...mine,...add]};save()}}}}catch(e){}}
     return _save.call(this)}}
-  const refresh=async()=>{if(!tgReady)return start();try{if(await pull()){_ls();renderHist()}}catch(e){}if(syncFailed)tgSync()};
+  const refresh=async()=>{if(!tgReady)return start();try{const u0=(hist.find(x=>x.id===cur)||{}).updated;if(await pull()){_ls();
+    const fr=cur&&hist.find(x=>x.id===cur);if(fr&&!unsaved&&fr.updated!==u0)loadItem(cur);renderHist()}}catch(e){}if(syncFailed)tgSync()};
   try{TG.onEvent('activated',()=>{refresh();try{renderHist()}catch(e){}})}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
   let startT=null;
@@ -2634,7 +2673,14 @@ if(TG&&CS&&TG.initData){
       /* Android: фото объекта берутся из памяти, меню телефона открывается сразу */
       /* всегда все текущие фото объекта (плюс обложка с ценой, если её сделали), а не набор, собранный раньше */
       const ph=photosOfCur();let fs=pics.slice();
-      if(ph.length){try{const obj=await Promise.race([objFiles(ph),new Promise(r=>setTimeout(()=>r([]),1500))]);if(obj.length){fs=[...pics.filter(f=>f.__cover),...obj].slice(0,10);pics=autoPics=fs;afterPics()}}catch(e){}}
+      if(ph.length){try{const pr=objFiles(ph),obj=await Promise.race([pr,new Promise(r=>setTimeout(()=>r(null),1500))]);
+        const use=o=>{fs=[...pics.filter(f=>f.__cover),...o].slice(0,10);pics=autoPics=fs;afterPics()};
+        if(obj&&obj.length)use(obj);
+        else if(!obj&&!pics.some(f=>!f.__cover)){
+          /* фото ещё не скачались: не отправляем один текст, ждём и просим нажать ещё раз */
+          const c0=cur;pr.then(o=>{if(cur===c0&&o.length)use(o)}).catch(()=>{});
+          say('Фото ещё загружаются. Нажмите «Поделиться» ещё раз через пару секунд.');return true}
+      }catch(e){}}
       copySync(txt);
       try{await navigator.share(fs.length?{files:fs,text:txt}:{text:txt});say('Готово. Если текст не появился под фото, вставьте его в подпись: он скопирован.')}
       catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Нажмите «Поделиться» ещё раз: фото уже подготовлены.')}
@@ -2645,7 +2691,7 @@ if(TG&&CS&&TG.initData){
     if(has&&!ph&&!(signWait&&Date.now()-signWait>5000)){if(!signWait)signWait=Date.now();signAll();signNow();say('Готовлю фото, нажмите «Поделиться» ещё раз через пару секунд.');return true}
     const noPh=has&&!ph;signWait=0;
     const nm=app==='wa'?'WhatsApp':app==='tg'?'Телеграм':'приложение';
-    try{TG.openLink(handoffURL({go:1,tx:txt,...(app?{app}:{})}));say(noPh?`Сервер не подготовил фото, поэтому откроется отправка только текста. Фото можно прислать альбомом: «Другие способы отправки» → «Альбом в чат с ботом».`:`Открываю страницу отправки: там нажмите «Отправить» и выберите ${nm}.`)}catch(e){return false}
+    try{TG.openLink(handoffURL({go:1,tx:txt,...(app?{app}:{})}));say(noPh?`Сервер не подготовил фото, поэтому откроется отправка только текста. Фото можно прислать альбомом: «Другие способы отправки» → «Альбом для пересылки».`:`Открываю страницу отправки: там нажмите «Отправить» и выберите ${nm}.`)}catch(e){return false}
     return true;
   }
   {const _os0=openShare;openShare=function(id){
@@ -2670,7 +2716,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
@@ -2679,6 +2725,9 @@ const D={};for(const c of CODES)D[c]={};for(const [k,v] of Object.entries(SRC.DI
 const RX=SRC.RX;
 const tg=window.Telegram&&Telegram.WebApp,lc=String((tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code)||navigator.language||'ru').slice(0,2);
 let L;try{L=localStorage.getItem('lg.lang')}catch(e){}if(!CODES.includes(L))L=CODES.includes(lc)&&lc!=='en'?lc:'ru';
+/* страница отправки в Safari: язык интерфейса приходит в ссылке, своей памяти у Safari нет */
+try{const h=location.hash||'';if(h.startsWith('#ad=')){const u=JSON.parse(decodeURIComponent(h.slice(4))).ui;if(CODES.includes(u))L=u}}catch(e){}
+window.__ui=L;
 const one=k=>{if(L==='ru'||!k||!D[L])return null;const v=D[L][k];if(v)return v;for(const [r,f] of RX){const m=k.match(r);if(m&&f[L])return f[L](m)}return null};
 const T=k=>{const s=String(k).trim();let v=one(s);if(v)return v;if(s.includes(' · ')){const p=s.split(' · ');const q=p.map(x=>one(x)||x);if(q.some((x,i)=>x!==p[i]))return q.join(' · ')}return null};
 window.t=k=>T(k)||k;
@@ -2696,7 +2745,7 @@ run();
 const addSel=()=>{const set=document.getElementById('fset');if(!set||document.getElementById('langSel'))return!!set;
   const w=document.createElement('label');w.style.margin='10px 0';w.textContent='Язык интерфейса';const s=document.createElement('select');s.id='langSel';s.setAttribute('data-noi18n','');
   for(const [v,n] of SRC.LANGS){const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o)}s.value=L;
-  s.onchange=()=>{L=s.value;try{localStorage.setItem('lg.lang',L)}catch(e){}run();try{window.__onLang&&window.__onLang()}catch(e){}};
+  s.onchange=()=>{L=s.value;window.__ui=L;try{localStorage.setItem('lg.lang',L)}catch(e){}run();try{window.__onLang&&window.__onLang()}catch(e){}};
   w.append(s);const sm=set.querySelector('summary');sm.after(w);return true};
 if(!addSel()){const iv=setInterval(()=>{if(addSel())clearInterval(iv)},300);setTimeout(()=>clearInterval(iv),15000)}
 })();

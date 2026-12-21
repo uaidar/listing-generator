@@ -12,6 +12,20 @@ export class Store extends DurableObject {
   async put(v) { await this.ctx.storage.put('state', v); }
   async read() { return (await this.ctx.storage.get('state')) || null; }
 }
+// Вызов Bot API: повтор, если Телеграм просит подождать (429) или временно недоступен (5xx), и ответ всегда объект
+async function tgCall(env, method, body) {
+  for (let n = 0; ; n++) {
+    let r;
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', body });
+      r = await res.json().catch(() => ({ ok: false, error_code: res.status, description: 'HTTP ' + res.status }));
+    } catch (e) { r = { ok: false, error_code: 0, description: 'network' }; }
+    const again = !r.ok && (r.error_code === 429 || r.error_code >= 500 || r.error_code === 0) && n < 2;
+    if (!again) return r;
+    const wait = r.error_code === 429 ? Math.min((r.parameters && r.parameters.retry_after) || 3, 20) : 2 * (n + 1);
+    await new Promise(ok => setTimeout(ok, wait * 1000));
+  }
+}
 const store = env => env.STORE ? env.STORE.get(env.STORE.idFromName('main')) : null;
 
 export default {
@@ -49,7 +63,7 @@ async function handle(req, env, url, json, cors) {
       const fid = url.searchParams.get('f') || '', exp = url.searchParams.get('e') || '', sig = url.searchParams.get('s') || '';
       if (!/^[\w-]{10,250}$/.test(fid) || !/^\d{9,12}$/.test(exp) || +exp < Date.now() / 1000) return json({ ok: false, error: 'expired' }, 403);
       if (!safeEq(await sign(env.BOT_TOKEN, fid + '.' + exp), sig)) return json({ ok: false, error: 'bad_sig' }, 403);
-      return fileResponse(env, fid, cors, json);
+      return fileResponse(env, fid, cors, json, true);
     }
 
     const user = await verifyInitData(req.headers.get('X-Init-Data') || '', env.BOT_TOKEN);
@@ -57,7 +71,7 @@ async function handle(req, env, url, json, cors) {
     if (String(user.id) !== String(env.OWNER_ID).trim()) return json({ ok: false, error: 'not_owner', your_id: user.id }, 403);
 
     const chat = String(env.CHANNEL_ID || env.OWNER_ID).trim();
-    const tg = (method, body) => fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', body }).then(r => r.json());
+    const tg = (method, body) => tgCall(env, method, body);
 
     if (url.pathname === '/api/whoami') {
       const me = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getMe`)).json().catch(() => ({}));
@@ -86,7 +100,7 @@ async function handle(req, env, url, json, cors) {
           const lines = text.split('\n'), tail = lines.filter(l => l.startsWith('📞')).join('\n');
           const room = 1020 - (tail ? tail.length + 2 : 0);
           const body = lines.filter(l => !l.startsWith('📞')).join('\n').slice(0, room);
-          text = body.slice(0, Math.max(body.lastIndexOf('\n'), room - 120)) + '…' + (tail ? '\n\n' + tail : '');
+          text = (body.slice(0, Math.max(body.lastIndexOf('\n'), room - 120)) + '…' + (tail ? '\n\n' + tail : '')).slice(0, 1024);
         }
         result = { type: 'photo', id, photo_file_id: photo, ...(text ? { caption: text } : {}) };
       } else {
@@ -98,7 +112,7 @@ async function handle(req, env, url, json, cors) {
       fd.append('result', JSON.stringify(result));
       for (const k of ['allow_user_chats', 'allow_group_chats', 'allow_channel_chats']) fd.append(k, 'true');
       let r = await tg('savePreparedInlineMessage', fd);
-      if (!r.ok && photo && !/inline/i.test(r.description || '')) {
+      if (!r.ok && photo && String(b.text || '').trim() && !/inline/i.test(r.description || '')) {
         // фото хранится как документ или недоступно: отправляем хотя бы текст
         const t2 = String(b.text || '').slice(0, 4000);
         fd.set('result', JSON.stringify({ type: 'article', id: id + 't', title: t2.split('\n')[0].slice(0, 100) || 'Объявление', input_message_content: { message_text: t2 } }));
@@ -124,7 +138,8 @@ async function handle(req, env, url, json, cors) {
         return tg(as === 'photo' ? 'sendPhoto' : 'sendDocument', out);
       };
       let r = await send(kind === 'photo' ? 'photo' : 'document');
-      if (!r.ok && kind === 'photo') r = await send('document');
+      // как документ — только если Телеграм не принял сам файл как фото (400), а не при ограничениях или сбоях
+      if (!r.ok && kind === 'photo' && (r.error_code === 400 || r.error_code === 413)) r = await send('document');
       if (!r.ok) return json({ ok: false, error: 'telegram', detail: r.description }, 502);
       const m = r.result;
       let fid = '', tfid = '';
@@ -136,6 +151,7 @@ async function handle(req, env, url, json, cors) {
         fid = m.document.file_id;
         tfid = (m.document.thumbnail || m.document.thumb || {}).file_id || '';
       }
+      if (!fid) return json({ ok: false, error: 'telegram', detail: 'no file in reply' }, 502);
       return json({ ok: true, fid, tfid, mid: m.message_id });
     }
 
@@ -226,8 +242,9 @@ async function handle(req, env, url, json, cors) {
 
     if (url.pathname === '/api/backup' && req.method === 'POST') {
       /* Резервная копия базы файлом в личный чат с ботом */
+      if (+(req.headers.get('Content-Length') || 0) > 15 * 1024 * 1024) return json({ ok: false, error: 'bad_size' }, 400);
       const body = await req.text();
-      if (!body || body.length > 15 * 1024 * 1024) return json({ ok: false, error: 'bad_size' }, 400);
+      if (!body || new TextEncoder().encode(body).length > 15 * 1024 * 1024) return json({ ok: false, error: 'bad_size' }, 400);
       let n = 0; try { const it = JSON.parse(body).items; n = Array.isArray(it) ? it.length : 0; } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
       const d = new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
       const fd = new FormData();
@@ -263,16 +280,21 @@ async function remind(env, force) {
   // Конец сегодняшнего дня по Бишкеку (UTC+6)
   const TZ = 6 * 3600000, dayEnd = Math.floor((now + TZ) / DAY) * DAY + DAY - TZ;
   const hm = t => { const d = new Date(t + TZ); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+  const ttl = it => String(it.title || '').replace(/\s+/g, ' ').trim();
+  const dm = t => { const d = new Date(t + TZ); return String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+  const td = [];
   for (const it of v.items || []) {
-    for (const t of it.sv || []) if (t >= now - 3 * 3600000 && t < dayEnd) today.push(`• ${hm(t) === '12:00' ? 'сегодня' : 'в ' + hm(t)}: показ № ${it.n} ${it.title}`);
-    if (it.deal && it.deal >= dayEnd - DAY && it.deal < dayEnd) today.push(`• сегодня сделка: № ${it.n} ${it.title}`);
+    for (const t of it.sv || []) if (t >= dayEnd - DAY && t < dayEnd) td.push([t, it.n, `• ${hm(t) === '12:00' ? 'сегодня' : 'в ' + hm(t)}: показ № ${it.n} ${ttl(it)}`]);
+    if (it.deal && it.deal >= dayEnd - DAY && it.deal < dayEnd) td.push([it.deal, it.n, `• сегодня сделка: № ${it.n} ${ttl(it)}`]);
+    else if (it.deal && it.deal < dayEnd - DAY && it.status === 'deposit' && now - it.deal < 30 * DAY) td.push([0, it.n, `• сделка была назначена на ${dm(it.deal)}, объект всё ещё на задатке: № ${it.n} ${ttl(it)}`]);
   }
-  today.sort();
+  td.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const x of td) today.push(x[2]);
   for (const it of v.items || []) {
     if (it.status !== 'sale') continue;
     const old = Object.entries(it.pub || {}).filter(([, t]) => now - t >= 7 * DAY).map(([k, t]) => `${NAMES[k]} ${Math.floor((now - t) / DAY)} дн.`);
-    if (old.length) lines.push(`• № ${it.n} ${it.title}: поднять на ${old.join(', ')}`);
-    else if (!Object.keys(it.pub || {}).length && it.created && now - it.created >= 2 * DAY) lines.push(`• № ${it.n} ${it.title}: отметьте, где опубликовано`);
+    if (old.length) lines.push(`• № ${it.n} ${ttl(it)}: поднять на ${old.join(', ')}`);
+    else if (!Object.keys(it.pub || {}).length && it.created && now - it.created >= 2 * DAY) lines.push(`• № ${it.n} ${ttl(it)}: отметьте, где опубликовано`);
   }
   if (!lines.length && !today.length && !force) return false;
   const parts = [];
@@ -289,13 +311,14 @@ async function remind(env, force) {
   fd.append('chat_id', String(env.OWNER_ID).trim());
   fd.append('text', text);
   if (v.app) fd.append('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: 'Открыть объекты', web_app: { url: v.app } }]] }));
-  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, { method: 'POST', body: fd }).then(x => x.json()).catch(() => ({}));
-  if (!r.ok) console.error('remind sendMessage failed', r.description);
+  const r = await tgCall(env, 'sendMessage', fd);
+  if (!r.ok) console.error('remind sendMessage failed', r.error_code, r.description);
   return !!r.ok;
 }
 
-async function fileResponse(env, fid, cors, json) {
-  const g = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fid)}`)).json();
+async function fileResponse(env, fid, cors, json, pub) {
+  const gr = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fid)}`);
+  const g = await gr.json().catch(() => ({ ok: false, description: 'HTTP ' + gr.status }));
   if (!g.ok || !g.result || !g.result.file_path) return json({ ok: false, error: 'telegram', detail: g.description || 'file_too_big' }, 502);
   const f = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${g.result.file_path}`);
   if (!f.ok) return json({ ok: false, error: 'download' }, 502);
@@ -304,7 +327,13 @@ async function fileResponse(env, fid, cors, json) {
   const ext = (g.result.file_path.split('.').pop() || '').toLowerCase();
   const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', pdf: 'application/pdf', mp4: 'video/mp4' };
   const ct = f.headers.get('Content-Type') || '';
-  h.set('Content-Type', MIME[ext] || (ct && ct !== 'application/octet-stream' ? ct : 'application/octet-stream'));
+  h.set('X-Content-Type-Options', 'nosniff');
+  if (pub) {
+    // открытая ссылка отдаёт только фото, PDF и видео; остальное — как файл для скачивания, без выполнения в браузере
+    h.set('Content-Type', MIME[ext] || 'application/octet-stream');
+    if (!MIME[ext]) h.set('Content-Disposition', 'attachment');
+    h.set('Content-Security-Policy', "default-src 'none'; sandbox");
+  } else h.set('Content-Type', MIME[ext] || (ct && ct !== 'application/octet-stream' ? ct : 'application/octet-stream'));
   h.set('Cache-Control', 'private, max-age=86400');
   return new Response(f.body, { headers: h });
 }
