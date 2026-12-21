@@ -2334,7 +2334,9 @@ if(TG&&CS&&TG.initData){
   $('.phwrap:not(#fbox) .row span').textContent=document.body.classList.contains('tgmb')?'Фото уходят из вкладки «Данные»':'Фото для отправки';
   const css=document.createElement('style');css.textContent='#fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}#dlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}#dlist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px}#dlist li span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dlist button{min-height:36px;padding:0 10px;font-size:13px}#fuse{margin-top:8px;width:100%}.fbtns{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.fbtns .pick{min-height:36px;padding:0 12px;font-size:14px}#fset{margin-top:16px}';
   document.head.append(css);
-  let delArm=null,autoKey='';
+  let delArm=null,autoKey='',autoPics=null;
+  /* фото объекта как файлы для меню «Поделиться»; одно не загрузилось — остальные всё равно уходят */
+  const objFiles=async ph=>{const rs=await Promise.allSettled(ph.map(f=>blobOf(f.fid)));return rs.map((r,i)=>r.status==='fulfilled'?new File([r.value],`foto-${i+1}.jpg`,{type:'image/jpeg'}):null).filter(Boolean)};
   igSrc=async()=>{const out=[];for(const f of filesOf().filter(f=>f.kind==='photo').slice(0,8)){try{out.push(await blobOf(f.fid))}catch(e){}}return out.length?out:pics.filter(f=>!f.__cover)};
   window.__hasApi=()=>!!API;
   window.__igToBot=async(files,cap)=>{const ids=[];for(const f of files){const fd=new FormData();fd.append('file',f,f.name);fd.append('kind','photo');const j=await (await api('/api/upload',{method:'POST',body:fd})).json();if(j&&j.fid)ids.push(j.fid)}if(!ids.length)throw new Error('upload');await api('/api/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:ids,docs:[],text:cap})});return ids.length};
@@ -2362,8 +2364,9 @@ if(TG&&CS&&TG.initData){
     }
     $('#fuse').hidden=true;
     /* на Android фото объекта сами берутся для отправки */
-    {const key=cur+':'+photos.map(f=>f.fid).join(',');if(fileShareOK&&photos.length&&!pics.length&&autoKey!==key){autoKey=key;const c0=cur;
-      Promise.all(photos.slice(0,10).map((f,i)=>blobOf(f.fid).then(b=>new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'})))).then(out=>{if(cur===c0&&!pics.length){pics=out;afterPics()}}).catch(()=>{})}}
+    /* набор обновляется, когда фото догружаются по одному, иначе уходило только первое */
+    {const key=cur+':'+photos.map(f=>f.fid).join(',');if(fileShareOK&&photos.length&&(!pics.length||pics===autoPics)&&autoKey!==key){autoKey=key;const c0=cur;
+      objFiles(photos.slice(0,10)).then(out=>{if(cur===c0&&out.length&&(!pics.length||pics===autoPics)){pics=autoPics=out;afterPics()}}).catch(()=>{})}}
     $('#mkcover').hidden=!(pics.length||photos.length);
     $('#fnote').textContent=!API?'Сервер для фото ещё не подключён: фото и документы объекта пока не сохраняются. Настройка в «⚙ Настройки» на главном экране.':
       (fs.length?(fileShareOK?'Файлы хранятся в вашем чате с ботом и видны с любого вашего телефона.':'Файлы хранятся в вашем чате с ботом. Чтобы отправить фото, перешлите их оттуда в WhatsApp или нужный чат.'):'Фото сжимаются до 1600 точек, документы до 20 МБ. Файлы хранятся в вашем чате с ботом.');
@@ -2556,8 +2559,9 @@ if(TG&&CS&&TG.initData){
     const txt=msgText(false);
     if(fileShareOK){
       /* Android: фото объекта берутся из памяти, меню телефона открывается сразу */
-      const ph=photosOfCur();let fs=pics.length?pics:[];
-      if(!fs.length&&ph.length){try{fs=await Promise.all(ph.map((f,i)=>blobOf(f.fid).then(b=>new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'}))));pics=fs;afterPics()}catch(e){fs=[]}}
+      /* всегда все текущие фото объекта (плюс обложка с ценой, если её сделали), а не набор, собранный раньше */
+      const ph=photosOfCur();let fs=pics.slice();
+      if(ph.length){try{const obj=await objFiles(ph);if(obj.length){fs=[...pics.filter(f=>f.__cover),...obj].slice(0,10);pics=autoPics=fs;afterPics()}}catch(e){}}
       copySync(txt);
       try{await navigator.share(fs.length?{files:fs,text:txt}:{text:txt});say('Готово. Если текст не появился под фото, вставьте его в подпись: он скопирован.')}
       catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Нажмите «Поделиться» ещё раз: фото уже подготовлены.')}
