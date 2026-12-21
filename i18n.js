@@ -8,6 +8,9 @@ RX: [
   [/^(\d+) (знак|знака|знаков)$/, {en:m=>m[1]+' characters', ky:m=>m[1]+' белги', es:m=>m[1]+' caracteres', zh:m=>m[1]+' 个字符'}],
   [/^(\d+) из (\d+)$/, {en:m=>m[1]+' of '+m[2], ky:m=>m[2]+'-кабаттан '+m[1], es:m=>m[1]+' de '+m[2], zh:m=>m[1]+'/'+m[2]+' 层'}],
   [/^Площадь аналога (\d+)$/, {en:m=>'Area of comparable '+m[1], ky:m=>m[1]+'-окшоштун аянты', es:m=>'Superficie del comparable '+m[1], zh:m=>'同类房源 '+m[1]+' 面积'}],
+  [/^Все (\d+) в базе$/, {en:m=>'All '+m[1]+' in the base', ky:m=>'Базада баары '+m[1], es:m=>'Los '+m[1]+' en la cartera', zh:m=>'库中全部 '+m[1]+' 套'}],
+  [/^Пора поднять или отметить(?: публикацию)?: (\d+) (?:объект|объекта|объектов)\.$/, {en:m=>'Time to bump or mark: '+m[1]+(m[1]==='1'?' property.':' properties.'), ky:m=>'Көтөрүү же белгилөө убактысы: '+m[1]+' объект.', es:m=>'Hora de renovar o marcar: '+m[1]+(m[1]==='1'?' inmueble.':' inmuebles.'), zh:m=>'需要刷新或标记：'+m[1]+' 套房源。'}],
+  [/^Статус: (.+)\.$/, {en:m=>'Status: '+(window.t?window.t(m[1][0].toUpperCase()+m[1].slice(1)):m[1]).toLowerCase()+'.', ky:m=>'Абалы: '+(window.t?window.t(m[1][0].toUpperCase()+m[1].slice(1)):m[1]).toLowerCase()+'.', es:m=>'Estado: '+(window.t?window.t(m[1][0].toUpperCase()+m[1].slice(1)):m[1]).toLowerCase()+'.', zh:m=>'状态：'+(window.t?window.t(m[1][0].toUpperCase()+m[1].slice(1)):m[1])+'。'}],
   [/^Цена аналога (\d+)$/, {en:m=>'Price of comparable '+m[1], ky:m=>m[1]+'-окшоштун баасы', es:m=>'Precio del comparable '+m[1], zh:m=>'同类房源 '+m[1]+' 价格'}]
 ],
 DICT: {
@@ -346,6 +349,9 @@ DICT: {
   "Продано: цена сделки и комиссия": {"en": "Sold: deal price and commission", "ky": "Сатылды: келишим баасы жана комиссия", "es": "Vendido: precio y comisión", "zh": "已售出：成交价格和佣金"},
   "WhatsApp с фото через Safari": {"en": "WhatsApp with photos via Safari", "ky": "Safari аркылуу сүрөт менен WhatsApp", "es": "WhatsApp con fotos vía Safari", "zh": "通过 Safari 发送带照片的 WhatsApp"},
   "WhatsApp с фото через браузер": {"en": "WhatsApp with photos via browser", "ky": "Браузер аркылуу сүрөт менен WhatsApp", "es": "WhatsApp con fotos vía navegador", "zh": "通过浏览器发送带照片的 WhatsApp"},
+  "Скрыть": {"en": "Hide", "ky": "Жашыруу", "es": "Ocultar", "zh": "收起"},
+  "Позвонить": {"en": "Call", "ky": "Чалуу", "es": "Llamar", "zh": "打电话"},
+  "История цены": {"en": "Price history", "ky": "Баанын тарыхы", "es": "Historial de precio", "zh": "价格历史"},
   "Пора поднять": {"en": "Time to bump", "ky": "Көтөрүү убактысы келди", "es": "Hora de renovar", "zh": "该刷新了"},
   "Сегодня: пора поднять или отметить": {"en": "Today: bump or mark", "ky": "Бүгүн: көтөрүү же белгилөө", "es": "Hoy: renovar o marcar", "zh": "今天：刷新或标记"},
   "Фото для отправки": {"en": "Photos to send", "ky": "Жөнөтүү үчүн сүрөттөр", "es": "Fotos para enviar", "zh": "待发送的照片"},

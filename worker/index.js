@@ -15,7 +15,9 @@ export class Store extends DurableObject {
 const store = env => env.STORE ? env.STORE.get(env.STORE.idFromName('main')) : null;
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(remind(env)); },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(remind(env).then(ok => { if (!ok) console.log('remind: nothing sent'); }).catch(e => console.error('remind failed', e)));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
@@ -29,7 +31,11 @@ export default {
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     try { return await handle(req, env, url, json, cors); }
-    catch (e) { return json({ ok: false, error: 'server', detail: String(e && e.message || e).slice(0, 200) }, 502); }
+    catch (e) {
+      // Текст ошибки только в лог: в нём может оказаться адрес api.telegram.org с токеном
+      console.error('server error', e);
+      return json({ ok: false, error: 'server' }, 502);
+    }
   }
 };
 
@@ -151,6 +157,7 @@ async function handle(req, env, url, json, cors) {
       const capOk = text && text.length <= 1024;
       let captionUsed = false;
       const group = async (ids, type, withCap, fallback) => {
+        let waits = 0;
         for (let i = 0; i < ids.length; i += 10) {
           const part = ids.slice(i, i + 10);
           const cap = withCap && i === 0 && capOk ? text : '';
@@ -164,7 +171,13 @@ async function handle(req, env, url, json, cors) {
             fd.append('media', JSON.stringify(part.map((id, k) => ({ type, media: id, ...(k === 0 && cap ? { caption: cap } : {}) }))));
             r = await tg('sendMediaGroup', fd);
           }
-          if (!r.ok && fallback) {
+          if (!r.ok && r.error_code === 429 && (waits = (waits || 0) + 1) <= 3) {
+            // Телеграм просит подождать: ждём и повторяем, а не шлём файлами
+            const wait = Math.min(((r.parameters && r.parameters.retry_after) || 3), 20);
+            await new Promise(res => setTimeout(res, wait * 1000));
+            i -= 10; continue;
+          }
+          if (!r.ok && fallback && r.error_code === 400) {
             if (cap) captionUsed = false;
             const again = await group(part, fallback, withCap && i === 0, null);
             if (!again.ok) return again;
@@ -193,7 +206,8 @@ async function handle(req, env, url, json, cors) {
     if (url.pathname === '/api/state' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
       const st = store(env); if (!st) return json({ ok: false, error: 'no_store' }, 501);
-      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 500).map(x => ({
+      if (!Array.isArray(b.items)) return json({ ok: false, error: 'bad_items' }, 400);
+      const items = b.items.filter(x => x && typeof x === 'object').slice(0, 500).map(x => ({
         n: Number.isFinite(+x.n) ? +x.n : 0, title: String(x.title || '').slice(0, 120), status: String(x.status || 'sale').slice(0, 10),
         created: Number.isFinite(+x.created) ? +x.created : 0,
         sv: (Array.isArray(x.sv) ? x.sv : []).map(Number).filter(Number.isFinite).slice(0, 5),
@@ -214,7 +228,7 @@ async function handle(req, env, url, json, cors) {
       /* Резервная копия базы файлом в личный чат с ботом */
       const body = await req.text();
       if (!body || body.length > 15 * 1024 * 1024) return json({ ok: false, error: 'bad_size' }, 400);
-      let n = 0; try { n = (JSON.parse(body).items || []).length; } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
+      let n = 0; try { const it = JSON.parse(body).items; n = Array.isArray(it) ? it.length : 0; } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
       const d = new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
       const fd = new FormData();
       fd.append('chat_id', String(env.OWNER_ID).trim());
@@ -251,7 +265,7 @@ async function remind(env, force) {
   const hm = t => { const d = new Date(t + TZ); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
   for (const it of v.items || []) {
     for (const t of it.sv || []) if (t >= now - 3 * 3600000 && t < dayEnd) today.push(`• ${hm(t) === '12:00' ? 'сегодня' : 'в ' + hm(t)}: показ № ${it.n} ${it.title}`);
-    if (it.deal && it.deal >= now - 12 * 3600000 && it.deal < dayEnd) today.push(`• сегодня сделка: № ${it.n} ${it.title}`);
+    if (it.deal && it.deal >= dayEnd - DAY && it.deal < dayEnd) today.push(`• сегодня сделка: № ${it.n} ${it.title}`);
   }
   today.sort();
   for (const it of v.items || []) {
@@ -262,20 +276,27 @@ async function remind(env, force) {
   }
   if (!lines.length && !today.length && !force) return false;
   const parts = [];
-  if (today.length) parts.push('Сегодня:\n' + today.slice(0, 15).join('\n'));
-  if (lines.length) parts.push('Поднять объявления:\n' + lines.slice(0, 30).join('\n') + (lines.length > 30 ? `\n…и ещё ${lines.length - 30}` : ''));
+  // Сообщение Телеграма не длиннее 4096 знаков: добавляем строки, пока помещаются
+  const fit = (head, arr, room) => {
+    let out = head, k = 0;
+    for (; k < arr.length; k++) { const l = arr[k].length > 200 ? arr[k].slice(0, 199) + '…' : arr[k]; if (out.length + l.length + 30 > room) break; out += '\n' + l; }
+    return k < arr.length ? out + `\n…и ещё ${arr.length - k}` : out;
+  };
+  if (today.length) parts[0] = fit('Сегодня:', today, 1500);
+  if (lines.length) parts.push(fit('Поднять объявления:', lines, 3900 - (parts[0] || '').length));
   const text = parts.length ? 'Доброе утро!\n\n' + parts.join('\n\n') : 'Доброе утро! Сегодня поднимать нечего и показов нет.';
   const fd = new FormData();
   fd.append('chat_id', String(env.OWNER_ID).trim());
   fd.append('text', text);
   if (v.app) fd.append('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: 'Открыть объекты', web_app: { url: v.app } }]] }));
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, { method: 'POST', body: fd }).then(x => x.json()).catch(() => ({}));
+  if (!r.ok) console.error('remind sendMessage failed', r.description);
   return !!r.ok;
 }
 
 async function fileResponse(env, fid, cors, json) {
   const g = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fid)}`)).json();
-  if (!g.ok) return json({ ok: false, error: 'telegram', detail: g.description }, 502);
+  if (!g.ok || !g.result || !g.result.file_path) return json({ ok: false, error: 'telegram', detail: g.description || 'file_too_big' }, 502);
   const f = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${g.result.file_path}`);
   if (!f.ok) return json({ ok: false, error: 'download' }, 502);
   const h = new Headers(cors);
@@ -320,6 +341,6 @@ export async function verifyInitData(init, token, maxAgeSec = 7 * 86400) {
   for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ hash.charCodeAt(i);
   if (diff) return null;
   const ad = Number(p.get('auth_date'));
-  if (!ad || Date.now() / 1000 - ad > maxAgeSec) return null;
+  if (!ad || Date.now() / 1000 - ad > maxAgeSec || ad > Date.now() / 1000 + 300) return null;
   try { return JSON.parse(p.get('user')); } catch (e) { return null; }
 }

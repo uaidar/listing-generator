@@ -523,7 +523,9 @@ const G = (() => {
   const num = v => {
     let s = String(v ?? '').toLowerCase().replace(/[\s\u00a0]/g, '');
     let mult = 1;
-    if (/\d[кk]$/.test(s)) { mult = 1000; s = s.slice(0, -1); }
+    s = s.replace(/(сом|som|kgs|usd|\$)\.?$/, '');
+    if (/\d(млн|mln)\.?$/.test(s)) { mult = 1e6; s = s.replace(/(млн|mln)\.?$/, ''); }
+    else if (/\d(тыс|к|k)\.?$/.test(s)) { mult = 1000; s = s.replace(/(тыс|к|k)\.?$/, ''); }
     s = s.replace(/^[^\d-]+/, '').replace(/[^\d]+$/, '');
     if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
     else s = s.replace(',', '.');
@@ -722,7 +724,9 @@ const G = (() => {
     if (loc.length) p.push(loc.join('\n'));
     if (f.extra) p.push(cap(endDot(f.extra)));
     p.push(pick(CLOSE, k)(f));
-    return { title, text: p.join('\n\n') };
+    // house.kg без эмодзи: убираем их и из того, что ввёл пользователь
+    const noEmo = t => t.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D\u20E3]/gu, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([.,:;!?)])/g, '$1').replace(/ +$/gm, '');
+    return { title: noEmo(title), text: noEmo(p.join('\n\n')) };
   }
 
   // Подзаголовок: состояние и чем хорош объект
@@ -985,7 +989,7 @@ if (typeof module !== 'undefined') module.exports = G;
     const row = [sizeKy(f), floorKy(f), f.condition ? map(KY_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const plk = [utilKy(f), landKy(f) ? 'жердин багыты: ' + landKy(f) : ''].filter(Boolean).join(' · ');
-    if (plk) L.push(cap(plk));
+    if (plk) L.push(cap(plk.replace(/, /g, ' · ')));
     if (termsKy(f).length) L.push(cap(termsKy(f).join(' · ')));
     L.push(f.code ? `📩 Директке «${f.code}» деп жазыңыз` : pick(['📩 Толук маалымат директте', '📩 Директке жазыңыз', '📲 Бүгүн же эртең көрсөтөм'], k));
     return { title: tags(d, 3), text: L.join('\n') };
@@ -1119,7 +1123,7 @@ if (typeof module !== 'undefined') module.exports = G;
     const row = [size(f), floor(f), f.condition ? map(EN_COND, f.condition) : ''].filter(Boolean).join(' · ');
     if (row) L.push(row);
     const ple = [util(f), land(f) ? 'land use: ' + land(f) : ''].filter(Boolean).join(' · ');
-    if (ple) L.push(cap(ple));
+    if (ple) L.push(cap(ple.replace(/, /g, ' · ')));
     if (terms(f).length) L.push(cap(terms(f).join(' · ')));
     L.push(f.code ? `📩 DM “${f.code}” for details` : pick(['📩 DM for details', '📩 Send a DM', '📲 Viewings today or tomorrow'], k));
     return { title: G.tags(d, 3), text: L.join('\n') };
@@ -1220,7 +1224,7 @@ function render(){
   $('#text').value=r.text||'';
   count();summary();
 }
-function count(){const n=$('#text').value.length;$('#cnt').textContent='Текст · '+n+' '+pl(n,'знак','знака','знаков')}
+function count(){const n=$('#text').value.length,ig=/^insta/.test(String(tab||''))&&n>2200;$('#cnt').textContent='Текст · '+n+' '+pl(n,'знак','знака','знаков')+(ig?' · Instagram обрежет после 2200':'');$('#cnt').style.color=ig?'#c0392b':''}
 function update(){const _n={...st,...read()};if(JSON.stringify(_n)===JSON.stringify(st))return;try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}st=_n;st.example=st.example&&!dirty?true:false;unsaved=true;save();show();gen(true);saveEd();$('#st').textContent=''}
 let dirty=false;
 f.addEventListener('input',e=>{if(e.target&&(e.target.id==='quick'||e.target.type==='file'))return;dirty=true;update()});
@@ -1288,13 +1292,14 @@ function canStore(){try{localStorage.setItem('lg.test','1');localStorage.removeI
 function snapItem(){const s={...st};delete s.example;if(Array.isArray(s.files))s.files=s.files.filter(f=>f&&f.fid);const r={};for(const x of ed)if(res[x])r[x]=res[x];return {st:s,res:JSON.parse(JSON.stringify(r)),k,ed:[...ed]}}
 /* ===== Статус, «пора поднять», копия, быстрый ввод, аналоги, платёж ===== */
 const DAY=86400000;
+const tt=k=>window.t?window.t(k):k; /* перевод строки интерфейса в местах, куда не заходит автоперевод */
 const ago=ts=>{const n=Math.floor((Date.now()-ts)/DAY);return n<=0?'сегодня':n===1?'вчера':n+' дн.'};
 const PUBS=[['house','house.kg'],['lalafo','lalafo'],['insta','Instagram']];
 function dueOf(it){
   if((it.status||'sale')!=='sale')return '';
   const p=it.pub||{},old=PUBS.filter(([x])=>p[x]&&Date.now()-p[x]>=7*DAY).map(([x,t])=>`${t} (${ago(p[x])})`);
-  if(old.length)return 'Пора поднять: '+old.join(', ');
-  if(!PUBS.some(([x])=>p[x])&&Date.now()-(it.created||Date.now())>=2*DAY)return 'Отметьте, где опубликовано';
+  if(old.length)return tt('Пора поднять')+': '+old.join(', ');
+  if(!PUBS.some(([x])=>p[x])&&Date.now()-(it.created||Date.now())>=2*DAY)return tt('Отметьте, где опубликовано');
   return '';
 }
 async function setMeta(id,patch,msg){
@@ -1421,7 +1426,9 @@ const tagsOf=s=>[...new Set(String(s||'').split(/[,;#]+/).map(x=>x.trim().toLowe
 let onScreen=null;
 const SCREENS=['home','list','view','edit'];
 let viewFrom='list';
-function screen(n){if(!SCREENS.includes(n))n='home';if(n==='view'&&!(cur&&hist.some(x=>x.id===cur)))n='list';if(n==='view'){const pv=document.body.dataset.screen;if(pv==='home'||pv==='list')viewFrom=pv}document.body.dataset.screen=n;try{localStorage.setItem(KEY+'.screen',n)}catch(e){}try{window.scrollTo(0,0)}catch(e){}if(n==='list')renderHist();else if(n==='home')renderHome();else if(n==='view')renderView();else edHead();if(onScreen)onScreen(n)}
+/* сообщение внизу не переезжает на другие экраны: при переходе убираем, если оно не свежее */
+let stAt=0;try{new MutationObserver(()=>{stAt=Date.now()}).observe($('#st'),{childList:true,characterData:true,subtree:true})}catch(e){}
+function screen(n){if(!SCREENS.includes(n))n='home';if(document.body.dataset.screen!==n&&Date.now()-stAt>1500&&$('#st').textContent){$('#st').textContent=''}if(n==='view'&&!(cur&&hist.some(x=>x.id===cur)))n='list';if(n==='view'){const pv=document.body.dataset.screen;if(pv==='home'||pv==='list')viewFrom=pv}document.body.dataset.screen=n;try{localStorage.setItem(KEY+'.screen',n)}catch(e){}try{window.scrollTo(0,0)}catch(e){}if(n==='list')renderHist();else if(n==='home')renderHome();else if(n==='view')renderView();else edHead();if(onScreen)onScreen(n)}
 function etab(t){document.body.dataset.etab=t==='texts'?'texts':'data';for(const b of $$('.etabs button'))b.setAttribute('aria-pressed',b.dataset.e===document.body.dataset.etab);try{window.scrollTo(0,0)}catch(e){}}
 for(const b of $$('.etabs button'))b.onclick=()=>etab(b.dataset.e);
 etab('data');
@@ -1481,7 +1488,7 @@ function renderHome(){
   const block=(title,items,sub,cls)=>{if(!items.length)return;const c=document.createElement('div');c.className='today';const h=document.createElement('h3');h.textContent=title;const ul=document.createElement('ul');for(const it of items)row(ul,it,sub(it),cls);c.append(h,ul);tb.append(c)};
   const due=hist.filter(it=>dueOf(it)).sort((a,b)=>(a.updated||0)-(b.updated||0));
   block('Сегодня: пора поднять или отметить',due.slice(0,5),it=>dueOf(it),'due');
-  if(due.length>5){const m=document.createElement('button');m.type='button';m.className='link';m.textContent='Все '+due.length+' в базе';m.onclick=()=>{flt='due';screen('list')};tb.lastChild.append(m)}
+  if(due.length>5){const m=document.createElement('button');m.type='button';m.className='link';m.textContent=tt('Все '+due.length+' в базе');m.onclick=()=>{flt='due';screen('list')};tb.lastChild.append(m)}
   block('Недавно изменённые',[...hist].filter(it=>!due.slice(0,5).includes(it)).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,3),it=>'обновлено '+day(it.updated||it.created));
 }
 
@@ -1520,7 +1527,7 @@ function renderView(){{const d=document.getElementById('vdropf');if(d&&renderVie
   for(const x of ow.phones){const d=phoneNorm(x.raw),row=document.createElement('div');row.className='oph';
     const b=document.createElement('b');b.textContent=x.raw;row.append(b);
     const a=(cls,txt,href,fn)=>{const l=document.createElement('a');l.className=cls;l.textContent=txt;l.href=href;if(fn)l.onclick=e=>{e.preventDefault();fn()};row.append(l)};
-    if(d){a('call','Позвонить','tel:+'+d);
+    if(d){a('call',tt('Позвонить'),'tel:+'+d);
       if(x.wa)a('wa','WhatsApp','https://wa.me/'+d,()=>openOut('https://wa.me/'+d,false));
       if(x.tg)a('tgl','Телеграм','https://t.me/+'+d,()=>openOut('https://t.me/+'+d,true));}
     pb.append(row)}
@@ -1542,7 +1549,7 @@ function renderView(){{const d=document.getElementById('vdropf');if(d&&renderVie
   $('#vunsaved').hidden=!(unsaved&&cur===it.id);
   renderShows(it);
   {const h=(it.ph||[]).filter(x=>x&&x.p);let el=$('#vphist');if(!el){el=document.createElement('p');el.className='vhist';el.id='vphist';$('#vprice').after(el)}
-    el.hidden=h.length<2;el.textContent=h.length<2?'':'История цены: '+h.slice(-4).map(x=>moneyOf(x)+' ('+dShort(x.t)+')').join(' → ')}
+    el.hidden=h.length<2;el.textContent=h.length<2?'':tt('История цены')+': '+h.slice(-4).map(x=>moneyOf(x)+' ('+dShort(x.t)+')').join(' → ')}
   if(onView)onView(it);
 }
 
@@ -1606,6 +1613,8 @@ let igFmt='post',igTheme='dark',igUrls=[],igFiles=[];
 function igRR(x,X,Y,w,h,r){r=Math.min(r,w/2,h/2);x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
 function igImg(x,bmp,X,Y,W,H){const sc=Math.max(W/bmp.width,H/bmp.height),dw=bmp.width*sc,dh=bmp.height*sc;x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.drawImage(bmp,X+(W-dw)/2,Y+(H-dh)/2,dw,dh);x.restore()}
 function igFit(x,t,w,font,size,min){let s=size;x.font=font(s);while(s>min&&x.measureText(t).width>w){s-=2;x.font=font(s)}return s}
+/* Обрезать строку с «…», если не влезает даже мелким шрифтом */
+function igClip(x,t,w){t=String(t);if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t.replace(/\s+$/,'')+'…'}
 function igWrap(x,t,w,max){const ws=String(t).split(' '),L=[];let l='';for(const s of ws){const n=l?l+' '+s:s;if(x.measureText(n).width>w&&l){L.push(l);l=s}else l=n}if(l)L.push(l);if(L.length>max){L.length=max;L[max-1]=L[max-1].replace(/\s*\S*$/,'')+'…'}return L}
 function igPill(x,t,X,Y,bg,ink,size){x.font=IGF(800,size);const w=x.measureText(t).width+size*1.3,h=size*1.9;igRR(x,X,Y,w,h,h/2);x.fillStyle=bg;x.fill();x.fillStyle=ink;x.textBaseline='middle';x.fillText(t,X+size*.65,Y+h/2+1);x.textBaseline='alphabetic';return w}
 function igCanvas(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;return [c,c.getContext('2d')]}
@@ -1656,7 +1665,7 @@ function igFactsSlide(I,bmp,T,W,H){const [c0,x0]=igCanvas(W,H);igBg(x0,W,H,T);co
   y+=40;const fx=I.fx.slice(0,6),gap=22,cw=(W-pad*2-gap)/2,ch=igFmt==='story'?200:178;
   fx.forEach((f,i)=>{const cx=pad+(i%2)*(cw+gap),cy=y+Math.floor(i/2)*(ch+gap),full=i===fx.length-1&&i%2===0,cww=full?W-pad*2:cw;igRR(x,cx,cy,cww,ch,28);x.fillStyle=T.card;x.fill();x.strokeStyle=T.line;x.lineWidth=2;x.stroke();
     x.font=IGF(400,44);x.fillStyle=T.ink;x.fillText(f[0],cx+28,cy+66);
-    const vs=igFit(x,f[1],cww-56,v=>IGF(800,v),46,24);x.fillStyle=T.ink;x.fillText(f[1],cx+28,cy+ch-64);
+    const vs=igFit(x,f[1],cww-56,v=>IGF(800,v),46,24);x.fillStyle=T.ink;x.fillText(igClip(x,f[1],cww-56),cx+28,cy+ch-64);
     x.font=IGF(600,26);x.fillStyle=T.mut;x.fillText(f[2],cx+28,cy+ch-26)});
   y+=Math.ceil(fx.length/2)*(ch+gap)+18;
   if(I.feat.length){x.font=IGF(700,28);let cx=pad;for(const t of I.feat.slice(0,8)){const w=x.measureText(t).width+44;if(cx+w>W-pad){cx=pad;y+=66}if(y>H-300)break;igRR(x,cx,y,w,54,27);x.fillStyle=igTheme==='light'?'#fff3c4':'rgba(255,216,74,.18)';x.fill();x.fillStyle=T.ink;x.textBaseline='middle';x.fillText(t,cx+22,y+28);x.textBaseline='alphabetic';cx+=w+12}y+=86}
@@ -1668,7 +1677,7 @@ function igFactsSlide(I,bmp,T,W,H){const [c0,x0]=igCanvas(W,H);igBg(x0,W,H,T);co
   return c0}
 /* 3. Фото */
 function igPhotoSlide(I,bmp,T,W,H,n,tot){const [c,x]=igCanvas(W,H);igImg(x,bmp,0,0,W,H);
-  const t=[I.fa.district,I.price].filter(Boolean).join(' · ');if(t){x.font=IGF(800,28);const w=x.measureText(t).width+44,yy=H-(igFmt==='story'?320:104);igRR(x,64,yy,w,56,28);x.fillStyle='rgba(16,20,24,.72)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(t,86,yy+29);x.textBaseline='alphabetic'}
+  const t0=[I.fa.district,I.price].filter(Boolean).join(' · ');if(t0){x.font=IGF(800,28);const t=igClip(x,t0,W-128-44-(igFmt==='story'?0:0)),w=x.measureText(t).width+44,yy=H-(igFmt==='story'?320:104);igRR(x,64,yy,w,56,28);x.fillStyle='rgba(16,20,24,.72)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(t,86,yy+29);x.textBaseline='alphabetic'}
   if(igFmt==='story'){x.font=IGF(800,26);const k=n+' / '+tot,kw=x.measureText(k).width+36,ky=igFmt==='story'?250:48;igRR(x,W-48-kw,ky,kw,50,25);x.fillStyle='rgba(16,20,24,.6)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(k,W-48-kw+18,ky+26);x.textBaseline='alphabetic'}
   return c}
 /* 4. Контакты */
@@ -1677,8 +1686,8 @@ function igContactSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H);x.fillStyle='#ffd
   y+=10;x.font=IGF(600,42);x.fillStyle='rgba(16,20,24,.75)';x.fillText('Покажу сегодня или завтра',pad,y);y+=70;
   const parts=I.sig?I.sig.split(/\s*[·|,]\s*/).filter(Boolean):[];const phone=parts.find(p=>/\d{3}/.test(p))||'';const rest=parts.filter(p=>p!==phone);
   const ch=phone||rest.length?300:0;if(ch){igRR(x,pad,y,W-pad*2,ch,40);x.fillStyle='#101418';x.fill();let cy=y+90;
-    x.fillStyle='#fff';if(rest[0]){igFit(x,rest[0],W-pad*2-100,v=>IGF(800,v),54,30);x.fillText(rest[0],pad+50,cy);cy+=56}
-    if(rest[1]){x.font=IGF(600,34);x.fillStyle='#a3acb6';x.fillText(rest.slice(1).join(' · '),pad+50,cy);cy+=60}
+    x.fillStyle='#fff';if(rest[0]){igFit(x,rest[0],W-pad*2-100,v=>IGF(800,v),54,30);x.fillText(igClip(x,rest[0],W-pad*2-100),pad+50,cy);cy+=56}
+    if(rest[1]){const rt=rest.slice(1).join(' · ');igFit(x,rt,W-pad*2-100,v=>IGF(600,v),34,24);x.fillStyle='#a3acb6';x.fillText(igClip(x,rt,W-pad*2-100),pad+50,cy);cy+=60}
     if(phone){x.fillStyle='#ffd84a';igFit(x,'📞 '+phone,W-pad*2-100,v=>IGF(900,v),60,34);x.fillText('📞 '+phone,pad+50,y+ch-52)}
     y+=ch+60}
   x.fillStyle='#101418';{const t=I.code?'📩 Напишите «'+I.code+'» в директ'+(/\d{3}/.test(I.sig)?' или WhatsApp':''):'📩 Пишите в директ';igFit(x,t,W-pad*2,v=>IGF(800,v),40,26);x.fillText(t,pad,y)}y+=60;
@@ -1687,7 +1696,7 @@ function igContactSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H);x.fillStyle='#ffd
   return c}
 async function igRender(){const W=1080,H=igFmt==='story'?1920:1350,T=IGT[igTheme],I=igInfo();
   let srcs=[];try{srcs=igSrc?await igSrc():pics.filter(f=>!f.__cover)}catch(e){srcs=[]}
-  const bmps=[];for(const s of srcs.slice(0,8)){try{const b0=await createImageBitmap(s);const k=Math.min(1,1400/Math.max(b0.width,b0.height));if(k<1){const b1=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close();bmps.push(b1)}else bmps.push(b0)}catch(e){}}
+  const bmps=[];for(const s of srcs.slice(0,8)){try{const b0=await createImageBitmap(s);const k=Math.min(1,(igFmt==='story'?2200:1600)/Math.max(b0.width,b0.height));if(k<1){const b1=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close();bmps.push(b1)}else bmps.push(b0)}catch(e){}}
   const out=[igCoverSlide(I,bmps[0],T,W,H,igFmt!=='story'),igFactsSlide(I,bmps[0],T,W,H)];
   const rest=bmps.slice(1,igFmt==='story'?4:7);rest.forEach((b,i)=>out.push(igPhotoSlide(I,b,T,W,H,i+2,rest.length+1)));
   out.push(igContactSlide(I,bmps[1]||bmps[0],T,W,H));
@@ -1695,14 +1704,15 @@ async function igRender(){const W=1080,H=igFmt==='story'?1920:1350,T=IGT[igTheme
   for(const b of bmps)try{b.close&&b.close()}catch(e){}for(const cv of out){cv.width=cv.height=0}
   return {files,photos:bmps.length}}
 function igCaption(){const key=lang!=='ru'?'insta_'+lang:'insta';if(!res[key]||typeof res[key].text!=='string')res[key]=build()[key];return String(res[key].text)}
-async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true;
+let igTok=0;
+async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true;const tok=++igTok;
   for(const b of $$('#igFmt button'))b.setAttribute('aria-pressed',b.dataset.v===igFmt);for(const b of $$('#igTh button'))b.setAttribute('aria-pressed',b.dataset.v===igTheme);
   const pv=$('#igPrev');pv.textContent='';$('#igN').textContent='Рисую…';$('#igGo').disabled=true;
-  try{const r=await igRender();igFiles=r.files;for(const u of igUrls)URL.revokeObjectURL(u);igUrls=r.files.map(f=>URL.createObjectURL(f));
+  try{const r=await igRender();if(tok!==igTok)return;igFiles=r.files;for(const u of igUrls)URL.revokeObjectURL(u);igUrls=r.files.map(f=>URL.createObjectURL(f));
     for(const u of igUrls){const im=document.createElement('img');im.src=u;im.alt='';im.className=igFmt;pv.append(im)}
     const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+'. Подпись к посту скопируется сама.';
     $('#igGo').disabled=false;$('#igGo').textContent=fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
-  catch(e){$('#igN').textContent='Не получилось нарисовать картинки. Попробуйте ещё раз.'}}
+  catch(e){if(tok===igTok)$('#igN').textContent='Не получилось нарисовать картинки. Попробуйте ещё раз.'}}
 $('#vIg').onclick=()=>{if(!cur)return;igShow()};
 $('#igX').onclick=()=>{$('#igv').hidden=true};
 for(const b of $$('#igFmt button'))b.onclick=()=>{igFmt=b.dataset.v;igShow()};
@@ -1726,7 +1736,7 @@ function dealAsk(v){const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const d
   $('#dlB').type=v==='deposit'?'date':'text';$('#dlB').inputMode=v==='deposit'?'none':'decimal';$('#dlB').placeholder=v==='deposit'?'':'Сумма или процент, например 3%';
   $('#dlB').value=v==='deposit'?(d.dealOn?(t=>{const z=new Date(t);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')})(d.dealOn):''):(d.comm||'');$('#dlBL').textContent=v==='deposit'?'Дата сделки':'Комиссия агентства';
   try{box.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-const dnum=v=>{let t=String(v||'').toLowerCase().replace(/[\s\u00a0$]|сом|usd/g,'').replace(',','.');let k=1;if(/(млн|m)$/.test(t)){k=1e6;t=t.replace(/(млн|m)$/,'')}else if(/(к|k|тыс)$/.test(t)){k=1e3;t=t.replace(/(к|k|тыс)$/,'')}const n=parseFloat(t)*k;return isFinite(n)&&n>0&&/^[\d.]+$/.test(t)?Math.round(n):null};
+const dnum=v=>{const t=String(v||'').toLowerCase().replace(/[\s\u00a0$]|сом|usd/g,'');if(!/^\d[\d.,]*(млн|mln|тыс|к|k)?\.?$/.test(t))return null;const n=G.num(t);return n?Math.round(n):null};
 $('#dlX').onclick=()=>{$('#vdeal').hidden=true};
 $('#dlOk').onclick=()=>{const v=$('#vdeal').dataset.v;if(!cur)return;const a=dnum($('#dlA').value),bv=$('#dlB').value;const now=Date.now();if($('#dlA').value.trim()&&!a){$('#st').textContent='Не понял сумму. Введите число, например 2000 или 85к.';try{$('#dlA').focus()}catch(e){}return}
   setMeta(cur,f=>{const d={...(f.deal||{})};if((f.st&&f.st.currency)==='som')d.cur='som';
@@ -1925,8 +1935,10 @@ function renderHist(){
   const norm=s=>String(s).toLowerCase().replace(/[\s\u00a0]/g,'');
   const TN={flat:'квартира',house:'дом',plot:'участок сотки',commercial:'помещение офис'};
   let qq=norm(q).replace(/^#/,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
-  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>String(it.st?.['ownerPhone'+i]||'').replace(/\D/g,'')).join(' '));
-  const list=sortList([...hist].filter(passFilter).filter(it=>!qq||hay(it).includes(qq)));
+  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>String(it.st?.['ownerPhone'+i]||'').replace(/\D/g,'')).join(' '));
+  const qj=/^[a-z0-9]+$/.test(qq)?qq.replace(/dzh|dj|zh/g,'j'):qq;
+  let list=sortList([...hist].filter(passFilter).filter(it=>!qq||hay(it).includes(qq)||hay(it).includes(qj)));
+  if(/^\d+$/.test(qq)){const ex=list.filter(it=>String(numOf(it))===qq);if(ex.length)list=[...ex,...list.filter(it=>!ex.includes(it))]}
   $('#hn').textContent=hist.length?'· '+hist.length:'';
   for(const it of list){
     const s=it.st||{},sv=it.status||'sale';
@@ -2103,7 +2115,7 @@ function shareScreen(tx,withPhotos,app){
   $('#shsX').onclick=()=>{window.__shs=null;w.remove()};
 } /* подписанные ссылки на фото объекта, ставит блок сервера */
 function handoffURL(extra){
-  const o={};for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
+  const o={};if(!(extra&&extra.go))for(const x of ed)if(res[x]&&typeof res[x].text==='string')o[x]=res[x];
   const s={...st};delete s.example;for(const x of [...OWNER_KEYS,'note','tags','files'])delete s[x];if(G.SIG)s.contact=G.SIG;s.code=curCode();
   const ph=handoffPhotos&&handoffPhotos();
   return location.origin+location.pathname+'#ad='+encodeURIComponent(JSON.stringify({v:1,st:s,k,tab,lang,o,...(ph?{ph}:{}),...(extra||{})}));
@@ -2133,7 +2145,7 @@ function handoffURL(extra){
     if(L.length){$('#st').textContent=`Загружаю фото объекта: ${L.length}…`;
       const base=ph.api.replace(/\/+$/,''),tmo=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms));
       Promise.allSettled(L.map((x,i)=>Promise.race([fetch(`${base}/api/pub?f=${x.f}&e=${x.e}&s=${x.s}`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'})),tmo(25000)])))
-      .then(rs=>{const fs=rs.filter(r=>r.status==='fulfilled').map(r=>r.value);if(!fs.length)throw 0;pics=fs;afterPics();if(window.__shs)window.__shs(fs);$('#st').textContent=`Фото объекта загружены: ${fs.length}. Нажмите «Поделиться» и выберите WhatsApp: фото и текст уйдут вместе.`;try{$('#share').scrollIntoView({block:'center'})}catch(e){}})
+      .then(rs=>{const fs=rs.filter(r=>r.status==='fulfilled').map(r=>r.value);if(!fs.length)throw 0;pics=fs;afterPics();if(window.__shs)window.__shs(fs);$('#st').textContent=`Фото объекта загружены: ${fs.length}. Нажмите «Поделиться» и выберите ${p.app==='tg'?'Телеграм':'WhatsApp'}: фото и текст уйдут вместе.`;try{$('#share').scrollIntoView({block:'center'})}catch(e){}})
       .catch(()=>{try{if(window.__shs)window.__shs(null)}catch(e){}$('#st').textContent='Фото не загрузились: ссылка устарела. Откройте объект в браузере из Телеграма ещё раз.'})}}}
   setTimeout(()=>{try{$('#share').scrollIntoView({block:'center'})}catch(e){}},300);
 })();
@@ -2261,7 +2273,10 @@ if(CS){
         if(chosen){v.keys.forEach(x=>junk.add(x));continue}
         {const kc=cloud.get(s);if(kc&&kc.ver===ver&&sid.has(s)&&merged.has(sid.get(s))){chosen={ver,keys:v.keys,it:merged.get(sid.get(s)),same:true};continue}}
         let it=null;try{let js='';for(let i=0;i<v.n;i++){if(typeof v.p[i]!=='string')throw 0;js+=v.p[i]}it=JSON.parse(js)}catch(e){}
-        if(!it||!it.id||!it.st){v.keys.forEach(x=>junk.add(x));continue}
+        if(!it||typeof it!=='object'||!it.id||!it.st||typeof it.st!=='object'){v.keys.forEach(x=>junk.add(x));continue}
+        /* поля неверного типа (повреждённые данные) убираем, чтобы карточка открывалась */
+        for(const y of ['ph','shows','slog','ed'])if(y in it&&!Array.isArray(it[y]))delete it[y];
+        for(const y of ['pub','deal','res'])if(y in it&&(!it[y]||typeof it[y]!=='object'||Array.isArray(it[y])))delete it[y];
         chosen={ver,keys:v.keys,it};
       }
       if(!chosen)continue;
@@ -2366,6 +2381,7 @@ if(TG&&CS&&TG.initData){
     $('#fuse').hidden=true;
     /* на Android фото объекта сами берутся для отправки */
     /* набор обновляется, когда фото догружаются по одному, иначе уходило только первое */
+    if(fileShareOK&&photos.length)for(const f of photos.slice(0,10))blobOf(f.fid).catch(()=>{}); /* заранее, чтобы «Поделиться» не ждал загрузки */
     {const key=cur+':'+photos.map(f=>f.fid).join(',');if(fileShareOK&&photos.length&&(!pics.length||pics===autoPics)&&autoKey!==key){autoKey=key;const c0=cur;
       objFiles(photos.slice(0,10)).then(out=>{if(cur===c0&&out.length&&(!pics.length||pics===autoPics)){pics=autoPics=out;afterPics()}}).catch(()=>{})}}
     $('#mkcover').hidden=!(pics.length||photos.length);
@@ -2510,6 +2526,11 @@ if(TG&&CS&&TG.initData){
     const via=app=>()=>{closeShare();if(filesOf().some(f=>f.kind==='photo'))stdShare(app);else sendTo(app)};
     $('#soWa').onclick=$('#shwa').onclick=via('wa');
     $('#soTg').onclick=$('#shtg').onclick=via('tg');
+  }else{
+    /* Android: те же свежие фото объекта, что и у «Поделиться» */
+    const via=app=>()=>{closeShare();if(filesOf().some(f=>f.kind==='photo'))stdShare(app);else sendTo(app)};
+    $('#soWa').onclick=$('#shwa').onclick=via('wa');
+    $('#soTg').onclick=$('#shtg').onclick=via('tg');
   }
   /* ===== Утренние напоминания и резервная копия ===== */
   let remOff=false,stateSent='',stT=null;
@@ -2548,13 +2569,14 @@ if(TG&&CS&&TG.initData){
   handoffPhotos=()=>{const ph=photosOfCur();if(!ph.length)return null;const links=ph.map(f=>{const c=sigCache.get(f.fid);return c&&+c.e-Date.now()/1000>3600?{f:f.fid,e:c.e,s:c.s}:null});
     if(links.some(x=>!x)){const sl=signed.links&&signed.key===ph.map(f=>f.fid).join(',')?signed.links:null;return sl?{api:API.replace(/\/+$/,''),links:sl}:null}
     return {api:API.replace(/\/+$/,''),links}};
+  let signWait=0;
   async function stdShare(app){
     const txt=msgText(app==='wa');
     if(fileShareOK){
       /* Android: фото объекта берутся из памяти, меню телефона открывается сразу */
       /* всегда все текущие фото объекта (плюс обложка с ценой, если её сделали), а не набор, собранный раньше */
       const ph=photosOfCur();let fs=pics.slice();
-      if(ph.length){try{const obj=await objFiles(ph);if(obj.length){fs=[...pics.filter(f=>f.__cover),...obj].slice(0,10);pics=autoPics=fs;afterPics()}}catch(e){}}
+      if(ph.length){try{const obj=await Promise.race([objFiles(ph),new Promise(r=>setTimeout(()=>r([]),1500))]);if(obj.length){fs=[...pics.filter(f=>f.__cover),...obj].slice(0,10);pics=autoPics=fs;afterPics()}}catch(e){}}
       copySync(txt);
       try{await navigator.share(fs.length?{files:fs,text:txt}:{text:txt});say('Готово. Если текст не появился под фото, вставьте его в подпись: он скопирован.')}
       catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Нажмите «Поделиться» ещё раз: фото уже подготовлены.')}
@@ -2562,9 +2584,10 @@ if(TG&&CS&&TG.initData){
     }
     /* iPhone: Телеграм не даёт передать фото из мини-приложения, поэтому открываем страницу в браузере, там одна кнопка «Поделиться» */
     const has=photosOfCur().length,ph=handoffPhotos();
-    if(has&&!ph){signAll();signNow();say('Готовлю фото, нажмите «Поделиться» ещё раз через пару секунд.');return true}
+    if(has&&!ph&&!(signWait&&Date.now()-signWait>5000)){if(!signWait)signWait=Date.now();signAll();signNow();say('Готовлю фото, нажмите «Поделиться» ещё раз через пару секунд.');return true}
+    const noPh=has&&!ph;signWait=0;
     const nm=app==='wa'?'WhatsApp':app==='tg'?'Телеграм':'приложение';
-    try{TG.openLink(handoffURL({go:1,tx:txt,...(app?{app}:{})}));say(`Открываю страницу отправки: там нажмите «Отправить» и выберите ${nm}.`)}catch(e){return false}
+    try{TG.openLink(handoffURL({go:1,tx:txt,...(app?{app}:{})}));say(noPh?`Сервер не подготовил фото, поэтому откроется отправка только текста. Фото можно прислать альбомом: «Другие способы отправки» → «Альбом в чат с ботом».`:`Открываю страницу отправки: там нажмите «Отправить» и выберите ${nm}.`)}catch(e){return false}
     return true;
   }
   {const _os0=openShare;openShare=function(id){
