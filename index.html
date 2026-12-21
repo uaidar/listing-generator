@@ -255,8 +255,10 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 #igPrev{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 8px;-webkit-overflow-scrolling:touch}
 #igPrev img{flex:0 0 78%;max-width:420px;border-radius:16px;scroll-snap-align:center;box-shadow:0 4px 18px rgba(0,0,0,.18);background:var(--field)}
 #igPrev img.story{flex-basis:58%;max-width:320px}
+#igPrev img.status{flex:0 0 auto;width:min(66%,320px);margin:0 auto;max-width:none}
+#igv.st #igFmt,#igv.st #igTh{display:none}
 #igGo{min-height:52px;font-size:17px}
-.vacts #vIg{grid-column:1/-1}
+.vacts #vIg,.vacts #vStat{grid-column:1/-1}
 .shq{display:flex;align-items:center;gap:6px;margin:4px 0 8px;flex-wrap:wrap}.shq span{font-weight:700;font-size:14px;flex:1 1 auto}.shq button{min-height:44px;min-width:56px;font-size:22px;border-radius:999px}
 .shres{display:inline-flex;gap:4px;margin-left:8px}.shres button{min-height:32px;padding:0 8px;font-size:16px;border-radius:999px}
 #dlBL{font-size:13px}
@@ -346,6 +348,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <button type="button" id="vTexts">Тексты для площадок</button>
 <button type="button" id="vDrop">Снизить цену</button>
 <button type="button" id="vReport">Отчёт собственнику</button>
+<button type="button" class="wide" id="vStat">🟢 Картинка в статус</button>
 <button type="button" class="wide" id="vIg">📸 Картинки для Instagram</button>
 </div>
 <div class="vtools"><button type="button" id="vCalc">Платёж в месяц</button><button type="button" id="vAnal">Цена по аналогам</button></div>
@@ -504,7 +507,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 </div>
 </div>
 </main>
-<div id="igv" hidden><div class="igbox"><div class="igtop"><b>Картинки для Instagram</b><button type="button" id="igX">Закрыть</button></div><div class="seg" id="igFmt"><button type="button" data-v="post">Пост 4:5</button><button type="button" data-v="story">Сторис 9:16</button></div><div class="seg" id="igTh"><button type="button" data-v="dark">Тёмный стиль</button><button type="button" data-v="light">Светлый стиль</button></div><div id="igPrev"></div><p class="note" id="igN"></p><button type="button" class="main" id="igGo">Отправить</button></div></div>
+<div id="igv" hidden><div class="igbox"><div class="igtop"><b>Картинки для Instagram</b><button type="button" id="igX">Закрыть</button></div><div class="seg" id="igFmt"><button type="button" data-v="post">Пост 4:5</button><button type="button" data-v="story">Сторис 9:16</button></div><div class="seg" id="igTh"><button type="button" data-v="dark">Тёмный стиль</button><button type="button" data-v="light">Светлый стиль</button></div><div id="igPrev"></div><p class="note" id="igN"></p><button type="button" class="main" id="igGo">Отправить</button><button type="button" id="igSt" hidden>В сторис Телеграма</button></div></div>
 <div id="sheet" hidden><div class="bg" id="sheetBg"></div><div class="box" role="dialog" aria-modal="true" aria-labelledby="sheetT">
 <b id="sheetT">Поделиться</b>
 <button type="button" class="main" id="soPost" hidden>Альбом для пересылки</button>
@@ -1694,7 +1697,34 @@ function igContactSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H);x.fillStyle='#ffd
   const by=H-(igFmt==='story'?330:110);
   if(bmp&&by-60-y>220){const py=y+10,phh=by-60-py;x.save();igRR(x,pad,py,W-pad*2,phh,36);x.clip();igImg(x,bmp,pad,py,W-pad*2,phh);x.restore()}x.font=IGF(600,30);x.fillStyle='rgba(16,20,24,.7)';const ol=[I.name,I.fa.district,I.price].filter(Boolean).join(' · ');x.fillText(igWrap(x,ol,W-pad*2,1)[0],pad,by);
   return c}
-async function igRender(){const W=1080,H=igFmt==='story'?1920:1350,T=IGT[igTheme],I=igInfo();
+/* Картинка для статуса WhatsApp и сторис Телеграма: одна, 9:16, весь главный текст на фото.
+   Сверху и снизу оставлены поля под полоску прогресса и строку «Ответить». */
+function igStatusSlide(I,bmp,W,H){const [c,x]=igCanvas(W,H);const pad=64;
+  if(bmp)igImg(x,bmp,0,0,W,H);else{const g0=x.createLinearGradient(0,0,0,H);g0.addColorStop(0,'#1c6a50');g0.addColorStop(1,'#09130f');x.fillStyle=g0;x.fillRect(0,0,W,H);x.font=IGF(400,300);x.textAlign='center';x.fillText(G.ICON[I.fa.type]||'🏠',W/2,H*.36);x.textAlign='left'}
+  let g=x.createLinearGradient(0,0,0,420);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,420);
+  g=x.createLinearGradient(0,H*.36,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,.92)');x.fillStyle=g;x.fillRect(0,H*.36,W,H*.64);
+  const top=220;const pw=igPill(x,I.old?'🔻 ЦЕНА СНИЖЕНА':'ПРОДАЁТСЯ',pad,top,'#ffd84a','#101418',34);
+  if(I.mon){x.font=IGF(800,30);const t='🏦 '+I.mon;if(pad+pw+14+x.measureText(t).width+40<W-pad)igPill(x,t,pad+pw+14,top+4,'#fff','#101418',30);else igPill(x,t,pad,top+80,'#fff','#101418',30)}
+  /* снизу вверх: призыв, цена, параметры, район, заголовок */
+  let y=H-250;
+  const parts=I.sig?I.sig.split(/\s*[·|,]\s*/).filter(Boolean):[];const phone=parts.find(p=>/\d{3}/.test(p))||'';
+  const cta=I.code?'📩 Напишите «'+I.code+'»':'📩 Пишите, покажу сегодня';
+  {const h=phone?170:110;igRR(x,pad,y-h,W-pad*2,h,34);x.fillStyle='#ffd84a';x.fill();x.fillStyle='#101418';
+    igFit(x,cta,W-pad*2-80,v=>IGF(900,v),52,30);x.fillText(igClip(x,cta,W-pad*2-80),pad+40,y-h+(phone?72:70));
+    if(phone){igFit(x,'📞 '+phone,W-pad*2-80,v=>IGF(800,v),44,28);x.fillText(igClip(x,'📞 '+phone,W-pad*2-80),pad+40,y-38)}
+    y-=h+40}
+  const ph=I.price?Math.round(igFit(x,I.price,W-pad*2-60,v=>IGF(900,v),112,48)*1.45):0;
+  if(ph){igPrice(x,I,pad,y-ph,W-pad*2,112);y-=ph+36}
+  const chips=I.fx.filter(f=>['📐','🌳','🚪','🏢','🏠','✨'].includes(f[0])).slice(0,4).map(f=>f[0]==='🚪'?'🚪 '+f[1]+' '+f[2].toLowerCase():f[0]==='🏢'?'🏢 '+f[1]+' эт.':f[0]+' '+f[1]);
+  if(chips.length){x.font=IGF(800,34);const rows=[[]];let w=0;for(const t of chips){const cw=x.measureText(t).width+48;if(w+cw>W-pad*2&&rows[rows.length-1].length){rows.push([]);w=0}rows[rows.length-1].push([t,cw]);w+=cw+14}
+    for(let r=rows.length-1;r>=0;r--){let cx=pad;const yy=y-68;for(const [t,cw] of rows[r]){igRR(x,cx,yy,Math.min(cw,W-pad*2),68,34);x.fillStyle='rgba(255,255,255,.16)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(igClip(x,t,W-pad*2-48),cx+24,yy+36);x.textBaseline='alphabetic';cx+=cw+14}y-=82}
+    y-=14}
+  const loc=[I.fa.district,I.fa.landmark].filter(Boolean).join(' · ');
+  if(loc){x.fillStyle='rgba(255,255,255,.92)';x.font=IGF(700,40);const ll=igWrap(x,'📍 '+loc,W-pad*2,2);for(let i=ll.length-1;i>=0;i--){x.fillText(ll[i],pad,y);y-=54}y-=10}
+  x.fillStyle='#fff';const nm=I.U(I.name);igFit(x,nm.split(' ').sort((a,b)=>b.length-a.length)[0]||nm,W-pad*2,v=>IGF(900,v),84,56);const fs=parseInt(x.font.match(/(\d+)px/)[1]);
+  const tl=igWrap(x,nm,W-pad*2,3);for(let i=tl.length-1;i>=0;i--){x.fillText(tl[i],pad,y);y-=Math.round(fs*1.1)}
+  return c}
+async function igRender(){if(igFmt==='status')return igRenderStatus();const W=1080,H=igFmt==='story'?1920:1350,T=IGT[igTheme],I=igInfo();
   let srcs=[];try{srcs=igSrc?await igSrc():pics.filter(f=>!f.__cover)}catch(e){srcs=[]}
   const bmps=[];for(const s of srcs.slice(0,8)){try{const b0=await createImageBitmap(s);const k=Math.min(1,(igFmt==='story'?2200:1600)/Math.max(b0.width,b0.height));if(k<1){const b1=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close();bmps.push(b1)}else bmps.push(b0)}catch(e){}}
   const out=[igCoverSlide(I,bmps[0],T,W,H,igFmt!=='story'),igFactsSlide(I,bmps[0],T,W,H)];
@@ -1703,23 +1733,44 @@ async function igRender(){const W=1080,H=igFmt==='story'?1920:1350,T=IGT[igTheme
   const files=[];for(const [i,cv] of out.entries()){const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9));if(b)files.push(new File([b],`${igFmt==='story'?'storis':'post'}-${String(i+1).padStart(2,'0')}.jpg`,{type:'image/jpeg'}))}
   for(const b of bmps)try{b.close&&b.close()}catch(e){}for(const cv of out){cv.width=cv.height=0}
   return {files,photos:bmps.length}}
+async function igRenderStatus(){const I=igInfo();let srcs=[];try{srcs=igSrc?await igSrc():pics.filter(f=>!f.__cover)}catch(e){srcs=[]}
+  let bmp=null;if(srcs[0]){try{const b0=await createImageBitmap(srcs[0]);const k=Math.min(1,2200/Math.max(b0.width,b0.height));if(k<1){bmp=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close()}else bmp=b0}catch(e){}}
+  const cv=igStatusSlide(I,bmp,1080,1920);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));try{bmp&&bmp.close&&bmp.close()}catch(e){}cv.width=cv.height=0;
+  return {files:b?[new File([b],'status-'+(I.code||'obj').toLowerCase()+'.jpg',{type:'image/jpeg'})]:[],photos:bmp?1:0}}
+/* Подпись к сторис Телеграма: коротко, лимит 200 знаков */
+function stCaption(){const I=igInfo();return [I.name&&I.name[0].toUpperCase()+I.name.slice(1),I.price,I.code?'Напишите «'+I.code+'»':''].filter(Boolean).join(' · ').slice(0,200)}
 function igCaption(){const key=lang!=='ru'?'insta_'+lang:'insta';if(!res[key]||typeof res[key].text!=='string')res[key]=build()[key];return String(res[key].text)}
 let igTok=0;
 async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true;const tok=++igTok;
   for(const b of $$('#igFmt button'))b.setAttribute('aria-pressed',b.dataset.v===igFmt);for(const b of $$('#igTh button'))b.setAttribute('aria-pressed',b.dataset.v===igTheme);
+  const stm=igFmt==='status';v.classList.toggle('st',stm);$('#igv .igtop b').textContent=stm?'Картинка в статус':'Картинки для Instagram';$('#igSt').hidden=!(stm&&window.__storyOK&&window.__storyOK());$('#igSt').disabled=true;
   const pv=$('#igPrev');pv.textContent='';$('#igN').textContent='Рисую…';$('#igGo').disabled=true;
   try{const r=await igRender();if(tok!==igTok)return;igFiles=r.files;for(const u of igUrls)URL.revokeObjectURL(u);igUrls=r.files.map(f=>URL.createObjectURL(f));
     for(const u of igUrls){const im=document.createElement('img');im.src=u;im.alt='';im.className=igFmt;pv.append(im)}
+    if(stm){$('#igN').textContent=(r.photos?'Готово: фото объекта, цена, параметры и кодовое слово уже на картинке.':'Фото у объекта нет, поэтому фон однотонный. Добавьте фото во вкладке «Данные».')+(fileShareOK0?' В меню выберите WhatsApp, затем «Мой статус».':'');
+      $('#igGo').disabled=!r.files.length;$('#igSt').disabled=!r.files.length;$('#igGo').textContent=fileShareOK0||(window.__hasApi&&window.__hasApi()&&window.__statusUp)?'В статус WhatsApp':'Сохранить картинку';return}
     const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+'. Подпись к посту скопируется сама.';
     $('#igGo').disabled=false;$('#igGo').textContent=fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
   catch(e){if(tok===igTok)$('#igN').textContent='Не получилось нарисовать картинки. Попробуйте ещё раз.'}}
-$('#vIg').onclick=()=>{if(!cur)return;igShow()};
+let igPrevFmt='post';
+$('#vIg').onclick=()=>{if(!cur)return;if(igFmt==='status')igFmt=igPrevFmt;igShow()};
+$('#vStat').onclick=()=>{if(!cur)return;if(igFmt!=='status')igPrevFmt=igFmt;igFmt='status';igShow()};
 $('#igX').onclick=()=>{$('#igv').hidden=true};
 for(const b of $$('#igFmt button'))b.onclick=()=>{igFmt=b.dataset.v;igShow()};
 for(const b of $$('#igTh button'))b.onclick=()=>{igTheme=b.dataset.v;try{localStorage.setItem('lg.igt',igTheme)}catch(e){}igShow()};
 try{igTheme=localStorage.getItem('lg.igt')==='light'?'light':'dark'}catch(e){}
 let igOpenChat=false;
-$('#igGo').onclick=async()=>{const cap=igCaption(),ok=copySync(cap);const say=m=>$('#igN').textContent=m;
+$('#igSt').onclick=async()=>{const say=m=>$('#igN').textContent=m,b=$('#igSt');if(!igFiles[0]||!window.__statusUp)return;b.disabled=true;const t0=b.textContent;b.textContent='Готовлю…';
+  try{const u=await window.__statusUp(igFiles[0]);TG.shareToStory(u.url,{text:stCaption()});say('Открылся редактор сторис Телеграма: проверьте и нажмите «Опубликовать».')}
+  catch(e){say(typeof errText==='function'?errText(e):'Не получилось подготовить сторис.')}finally{b.disabled=false;b.textContent=t0}};
+$('#igGo').onclick=async()=>{const say=m=>$('#igN').textContent=m;
+  if(igFmt==='status'){const f=igFiles[0];if(!f)return;
+    if(fileShareOK0){try{await navigator.share({files:[f]});say('Готово.')}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
+    if(window.__hasApi&&window.__hasApi()&&window.__statusUp){const b=$('#igGo');b.disabled=true;b.textContent='Готовлю…';
+      try{const u=await window.__statusUp(f);TG.openLink(handoffURL({go:1,tx:'',app:'st',ph:{api:u.api,links:[u.link]}}));say('Открываю страницу: там нажмите «Выложить», выберите WhatsApp, затем «Мой статус».')}
+      catch(e){say(typeof errText==='function'?errText(e):'Не получилось подготовить картинку.')}finally{b.disabled=false;b.textContent='В статус WhatsApp'}return}
+    say('Нажмите на картинку и удерживайте, чтобы сохранить её, затем выложите в статус из галереи.');return}
+  const cap=igCaption(),ok=copySync(cap);
   if(igOpenChat&&window.__botName){igOpenChat=false;try{Telegram.WebApp.openTelegramLink('https://t.me/'+window.__botName)}catch(e){}return}
   if(fileShareOK0){try{await navigator.share({files:igFiles,text:cap});say(ok?'Подпись к посту скопирована: вставьте её в Instagram.':'Отправлено.')}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
   if(window.__hasApi&&window.__hasApi()&&window.__igToBot){const b=$('#igGo');b.disabled=true;b.textContent='Отправляю…';
@@ -2099,18 +2150,20 @@ const goneFids=new Set(); /* файлы, удалённые на этом тел
 let handoffPhotos=null;
 /* Экран «Поделиться» в браузере: одна кнопка открывает стандартное меню телефона с фото и текстом */
 function shareScreen(tx,withPhotos,app){
-  const nm=app==='wa'?'WhatsApp':app==='tg'?'Телеграм':'';
+  const sm=app==='st',nm=app==='wa'||sm?'WhatsApp':app==='tg'?'Телеграм':'';
   const css=document.createElement('style');css.textContent='#shs{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}#shs h2{font-size:22px;color:var(--ink);margin:0 0 4px}#shs .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}#shs .g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}#shs pre{white-space:pre-wrap;font:15px/1.45 system-ui,sans-serif;background:var(--field);border-radius:14px;padding:12px;margin:0 0 14px;max-height:34vh;overflow:auto}#shs .go{width:100%;min-height:58px;font-size:18px;font-weight:800;border-radius:16px}#shs .x{margin-top:10px;width:100%}';document.head.append(css);
-  const w=document.createElement('div');w.id='shs';w.innerHTML='<h2>'+(nm?'Отправить в '+nm:'Поделиться')+'</h2><p class="note" id="shsN"></p><button type="button" class="main go" id="shsGo">Отправить</button><div class="g" id="shsG"></div><pre id="shsT"></pre><button type="button" class="x" id="shsX">Открыть форму</button>';document.body.append(w);
-  $('#shsT').textContent=tx;const go=$('#shsGo'),note=$('#shsN');let files=[];
+  const w=document.createElement('div');w.id='shs';w.innerHTML='<h2>'+(sm?'Выложить в статус':nm?'Отправить в '+nm:'Поделиться')+'</h2><p class="note" id="shsN"></p><button type="button" class="main go" id="shsGo">Отправить</button><div class="g" id="shsG"></div><pre id="shsT"></pre><button type="button" class="x" id="shsX">Открыть форму</button>';document.body.append(w);
+  $('#shsT').textContent=tx;$('#shsT').hidden=!tx;if(sm)$('#shsX').hidden=true;const go=$('#shsGo'),note=$('#shsN');let files=[];
   const ready=fs=>{if(!w.isConnected)return;files=fs||[];$('#shsG').textContent='';for(const f of files){const im=document.createElement('img');im.alt='';im.src=URL.createObjectURL(f);$('#shsG').append(im)}
+    if(sm){go.disabled=!files.length;go.textContent=files.length?'Выложить':'Картинка не загрузилась';note.textContent=files.length?'Нажмите «Выложить», в меню выберите WhatsApp, затем «Мой статус» вверху списка.':'Ссылка устарела. Откройте «Картинка в статус» в Телеграме ещё раз.';if(files.length)$('#shsG').style.gridTemplateColumns='minmax(0,220px)';return}
     go.disabled=false;go.textContent=files.length?`Отправить ${files.length} фото и текст`:'Отправить текст';note.textContent=files.length?`Нажмите кнопку и в меню выберите ${nm||'WhatsApp, Телеграм или другое приложение'}, затем чат.`:'Фото не загрузились, отправится только текст.'};
   window.__shs=ready;
   if(withPhotos){go.disabled=true;go.textContent='Загружаю фото…';note.textContent='Секунду, подгружаю фото объекта.'}else ready([]);
-  go.onclick=async()=>{const ok=copySync(tx);
-    const data={text:tx};if(files.length){try{if(navigator.canShare&&navigator.canShare({files}))data.files=files}catch(e){}}
+  go.onclick=async()=>{const ok=tx?copySync(tx):false;
+    const data=tx?{text:tx}:{};if(files.length){try{if(navigator.canShare&&navigator.canShare({files}))data.files=files}catch(e){}}
     if(typeof navigator.share!=='function'){note.textContent=ok?'Меню «Поделиться» здесь недоступно. Текст скопирован.':'Меню «Поделиться» здесь недоступно.';return}
-    try{await navigator.share(data);note.textContent='Готово. Если приложение не подставило текст под фото, вставьте его в подпись: он скопирован.'}
+    if(sm&&!data.files){note.textContent='Здесь нельзя отправить картинку. Нажмите на неё и удерживайте, чтобы сохранить.';return}
+    try{await navigator.share(data);if(sm){note.textContent='Готово.';return}note.textContent='Готово. Если приложение не подставило текст под фото, вставьте его в подпись: он скопирован.'}
     catch(e){note.textContent=e&&e.name==='AbortError'?'Отменено. Нажмите кнопку ещё раз.':'Меню не открылось. Нажмите кнопку ещё раз.'}};
   $('#shsX').onclick=()=>{window.__shs=null;w.remove()};
 } /* подписанные ссылки на фото объекта, ставит блок сервера */
@@ -2140,7 +2193,7 @@ function handoffURL(extra){
   etab('texts');screen('edit');
   const ph=p.ph,okL=x=>x&&/^[\w-]{10,250}$/.test(x.f)&&/^\d{9,12}$/.test(x.e)&&/^[0-9a-f]{32}$/.test(x.s);
   const L=ph&&typeof ph.api==='string'&&/^https:\/\/[a-z0-9.-]+(\/[\w.\/-]*)?$/i.test(ph.api)&&Array.isArray(ph.links)?ph.links.filter(okL).slice(0,10):[];
-  if(p.go){shareScreen(typeof p.tx==='string'?p.tx.slice(0,4000):shareText(),L.length>0,p.app==='wa'||p.app==='tg'?p.app:'')}
+  if(p.go){shareScreen(typeof p.tx==='string'?p.tx.slice(0,4000):shareText(),L.length>0,['wa','tg','st'].includes(p.app)?p.app:'')}
   {if(L.length){
     if(L.length){$('#st').textContent=`Загружаю фото объекта: ${L.length}…`;
       const base=ph.api.replace(/\/+$/,''),tmo=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms));
@@ -2356,6 +2409,11 @@ if(TG&&CS&&TG.initData){
   igSrc=async()=>{const out=[];for(const f of filesOf().filter(f=>f.kind==='photo').slice(0,8)){try{out.push(await blobOf(f.fid))}catch(e){}}return out.length?out:pics.filter(f=>!f.__cover)};
   window.__hasApi=()=>!!API;
   window.__igToBot=async(files,cap)=>{const ids=[];for(const f of files){const fd=new FormData();fd.append('file',f,f.name);fd.append('kind','photo');const j=await (await api('/api/upload',{method:'POST',body:fd})).json();if(j&&j.fid)ids.push(j.fid)}if(!ids.length)throw new Error('upload');await api('/api/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:ids,docs:[],text:cap})});return ids.length};
+  /* Картинка статуса: загружаем как файл (без сжатия), подписываем ссылку на сутки */
+  window.__statusUp=async f=>{const fd=new FormData();fd.append('file',f,f.name);fd.append('kind','doc');const j=await (await api('/api/upload',{method:'POST',body:fd})).json();if(!j||!j.fid)throw new Error('upload');
+    const s=await (await api('/api/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:[j.fid]})})).json();const l=s&&s.links&&s.links[0];if(!l)throw new Error('sign');
+    const base=API.replace(/\/+$/,'');return {api:base,link:l,url:`${base}/api/pub?f=${encodeURIComponent(l.f)}&e=${l.e}&s=${l.s}`}};
+  window.__storyOK=()=>!!API&&typeof TG.shareToStory==='function'&&typeof TG.isVersionAtLeast==='function'&&TG.isVersionAtLeast('7.8');
   coverSrc=async()=>{const ph=filesOf().find(f=>f.kind==='photo');if(!ph)return null;const b=await blobOf(ph.fid);return new File([b],'foto.jpg',{type:'image/jpeg'})};
   function drawFiles(){
     const g=$('#fgrid'),dl=$('#dlist'),fs=filesOf();g.textContent='';dl.textContent='';
