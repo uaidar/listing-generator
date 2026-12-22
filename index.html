@@ -345,7 +345,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <div class="topbar"><button type="button" id="toHome">← Меню</button><b>База объектов <span id="hn"></span></b><button type="button" class="main" id="newobj">+ Новый</button></div>
 <p class="note" id="hs2" role="status"></p>
 <input id="hq" type="search" placeholder="Номер, район, цена, телефон собственника" aria-label="Поиск в истории">
-<div class="lsel"><select id="lsort" aria-label="Сортировка"><option value="upd">Сначала свежие</option><option value="cheap">Дешевле</option><option value="dear">Дороже</option><option value="num">По номеру</option></select><select id="ldist" aria-label="Район"><option value="">Район</option></select><select id="lrooms" aria-label="Комнат"><option value="">Комнаты</option><option value="1">1 комната</option><option value="2">2 комнаты</option><option value="3">3 комнаты</option><option value="4">4 и больше</option></select></div>
+<div class="lsel"><select id="lsort" aria-label="Сортировка"><option value="upd">Сначала свежие</option><option value="cheap">Дешевле</option><option value="dear">Дороже</option><option value="num">По номеру</option></select><select id="ldist" aria-label="Район"><option value="">Район</option></select><select id="lrooms" aria-label="Комнат"><option value="">Комнаты</option><option value="studio">Студия</option><option value="1">1 комната</option><option value="2">2 комнаты</option><option value="3">3 комнаты</option><option value="4">4 и больше</option></select></div>
 <div class="chips flt" id="flt"></div>
 <p class="note" id="hdue" hidden></p>
 <ul id="hl"></ul>
@@ -426,6 +426,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 </section>
 <section>
 <h2>Параметры</h2>
+<div class="chips" data-for="flat" style="margin-bottom:12px"><label><input type="checkbox" name="studio">Квартира-студия</label></div>
 <div class="grid g3">
 <label data-for="flat house">Комнат<input name="rooms" inputmode="numeric"></label>
 <label data-for="flat house commercial">Площадь, м²<input name="area" inputmode="decimal"></label>
@@ -494,7 +495,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <div id="out">
 <div id="sum"></div>
 <div class="tabs" role="tablist">
-<button type="button" role="tab" data-t="house">house.kg</button><button type="button" role="tab" data-t="lalafo">lalafo</button><button type="button" role="tab" data-t="insta">Instagram</button><button type="button" role="tab" data-t="story">Сторис</button>
+<button type="button" role="tab" data-t="lalafo">lalafo</button><button type="button" role="tab" data-t="insta">Instagram</button><button type="button" role="tab" data-t="story">Сторис</button><button type="button" role="tab" data-t="house">house.kg</button>
 </div>
 <div class="seg" id="lang" aria-label="Язык текста"><button type="button" data-v="ru">Русский</button><button type="button" data-v="ky">Кыргызча</button><button type="button" data-v="en">English</button><button type="button" data-v="ruky">Рус + Кырг</button><button type="button" data-v="ruen">Рус + Англ</button></div>
 <p class="note" id="kynote" hidden></p>
@@ -599,7 +600,8 @@ const G = (() => {
     const f = {};
     f.deal = 'sale'; // аренды нет: старые объявления с арендой открываются как продажа
     f.type = TYPE[d.type] ? d.type : 'flat';
-    f.rooms = int(d.rooms);
+    f.studio = f.type === 'flat' && !!d.studio;
+    f.rooms = f.studio ? null : int(d.rooms); // у студии комнаты не считаем
     f.area = num(d.area);
     f.kitchen = num(d.kitchen);
     f.land = num(d.land);
@@ -656,6 +658,7 @@ const G = (() => {
   // «2-комнатная квартира», «дом», «участок 6 соток»
   function objName(f, short) {
     if (f.type === 'flat') {
+      if (f.studio) return short ? 'студия' : 'квартира-студия';
       if (f.rooms) return short ? `${f.rooms}-комн. кв.` : `${f.rooms}-комнатная квартира`;
       return 'квартира';
     }
@@ -691,6 +694,7 @@ const G = (() => {
     if (f.area && f.type !== 'plot') out.push(`Площадь: ${fmtA(f.area)} м²` + (f.kitchen ? `, кухня ${fmtA(f.kitchen)} м²` : ''));
     else if (f.kitchen && f.type !== 'plot') out.push(`Кухня: ${fmtA(f.kitchen)} м²`);
     if (f.land) out.push(`Участок: ${sot(f.land)}`);
+    if (f.studio) out.push('Планировка: студия');
     if (f.rooms && f.type !== 'plot') out.push(`Комнат: ${f.rooms}`);
     if (f.series) out.push(isNumSeries(f.series) ? `Серия: ${f.series}` : `Тип дома: ${lc(f.series)}`);
     if (f.year) out.push(`Год постройки: ${f.year}`);
@@ -875,6 +879,7 @@ if (typeof module !== 'undefined') module.exports = G;
   const money = f => G.money(f);
   const sotki = G.sot;
   function nameRu(f, short) {
+    if (f.studio) return short ? 'студия' : 'квартира-студия';
     if (f.type === 'flat') return f.rooms ? (short ? `${f.rooms}-комн. кв.` : `${f.rooms}-комнатная квартира`) : 'квартира';
     if (f.type === 'house') return f.rooms && !short ? `${f.rooms}-комнатный дом` : 'дом';
     if (f.type === 'plot') return 'участок';
@@ -893,6 +898,7 @@ if (typeof module !== 'undefined') module.exports = G;
     const f = G.facts(d), t = [];
     const ds = f.district && slug(f.district).length > 2 ? slug(f.district) : '';
     if (f.type === 'flat') {
+      if (f.studio) t.push('#студиябишкек');
       if (f.rooms) t.push(`#${f.rooms}комнатнаябишкек`);
       t.push('#квартирабишкек');
       if (ds) t.push('#' + ds);
@@ -937,6 +943,7 @@ if (typeof module !== 'undefined') module.exports = G;
   const KY_DOCS = { 'Красная книга': 'Кызыл китеп', 'ДДУ (договор долевого участия)': 'ДДУ (үлүштүк курулушка катышуу келишими)', 'Договор купли-продажи': 'сатуу-сатып алуу келишими', 'Документы в процессе оформления': 'документтер даярдалып жатат' };
   const KY_SERIES = { 'Элитка': 'элитка', 'Индивидуальный проект': 'жеке долбоор' };
   function nameKy(f) {
+    if (f.studio) return 'студия батир';
     if (f.type === 'flat') return f.rooms ? `${f.rooms} бөлмөлүү батир` : 'батир';
     if (f.type === 'house') return f.rooms ? `${f.rooms} бөлмөлүү үй` : 'үй';
     if (f.type === 'plot') return 'жер тилкеси';
@@ -1073,6 +1080,7 @@ if (typeof module !== 'undefined') module.exports = G;
   const EN_SERIES = { 'Элитка': 'elite-class building', 'Индивидуальный проект': 'individual-design building', 'Хрущёвка': 'Khrushchev-era building', 'Сталинка': 'Stalin-era building', 'Малосемейка': 'malosemeyka (small-apartment block)' };
 
   function name(f) {
+    if (f.studio) return 'studio apartment';
     if (f.type === 'flat') return f.rooms ? `${f.rooms}-room apartment` + (f.rooms === 1 ? '' : ` (${f.rooms - 1} bedroom${f.rooms > 2 ? 's' : ''})`) : 'apartment';
     if (f.type === 'house') return f.rooms ? `${f.rooms}-room house` : 'house';
     if (f.type === 'plot') return 'land plot';
@@ -1217,7 +1225,7 @@ const EMPTY={deal:'sale',type:'flat',currency:'usd',feat:[]};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const f=$('#f');
 $('#feat').innerHTML=FEAT.map(x=>`<label><input type="checkbox" value="${x}">${x}</label>`).join('');
-let st={},tab='house',k=0,lang='ru';
+let st={},tab='lalafo',k=0,lang='ru';
 let ed=new Set(),stale=new Set(),unsaved=false,pend=null;
 /* несохранённые правки помнятся и после закрытия приложения */
 const markDirty=()=>{unsaved=true;try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}};
@@ -1227,8 +1235,9 @@ const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>
 const KYT=['lalafo','insta','story'];
 const LANGS=['ru','ky','en','ruky','ruen'];
 const rkey=()=>lang!=='ru'&&KYT.includes(tab)?tab+'_'+lang:tab;
-try{tab=localStorage.getItem(KEY+'.tab')||'house';lang=localStorage.getItem(KEY+'.lang')||'ru';if(!LANGS.includes(lang))lang='ru'}catch(e){}
-if(!['house','lalafo','insta','story'].includes(tab))tab='house';
+try{tab=localStorage.getItem(KEY+'.tab')||'lalafo';lang=localStorage.getItem(KEY+'.lang')||'ru';if(!LANGS.includes(lang))lang='ru'}catch(e){}
+/* house.kg копируют редко, поэтому при запуске он не открывается первым */
+if(!KYT.includes(tab))tab='lalafo';
 
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return s}catch(e){}return {...EXAMPLE}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
@@ -1247,6 +1256,7 @@ function read(){
 function show(){
   for(const b of $$('#type button'))b.setAttribute('aria-pressed',b.dataset.v===st.type);
   for(const el of $$('[data-for]'))el.hidden=!el.dataset.for.split(' ').includes(st.type);
+  if(st.type==='flat'&&st.studio)f.elements.rooms.closest('label').hidden=true;
   for(const b of $$('.tabs button')){b.setAttribute('aria-pressed',b.dataset.t===tab);b.setAttribute('aria-selected',b.dataset.t===tab)}
   $('#ex').hidden=!st.example;
   const kv=KYT.includes(tab);$('#lang').hidden=!kv;
@@ -1404,9 +1414,10 @@ function parseQuick(raw){
   take(/(\d{1,2})\s*(?:-?\s*[йм]\s*)?(?:эт[а-я]*\.?)?\s*из\s*(\d{1,2})(?:\s*эт[а-я]*\.?)?/,m=>{p.floor=m[1];p.floors=m[2]})||
   take(/(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/,m=>{p.floor=m[1];p.floors=m[2]})||
   (isHouse?take(/(\d)\s*-?\s*(этаж(а|ей|ный|ный дом)?|эт\.?)(?![а-я])/,m=>{p.floors=m[1]}):take(new RegExp('(\\d{1,2})\\s*-?\\s*эт[а-я]*\\.?'+NW),m=>{p.floor=m[1]}));
-  if(/студи/.test(s)){p.rooms='1';if(!p.type)p.type='flat'}
+  const stu=new RegExp(BW+'(?<!кухн[а-я]*[\\s-]*)студи').test(s)&&(!p.type||p.type==='flat'); /* «кухня-студия» — это не студия */
   take(new RegExp('(?<![\\d.,])([1-9])\\s*-?\\s*(х\\s*-?\\s*)?(к(омн[а-я]*|\\.)?|ком\\.?)'+NW),m=>{p.rooms=m[1]});
   {const RW={'одн':1,'дв':2,'тр[её]х?':3,'четыр[её]х?':4};for(const w in RW){const m=s.match(new RegExp(BW+'('+w+'(ушк[а-я]*|комнатн[а-я]*|шк[а-я]*))'));if(m&&!p.rooms){p.rooms=String(RW[w]);if(!p.type)p.type='flat';s=s.replace(m[0],' ')}}}
+  if(stu&&!(p.rooms>1)){p.studio=true;p.type='flat';delete p.rooms}else if(p.rooms)p.studio=false;
   take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*сот[а-я]*\\.?'+NW),m=>{p.land=m[1].replace(',','.')})||
   take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*га'+NW),m=>{p.land=String(Math.round(n(m[1])*100*10)/10)});
   take(/кух[а-я]*\s*(\d+(?:[.,]\d+)?)/,m=>{p.kitchen=m[1].replace(',','.')})||take(/(\d+(?:[.,]\d+)?)\s*(?:м2|м²|м)?\s*кух[а-я]*/,m=>{p.kitchen=m[1].replace(',','.')});
@@ -1434,8 +1445,8 @@ function parseQuick(raw){
   const low=(' '+String(raw||'').toLowerCase().replace(/ё/g,'е')+' ').replace(/центральн[а-я]*|центр[а-я]*\.?\s*отоп[а-я]*|отоп[а-я]*\s*центр[а-я]*/g,' '); /* центральное отопление — не район «Центр» */
   const ds=[...$$('#dl option')].map(o=>o.value).filter(v=>v&&low.includes(v.toLowerCase().replace(/ё/g,'е'))).sort((a,b)=>b.length-a.length);
   if(ds.length)p.district=ds[0];
-  const L={type:'тип',rooms:'комнаты',area:'площадь',kitchen:'кухня',land:'участок',floor:'этаж',year:'год',price:'цена',series:'серия',condition:'ремонт',heating:'отопление',docs:'документы',district:'район',mortgage:'ипотека',installment:'рассрочка',feat:'что есть',power:'свет',water:'вода',gas:'газ',landuse:'назначение'};
-  for(const x in L)if(p[x]!==undefined)got.push(L[x]);
+  const L={type:'тип',studio:'студия',rooms:'комнаты',area:'площадь',kitchen:'кухня',land:'участок',floor:'этаж',year:'год',price:'цена',series:'серия',condition:'ремонт',heating:'отопление',docs:'документы',district:'район',mortgage:'ипотека',installment:'рассрочка',feat:'что есть',power:'свет',water:'вода',gas:'газ',landuse:'назначение'};
+  for(const x in L)if(p[x]!==undefined&&p[x]!==false)got.push(L[x]);
   return {p,got};
 }
 $('#quickgo').onclick=()=>{
@@ -1560,13 +1571,14 @@ function renderHome(){
 /* ===== Карточка объекта ===== */
 let onView=null,onThumb=null;
 function fieldLabel(el){const l=el.closest('label');if(!l)return el.getAttribute('aria-label')||el.name;let t='';for(const n of l.childNodes)if(n.nodeType===3)t+=n.textContent;return t.trim()||l.textContent.trim()}
-const SHORT={district:'Район',landmark:'Ориентир',nearby:'Рядом',year:'Год',floors:'Этажей',landuse:'Назначение',kitchen:'Кухня, м²',land:'Участок, соток'};
+const SHORT={studio:'Студия',district:'Район',landmark:'Ориентир',nearby:'Рядом',year:'Год',floors:'Этажей',landuse:'Назначение',kitchen:'Кухня, м²',land:'Участок, соток'};
 function rowsFor(s){
   const out=[],SKIP=new Set(['tags','note','contact','extra','oldPrice','price','currency','monthlyOn',...OWNER_KEYS]);
   const fl=G.int(s.floor),fls=G.int(s.floors);
   for(const el of f.elements){
     if(!el.name||SKIP.has(el.name)||el.closest('.tool'))continue;
     const fr=el.closest('[data-for]');if(fr&&!fr.dataset.for.split(' ').includes(s.type||'flat'))continue;
+    if(el.name==='rooms'&&G.facts(s).studio)continue;
     const v=s[el.name];
     if(el.name==='floor'&&fl&&fls){out.push(['Этаж',fl+' из '+fls]);continue}
     if(el.name==='floors'&&fl&&fls&&(s.type||'flat')!=='house')continue;
@@ -1696,6 +1708,7 @@ function igInfo(){const fa=G.facts(st);const U=s=>String(s||'').toUpperCase();
   const fx=[];const cond=fa.condition?String(fa.condition).replace(/\s*\(.*\)$/,''):'';
   if(fa.area&&fa.type!=='plot')fx.push(['📐',G.fmtA(fa.area)+' м²','Площадь']);
   if(fa.land)fx.push(['🌳',G.sot(fa.land),'Участок']);
+  if(fa.studio)fx.push(['🚪','Студия','Планировка']);
   if(fa.rooms)fx.push(['🚪',String(fa.rooms),fa.rooms===1?'Комната':fa.rooms<5?'Комнаты':'Комнат']);
   if(fa.floor)fx.push(['🏢',fa.floors?fa.floor+' из '+fa.floors:String(fa.floor),'Этаж']);else if(fa.floors&&fa.type==='house')fx.push(['🏠',String(fa.floors),fa.floors===1?'Этаж':'Этажа']);
   if(fa.kitchen)fx.push(['🍳',G.fmtA(fa.kitchen)+' м²','Кухня']);
@@ -1726,7 +1739,7 @@ function igCoverText(I){const f=I.fa,L=[];
   if(f.area)L.push(G.fmtA(f.area)+' м²');
   if(f.land)L.push(G.sot(f.land));
   if(f.floor)L.push(f.floor+' этаж');else if(f.floors&&f.type==='house')L.push(f.floors+' '+pl(f.floors,'этаж','этажа','этажей'));
-  const head=f.type==='flat'?'квартира':f.type==='house'?'дом':I.name;
+  const head=f.studio?'студия':f.type==='flat'?'квартира':f.type==='house'?'дом':I.name;
   return {head:head[0].toUpperCase()+head.slice(1),lines:L,loc:f.landmark||f.district,price:I.U(I.price).replace(/^\$/,'$ '),old:I.U(I.old).replace(/^\$/,'$ '),mon:I.mon}}
 /* Шрифты грузятся по частям, поэтому просим именно те буквы, которые будут на обложке; без сети рисуем системными */
 function igFont(I){const t0=Object.values(igCoverText(I)).flat().join('')+'…·',t=t0+t0.toUpperCase();try{return Promise.race([Promise.all([IGM(700,60),IGM(800,60),IGS(700,60),IGN(700,60),IGN(800,60)].map(f=>document.fonts.load(f,t))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{})}catch(e){return Promise.resolve()}}
@@ -1880,7 +1893,7 @@ function igStatusSlide(I,bmp,W,H){const [c,x]=igCanvas(W,H);const pad=64;
     y-=h+40}
   const ph=I.price?Math.round(igFit(x,I.price,W-pad*2-60,v=>IGF(900,v),112,48)*1.45):0;
   if(ph){igPrice(x,I,pad,y-ph,W-pad*2,112);y-=ph+36}
-  const chips=I.fx.filter(f=>['📐','🌳','🚪','🏢','🏠','✨'].includes(f[0])).slice(0,4).map(f=>f[0]==='🚪'?'🚪 '+f[1]+' '+f[2].toLowerCase():f[0]==='🏢'?'🏢 '+f[1]+' эт.':f[0]==='🏠'?'🏠 '+f[1]+' '+f[2].toLowerCase():f[0]+' '+f[1]);
+  const chips=I.fx.filter(f=>f[2]!=='Планировка'&&['📐','🌳','🚪','🏢','🏠','✨'].includes(f[0])).slice(0,4).map(f=>f[0]==='🚪'?'🚪 '+f[1]+' '+f[2].toLowerCase():f[0]==='🏢'?'🏢 '+f[1]+' эт.':f[0]==='🏠'?'🏠 '+f[1]+' '+f[2].toLowerCase():f[0]+' '+f[1]);
   if(chips.length){x.font=IGF(800,34);const rows=[[]];let w=0;for(const t of chips){const cw=x.measureText(t).width+48;if(w+cw>W-pad*2&&rows[rows.length-1].length){rows.push([]);w=0}rows[rows.length-1].push([t,cw]);w+=cw+14}
     for(let r=rows.length-1;r>=0;r--){let cx=pad;const yy=y-68;for(const [t,cw] of rows[r]){igRR(x,cx,yy,Math.min(cw,W-pad*2),68,34);x.fillStyle='rgba(255,255,255,.16)';x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(igClip(x,t,W-pad*2-48),cx+24,yy+36);x.textBaseline='alphabetic';cx+=cw+14}y-=82}
     y-=14}
@@ -2130,7 +2143,7 @@ const passFilter=it=>(flt==='all'||(flt==='due'?!!dueOf(it):(it.status||'sale')=
 const SOM_PER_USD=87;
 function passSel(it){const d=$('#ldist').value,r=$('#lrooms').value,s=it.st||{};
   if(d&&String(s.district||'').trim().toLowerCase()!==d)return false;
-  if(r){const n=G.int(s.rooms)||0;if(r==='4'?n<4:n!==+r)return false}return true}
+  if(r){const fa=G.facts(s),n=fa.rooms||0;if(r==='studio'?!fa.studio:r==='4'?n<4:n!==+r)return false}return true}
 function usdOf(it){const fa=G.facts(it.st||{});if(!fa.price)return null;return fa.cur==='$'?fa.price:fa.price/SOM_PER_USD}
 function sortList(a){const m=$('#lsort').value;
   if(m==='num')return a.sort((x,y)=>numOf(y)-numOf(x));
@@ -2247,7 +2260,7 @@ function renderHist(){
   const norm=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/[\s\u00a0«»"“”„]/g,'');
   const TN={flat:'квартира',house:'дом',plot:'участок сотки',commercial:'помещение офис'};
   let qq=norm(q).replace(/^#/,'');if(/^\+?[\d()-]{7,}$/.test(qq))qq=qq.replace(/\D/g,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
-  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(fa=>[fa.developer,fa.complex&&'жк '+fa.complex].filter(Boolean).join(' '))(G.facts(it.st||{}))+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>{const v=String(it.st?.['ownerPhone'+i]||'');return v.replace(/\D/g,'')+' '+phoneNorm(v)}).join(' '));
+  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(fa=>[fa.studio&&'студия',fa.developer,fa.complex&&'жк '+fa.complex].filter(Boolean).join(' '))(G.facts(it.st||{}))+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>{const v=String(it.st?.['ownerPhone'+i]||'');return v.replace(/\D/g,'')+' '+phoneNorm(v)}).join(' '));
   const nodash=s=>s.replace(/-/g,'');
   const qj=/^[a-z0-9]+$/.test(qq)?qq.replace(/dzh|dj|zh/g,'j'):qq;
   let list=sortList([...hist].filter(passFilter).filter(it=>{if(!qq)return true;const h=hay(it);return h.includes(qq)||h.includes(qj)||(/[а-яa-z]/.test(qq)&&nodash(qq)!==''&&h.replace(/-/g,'').includes(nodash(qq)))}));
@@ -3067,7 +3080,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=10"></script>
+<script src="i18n.js?v=11"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
