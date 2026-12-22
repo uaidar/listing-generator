@@ -275,7 +275,7 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 #ytM{display:grid;gap:8px}#ytM button{display:grid;gap:2px;text-align:left;justify-items:start;padding:12px 14px;min-height:0;font-weight:700}#ytM small{font-weight:500;font-size:13px;opacity:.8;line-height:1.35}
 #ytVid{display:block;width:min(66%,300px);aspect-ratio:9/16;margin:4px auto;border-radius:18px;background:#000;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 #ytBar{height:8px;border-radius:8px;background:var(--field);overflow:hidden}#ytBar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
-#ytOut,#ytDir{display:grid;gap:10px}#ytv [hidden]{display:none!important}#ytD{min-height:150px}#ytSh,#ytGo{min-height:52px;font-size:17px}
+#ytOut,#ytDir,#ytTx,#ytTW{display:grid;gap:10px}#ytTo{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ytTo button{min-height:52px}#ytTo [data-a=any]{grid-column:1/-1}#ytH:empty{display:none}#ytv [hidden]{display:none!important}#ytD{min-height:150px}#ytGo{min-height:52px;font-size:17px}
 .shq{display:flex;align-items:center;gap:6px;margin:4px 0 8px;flex-wrap:wrap}.shq span{font-weight:700;font-size:14px;flex:1 1 auto}.shq button{min-height:44px;min-width:56px;font-size:22px;border-radius:999px}
 .shres{display:inline-flex;gap:4px;margin-left:8px}.shres button{min-height:32px;padding:0 8px;font-size:16px;border-radius:999px}
 #dlBL{font-size:13px}
@@ -367,7 +367,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <button type="button" id="vReport">Отчёт собственнику</button>
 <button type="button" class="wide" id="vStat">🟢 Картинка в статус</button>
 <button type="button" class="wide" id="vIg">📸 Картинки для Instagram</button>
-<button type="button" class="wide" id="vYt">🎬 Ролик на YouTube</button>
+<button type="button" class="wide" id="vYt">🎬 Ролик для соцсетей</button>
 </div>
 <div class="vtools"><button type="button" id="vCalc">Платёж в месяц</button><button type="button" id="vAnal">Цена по аналогам</button></div>
 <div class="ask" id="vdropf" hidden><span>Новая цена. Старая сама станет «было».</span><input id="vdropIn" inputmode="decimal" autocomplete="off" style="flex:1 1 140px;margin:0"><button type="button" class="main" id="vdropOk">Снизить</button><button type="button" id="vdropX">Отмена</button></div>
@@ -530,13 +530,15 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 </div>
 </main>
 <div id="igv" hidden><div class="igbox"><div class="igtop"><b>Картинки для Instagram</b><button type="button" id="igX">Закрыть</button></div><div class="seg" id="igFmt"><button type="button" data-v="post">Пост 4:5</button><button type="button" data-v="story">Сторис 9:16</button></div><div id="igStyW"><div class="iglab">Оформление обложки</div><div id="igSty"></div></div><div id="igPickW" hidden><div class="iglab">Фото на обложку</div><div id="igPick"></div></div><div id="igPrev"></div><div class="seg" id="igTh"><button type="button" data-v="dark">Тёмный стиль</button><button type="button" data-v="light">Светлый стиль</button></div><div class="seg" id="igBn"><button type="button" data-v="1">С зайчиком</button><button type="button" data-v="">Без зайчика</button></div><p class="note" id="igN"></p><button type="button" class="main" id="igGo">Отправить</button><button type="button" id="igSt" hidden>В сторис Телеграма</button><div id="igCap" hidden><div class="iglab"><span>Описание под постом</span><button type="button" id="igCopy">Скопировать</button></div><p id="igCapT" data-noi18n></p></div></div></div>
-<div id="ytv" hidden><div class="igbox"><div class="igtop"><b>Ролик на YouTube</b><button type="button" id="ytX">Закрыть</button></div>
-<div class="iglab">Выберите, какой сделать</div><div id="ytM"><button type="button" data-v="dynamic"><span>⚡ Динамичный</span><small>Цена с первой секунды, быстрая нарезка под музыку</small></button><button type="button" data-v="cinema"><span>🎞 Кино</span><small>Плавно и дорого: спокойная музыка, тонкая рамка</small></button><button type="button" data-v="host"><span>🐰 Зайчик-ведущий</span><small>Зайчик показывает объект и рассказывает о нём</small></button></div>
+<div id="ytv" hidden><div class="igbox"><div class="igtop"><b>Ролик для соцсетей</b><button type="button" id="ytX">Закрыть</button></div>
+<div class="iglab">Выберите, какой сделать</div><div id="ytM"><button type="button" data-v="dynamic"><span>⚡ Динамичный</span><small>Цена с первой секунды, быстрая нарезка под музыку</small></button><button type="button" data-v="cinema"><span>🎞 Кино</span><small>Плавно и дорого: спокойная музыка, тонкая рамка</small></button><button type="button" data-v="guess"><span>🎯 Угадайте цену</span><small>Подсказки по одной, цена открывается в конце</small></button><button type="button" data-v="album"><span>📷 Фотоальбом</span><small>Снимки ложатся на стол, комнаты видны почти целиком</small></button><button type="button" data-v="host"><span>🐰 Зайчик-ведущий</span><small>Зайчик показывает объект и рассказывает о нём</small></button></div>
 <div class="seg" id="ytB"><button type="button" data-v="1">С зайчиком</button><button type="button" data-v="">Без зайчика</button></div>
 <div id="ytBar" hidden><i></i></div><p class="note" id="ytN" role="status"></p>
 <div id="ytOut" hidden><video id="ytVid" controls playsinline loop></video>
-<button type="button" class="main" id="ytSh">Отправить в YouTube</button><div id="ytDir" hidden><label>Название<input id="ytT" maxlength="100" autocomplete="off"></label><label>Описание<textarea id="ytD" maxlength="4500" data-noi18n></textarea></label>
-<div class="iglab">Кто увидит</div><div class="seg" id="ytP"><button type="button" data-v="public">Все</button><button type="button" data-v="unlisted">Только по ссылке</button></div>
+<div class="iglab">Куда отправить</div><div id="ytTo"><button type="button" data-a="yt">YouTube</button><button type="button" data-a="ig">Instagram</button><button type="button" data-a="st">Статус WhatsApp</button><button type="button" data-a="tg" hidden>Сторис Телеграма</button><button type="button" data-a="any">Другое приложение</button></div>
+<p class="note" id="ytH" role="status"></p>
+<div id="ytTx" hidden><div id="ytTW"><label>Название<input id="ytT" maxlength="100" autocomplete="off"></label><button type="button" id="ytCT">Скопировать название</button></div><label>Описание<textarea id="ytD" maxlength="4500" data-noi18n></textarea></label><button type="button" id="ytCD">Скопировать описание</button></div>
+<div id="ytDir" hidden><div class="iglab">Кто увидит</div><div class="seg" id="ytP"><button type="button" data-v="public">Все</button><button type="button" data-v="unlisted">Только по ссылке</button></div>
 <p class="note" id="ytC"></p><button type="button" class="main" id="ytGo" disabled>Опубликовать на YouTube</button></div></div>
 <button type="button" id="ytL" hidden>Открыть на YouTube →</button><button type="button" class="link" id="ytCon" hidden>Подключить канал</button><button type="button" class="link" id="ytOff" hidden>Отключить канал</button></div></div>
 <div id="sheet" hidden><div class="bg" id="sheetBg"></div><div class="box" role="dialog" aria-modal="true" aria-labelledby="sheetT">
@@ -1944,14 +1946,17 @@ $('#igGo').onclick=async()=>{const say=m=>$('#igN').textContent=m;
     say('Нажмите на картинку и удерживайте, чтобы сохранить её, затем выложите в статус из галереи.');return}
   const cap=igCaption(),ok=copySync(cap);
   if(igOpenChat&&window.__botName){igOpenChat=false;try{Telegram.WebApp.openTelegramLink('https://t.me/'+window.__botName)}catch(e){}return}
-  if(fileShareOK0){try{await navigator.share({files:igFiles,text:cap});say(ok?'Подпись к посту скопирована: вставьте её в Instagram.':'Отправлено.')}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
+  if(fileShareOK0){try{await navigator.share({files:igFiles,text:cap});say(ok?VHOW.ig:'Отправлено.')}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
   if(window.__hasApi&&window.__hasApi()&&window.__igToBot){const b=$('#igGo');b.disabled=true;b.textContent='Отправляю…';
     try{const n=await window.__igToBot(igFiles,cap);say(`Готово: ${n} ${pl(n,'картинка','картинки','картинок')} в чате с ботом. Сохраните их в «Фото» и выложите в Instagram.`+(ok?' Подпись к посту скопирована.':''));if(window.__botName){igOpenChat=true;b.textContent='Открыть чат с ботом →'}else b.textContent='Прислать в чат с ботом'}
     catch(e){say(window.__errText?window.__errText(e):'Не получилось отправить.');b.textContent='Прислать в чат с ботом'}finally{b.disabled=false}return}
   say('Нажмите на картинку и удерживайте, чтобы сохранить её.'+(ok?' Подпись к посту скопирована.':''))};
 
-/* ===== Ролик для YouTube: монтаж в video/video.js, загрузка через сервер ===== */
-const YT={mod:null,job:0,blob:null,url:'',key:'dynamic',priv:'public',busy:'',ch:null,link:''};
+/* ===== Ролик для соцсетей: монтаж в video/video.js, загрузка через сервер ===== */
+const YT={mod:null,job:0,blob:null,url:'',key:'dynamic',priv:'public',busy:'',ch:null,link:'',app:'',tx:{}};
+/* YouTube и Instagram не берут текст из меню телефона, поэтому он копируется, а здесь написано, куда его вставить */
+const VAPP={yt:'YouTube',ig:'Instagram',st:'WhatsApp'},VHOW={yt:'Название скопировано. В YouTube зажмите поле названия и нажмите «Вставить». За описанием вернитесь сюда и нажмите «Скопировать описание».',ig:'Описание скопировано. В Instagram зажмите поле подписи и нажмите «Вставить».',st:'В WhatsApp выберите «Мой статус». Подпись скопирована, её можно вставить.',any:'Описание скопировано, его можно вставить.'};
+const vCopy=(app,title,text)=>{const a=copySync(text);return app==='yt'&&title?copySync(title):a},vName=t=>(String(t||'').replace(/[^\p{L}\p{N} ,.-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)||'realto')+'.mp4';
 const ytSay=m=>{$('#ytN').textContent=m},ytErr=e=>window.__errText?window.__errText(e):'Не получилось. Попробуйте ещё раз.';
 /* Что говорит ролик: [значение, подпись, реплика зайчика]. Только общие сведения: приложение не знает, какая комната на фото */
 function ytData(){const I=igInfo(),f=I.fa,C=igCoverText(I),F=[],add=(v,l,say)=>v&&F.push({v:String(v),l,say:say||l+': '+v}),lo=s=>s[0].toLowerCase()+s.slice(1),fx=n=>(I.fx.find(q=>q[2]===n)||[])[1];
@@ -1962,18 +1967,17 @@ function ytData(){const I=igInfo(),f=I.fa,C=igCoverText(I),F=[],add=(v,l,say)=>v
   for(const t of I.feat.slice(0,3))add(t[0].toUpperCase()+t.slice(1),'В объекте есть','Есть '+t);if(f.complex)add('ЖК «'+f.complex+'»','Жилой комплекс','Это ЖК «'+f.complex+'»');add(fx('Застройщик'),'Застройщик');add(fx('Коммуникации'),'Коммуникации');for(const t of I.terms.slice(0,1))add(t,'Условия');
   const head=f.type==='flat'&&f.rooms?f.rooms+'-комнатная квартира':C.head+(f.type==='house'&&f.rooms?', '+f.rooms+' '+pl(f.rooms,'комната','комнаты','комнат'):f.type==='plot'&&f.land?', '+G.sot(f.land):'');
   const nb=t=>String(t||'').replace(/ /g,'\u00a0'),pr=nb(C.price&&I.price).replace(/^\$(?=\d)/,'$\u00a0'),parts=I.sig?I.sig.split(/\s*[·|,]\s*/).filter(Boolean):[],phone=parts.find(p=>/\d{3}/.test(p))||'',rest=parts.filter(p=>p!==phone);
-  return {facts:F,hook:[head+(f.district?', '+f.district:''),I.old&&pr?'Цена снижена: '+pr:pr||I.mon],pitch:head+(f.district?', '+f.district:'')+(I.old&&pr?'. Цена снижена: '+pr:pr?' за '+pr:''),hello:'Привет! Смотрите, что покажу',
-    agent:{name:rest[0]||'',rest:rest.slice(1).join(' · '),phone,code:I.code},bun:igBun,title:[head,f.type!=='plot'&&f.area?G.fmtA(f.area)+' м²':'',f.district,pr].filter(Boolean).join(', ').replace(/\u00a0/g,' '),
+  return {facts:F,price:pr||I.mon||'',hook:[head+(f.district?', '+f.district:''),I.old&&pr?'Цена снижена: '+pr:pr||I.mon],pitch:head+(f.district?', '+f.district:'')+(I.old&&pr?'. Цена снижена: '+pr:pr?' за '+pr:''),hello:'Привет! Смотрите, что покажу',
+    agent:{name:rest[0]||'',rest:rest.slice(1).join(' · '),phone,code:I.code},bun:igBun,title:[head,f.type!=='plot'&&f.area?G.fmtA(f.area)+' м²':'',f.district,YT.key==='guess'?'':pr].filter(Boolean).join(', ').replace(/\u00a0/g,' ').replace(/^/,YT.key==='guess'&&pr?'Угадайте цену: ':''),
     bunny:(x,X,Y,h)=>igBunny(x,X,Y,h),
     cover:(key,bmp)=>{const [c,x]=igCanvas(1080,1920);let bun=null;igBunAt=(X,Y,h)=>{bun={X,Y,h}};try{IGST.find(q=>q[0]===key)[3](x,1080,1920,C,I,bmp,true)}finally{igBunAt=null}return {canvas:c,bun}},I}}
 function ytDraw(){for(const b of $$('#ytM button'))b.setAttribute('aria-pressed',b.dataset.v===YT.key&&!!(YT.busy||YT.blob));for(const b of $$('#ytB button'))b.setAttribute('aria-pressed',!!b.dataset.v===igBun);for(const b of $$('#ytP button'))b.setAttribute('aria-pressed',b.dataset.v===YT.priv);
   const bz=!!YT.busy;for(const b of $$('#ytM button,#ytB button,#ytP button'))b.disabled=bz;$('#ytT').disabled=$('#ytD').disabled=bz;$('#ytBar').hidden=!bz;
   /* Прямая публикация видна, только если Google настроен на сервере и канал подключён; иначе ролик уходит через приложение YouTube */
-  const c=YT.ch,dir=!!(c&&c.connected);$('#ytOut').hidden=!YT.blob;$('#ytL').hidden=!YT.link;$('#ytDir').hidden=!dir||!!YT.link;$('#ytC').textContent=dir?(c.channel?'Канал: '+c.channel:'Канал подключён.'):'';
-  $('#ytSh').disabled=bz;$('#ytSh').classList.toggle('main',!dir);$('#ytSh').textContent=YT.busy==='send'?'Готовлю…':dir?'Отправить файлом':'Отправить в YouTube';
+  const c=YT.ch,dir=!!(c&&c.connected);$('#ytOut').hidden=!YT.blob;$('#ytL').hidden=!YT.link;$('#ytDir').hidden=!dir||!!YT.link;const ap=YT.app||(dir&&!YT.link?'yt':'');$('#ytTx').hidden=!ap;$('#ytTW').hidden=ap!=='yt';for(const b of $$('#ytTo button')){b.disabled=bz;b.setAttribute('aria-pressed',b.dataset.a===YT.app);if(b.dataset.a==='tg')b.hidden=!(window.__storyOK&&window.__storyOK())}$('#ytC').textContent=dir?(c.channel?'Канал: '+c.channel:'Канал подключён.'):'';
   $('#ytGo').disabled=bz;$('#ytGo').textContent=YT.busy==='up'?'Публикую…':'Опубликовать на YouTube';
   $('#ytCon').hidden=bz||!(c&&c.configured&&!dir);$('#ytOff').hidden=bz||!dir}
-function ytDrop(){YT.job++;YT.blob=null;YT.up=null;YT.busy='';if(YT.url){const v=$('#ytVid');v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(YT.url);YT.url=''}}
+function ytDrop(){YT.job++;YT.blob=null;YT.up=null;YT.busy='';YT.app='';YT.tx={};$('#ytH').textContent='';if(YT.url){const v=$('#ytVid');v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(YT.url);YT.url=''}}
 const ytBar=p=>{$('#ytBar i').style.width=Math.round(p*100)+'%'};
 async function ytCheck(){if(!window.__yt||!(window.__hasApi&&window.__hasApi())){YT.ch={};ytDraw();return}
   try{YT.ch=await window.__yt('status')}catch(e){YT.ch={}}ytDraw()}
@@ -1985,14 +1989,14 @@ for(const b of $$('#ytM button'))b.onclick=()=>{YT.key=b.dataset.v;ytMake()};
 for(const b of $$('#ytB button'))b.onclick=()=>{if(igBun===!!b.dataset.v)return;igBun=!!b.dataset.v;try{localStorage.setItem('lg.igb',igBun?'1':'0')}catch(e){}if(YT.blob)ytMake();else ytDraw()};
 for(const b of $$('#ytP button'))b.onclick=()=>{YT.priv=b.dataset.v;ytDraw()};
 async function ytMake(){if(!igList().length){ytSay('Для ролика нужны фото. Добавьте их во вкладке «Данные».');return}ytDrop();const job=YT.job,off=()=>job!==YT.job;YT.link='';YT.busy='make';ytBar(0);ytDraw();ytSay('Готовлю фото…');
-  try{const M=YT.mod||(YT.mod=await import('./video/video.js?v=1'));
+  try{const M=YT.mod||(YT.mod=await import('./video/video.js?v=2'));
     if(!await M.supported()){YT.busy='';ytDraw();ytSay('Этот телефон не умеет собирать видео. Обновите систему и Телеграм: на iPhone нужна iOS 16.4 или новее.');return}
     const D=ytData(),all=igList(),cid=igCoverId(all),src=[...all.filter(p=>p.id===cid),...all.filter(p=>p.id!==cid)].slice(0,M.MONTAGES[YT.key].max);
     const [bl]=await Promise.all([Promise.allSettled(src.map(p=>p.blob())),igFont(D.I)]);const ok=bl.filter(x=>x.status==='fulfilled').map(x=>x.value);if(!ok.length)throw new Error('nophoto');
-    const mus=await fetch('./video/'+YT.key+'.m4a?v=1').then(r=>{if(!r.ok)throw 0;return r.blob()}).catch(()=>null);if(off())return;
+    const mus=await fetch('./video/'+YT.key+'.m4a?v=2').then(r=>{if(!r.ok)throw 0;return r.blob()}).catch(()=>null);if(off())return;
     const shots=ok.map(b=>async()=>{try{const a=await createImageBitmap(b),k=Math.min(1,2400/Math.max(a.width,a.height));if(k===1)return a;const c=await createImageBitmap(a,{resizeWidth:Math.round(a.width*k),resizeHeight:Math.round(a.height*k),resizeQuality:'high'});a.close();return c}catch(e){const [c,x]=igCanvas(1080,1920);x.fillStyle='#1b2b26';x.fillRect(0,0,1080,1920);return c}});
-    const out=await M.render(D,YT.key,shots,{music:mus,stop:off,max:fileShareOK0?0:17e6,onProgress:p=>{if(!off()){ytBar(p);ytSay('Собираю ролик. Не сворачивайте приложение.')}}});if(off())return;
-    YT.blob=new File([out],'realto-'+(D.agent.code||'video').toLowerCase()+'.mp4',{type:'video/mp4'});YT.url=URL.createObjectURL(out);$('#ytVid').src=YT.url;$('#ytT').value=D.title.slice(0,100);$('#ytD').value=ytText(D);
+    const out=await M.render(D,YT.key,shots,{music:mus,stop:off,max:fileShareOK0&&!(window.__storyOK&&window.__storyOK())?0:17e6,onProgress:p=>{if(!off()){ytBar(p);ytSay('Собираю ролик. Не сворачивайте приложение.')}}});if(off())return;
+    YT.blob=new File([out],vName(D.title),{type:'video/mp4'});YT.url=URL.createObjectURL(out);$('#ytVid').src=YT.url;$('#ytT').value=D.title.slice(0,100);YT.tx={yt:ytText(D),ig:igCaption(),st:stCaption()};$('#ytD').value=YT.tx.yt;
     YT.busy='';ytDraw();ytSay(ok.length<src.length?'Ролик готов, но часть фото не загрузилась.':'Ролик готов.');try{$('#ytVid').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
   catch(e){if(off())return;YT.busy='';ytDraw();ytSay(e&&e.message==='nophoto'?'Фото не загрузились. Проверьте интернет и попробуйте ещё раз.':'Не получилось собрать ролик. Закройте другие приложения и попробуйте ещё раз.')}}
 /* Описание: текст объявления для lalafo и метки */
@@ -2010,13 +2014,21 @@ $('#ytCon').onclick=async()=>{const b=$('#ytCon');b.disabled=true;try{const r=aw
 $('#ytOff').onclick=async()=>{if(!twice('ytoff','Нажмите ещё раз, чтобы отключить канал.')){ytSay('Нажмите ещё раз, чтобы отключить канал.');return}try{await window.__yt('disconnect',{});ytSay('Канал отключён.')}catch(e){ytSay(ytErr(e))}ytCheck()};
 $('#ytL').onclick=()=>{try{window.Telegram.WebApp.openLink(YT.link)}catch(e){window.open(YT.link,'_blank')}};
 /* Отправка в приложение YouTube: Android — меню телефона, iPhone — страница в Safari с одной кнопкой. Название и описание копируются */
-const ytCap=()=>($('#ytT').value.trim()+'\n\n'+$('#ytD').value).trim();
-$('#ytSh').onclick=async()=>{const f=YT.blob;if(!f||YT.busy)return;const cap=ytCap(),ok=copySync(cap);
-  if(fileShareOK0){try{await navigator.share({files:[f]});ytSay(ok?'Название и описание скопированы: вставьте их в YouTube.':'Готово.')}catch(e){ytSay(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
-  if(!(window.__hasApi&&window.__hasApi()&&window.__statusUp)){ytSay('Отправка работает в приложении внутри Телеграма.');return}
-  const job=YT.job;YT.busy='send';ytBar(1);ytDraw();ytSay('Готовлю ролик к отправке…');
-  try{const u=YT.up||(YT.up=await window.__statusUp(f));if(job!==YT.job)return;window.Telegram.WebApp.openLink(handoffURL({go:1,tx:cap,app:'yt',ph:{api:u.api,links:[u.link]}}));ytSay('Открылась страница: нажмите там «Отправить» и выберите YouTube.')}
-  catch(e){if(job===YT.job)ytSay(ytErr(e))}finally{if(job===YT.job){YT.busy='';ytDraw()}}};
+const ytHow=m=>{$('#ytH').textContent=m},ytTxt=a=>YT.tx[a==='any'?'yt':a]||'';
+$('#ytD').oninput=()=>{const a=YT.app||'yt';YT.tx[a==='any'?'yt':a]=$('#ytD').value};
+$('#ytCT').onclick=()=>ytHow(copySync($('#ytT').value.trim())?'Название скопировано.':'Не получилось скопировать. Выделите текст и скопируйте вручную.');
+$('#ytCD').onclick=()=>ytHow(copySync($('#ytD').value.trim())?'Описание скопировано.':'Не получилось скопировать. Выделите текст и скопируйте вручную.');
+const ytUp=async()=>YT.up||(YT.up=await window.__statusUp(new File([YT.blob],'realto.mp4',{type:'video/mp4'})));
+for(const b of $$('#ytTo button'))b.onclick=async()=>{const f=YT.blob,app=b.dataset.a;if(!f||YT.busy)return;const story=app==='tg';YT.app=story?'':app;if(!story)$('#ytD').value=ytTxt(app);ytDraw();
+  const title=$('#ytT').value.trim(),text=ytTxt(app).trim(),ok=!story&&vCopy(app,title,text),how=ok?VHOW[app]:'';ytHow(how);
+  /* Android: название и текст передаём вместе с файлом, приложение подставит их, если умеет */
+  if(!story&&fileShareOK0){try{await navigator.share({files:[f],title,text})}catch(e){ytHow(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
+  if(!(window.__hasApi&&window.__hasApi()&&window.__statusUp)){ytHow('Отправка работает в приложении внутри Телеграма.');return}
+  const job=YT.job;YT.busy='send';ytBar(1);ytDraw();ytHow('Готовлю ролик к отправке…');
+  try{const u=await ytUp();if(job!==YT.job)return;
+    if(story){window.Telegram.WebApp.shareToStory(u.url,{text:stCaption()});ytHow('Открылся редактор сторис Телеграма: проверьте и нажмите «Опубликовать».')}
+    else{window.Telegram.WebApp.openLink(handoffURL({go:1,vd:1,tx:text,tt:title,app,ph:{api:u.api,links:[u.link]}}));ytHow('Открылась страница: нажмите там «Отправить» и выберите приложение.')}}
+  catch(e){if(job===YT.job)ytHow(ytErr(e))}finally{if(job===YT.job){YT.busy='';ytDraw()}}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#ytv').hidden&&YT.ch&&!YT.ch.connected&&!YT.busy)ytCheck()});
 
 /* Показ сегодня одним нажатием */
@@ -2410,24 +2422,24 @@ const goneFids=new Set(); /* файлы, удалённые на этом тел
 /* Перенос объявления в браузер через адрес страницы (#ad=...) */
 let handoffPhotos=null;
 /* Экран «Поделиться» в браузере: одна кнопка открывает стандартное меню телефона с фото и текстом */
-function shareScreen(tx,withPhotos,app){
-  const sm=app==='st',yt=app==='yt',nm=yt?'YouTube':app==='wa'||sm?'WhatsApp':app==='tg'?'Телеграм':'';
+function shareScreen(tx,withPhotos,app,yt,title){/* yt — ролик */
+  const sm=app==='st'&&!yt,nm=yt?VAPP[app]||'':app==='wa'||sm?'WhatsApp':app==='tg'?'Телеграм':'';
   const css=document.createElement('style');css.textContent='#shs{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);overflow:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}#shs h2{font-size:22px;color:var(--ink);margin:0 0 4px}#shs .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}#shs .g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}#shs pre{white-space:pre-wrap;font:15px/1.45 system-ui,sans-serif;background:var(--field);border-radius:14px;padding:12px;margin:0 0 14px;max-height:34vh;overflow:auto}#shs .go{width:100%;min-height:58px;font-size:18px;font-weight:800;border-radius:16px}#shs .x{margin-top:10px;width:100%}';document.head.append(css);
-  const w=document.createElement('div');w.id='shs';w.innerHTML='<h2>'+(sm?'Выложить в статус':nm?'Отправить в '+nm:'Поделиться')+'</h2><p class="note" id="shsN"></p><button type="button" class="main go" id="shsGo">Отправить</button><div class="g" id="shsG"></div><pre id="shsT"></pre><button type="button" class="x" id="shsX">Открыть форму</button>';document.body.append(w);
-  $('#shsT').textContent=tx;$('#shsT').hidden=!tx||yt;if(sm||yt)$('#shsX').hidden=true;const go=$('#shsGo'),note=$('#shsN');let files=[];
+  const w=document.createElement('div');w.id='shs';w.innerHTML='<h2>'+(sm?'Выложить в статус':nm?'Отправить в '+nm:'Поделиться')+'</h2><p class="note" id="shsN"></p><button type="button" class="main go" id="shsGo">Отправить</button><div class="g" id="shsG"></div><button type="button" class="x" id="shsCT" hidden>Скопировать название</button><button type="button" class="x" id="shsCD" hidden>Скопировать описание</button><pre id="shsT"></pre><button type="button" class="x" id="shsX">Открыть форму</button>';document.body.append(w);
+  $('#shsT').textContent=tx;$('#shsT').hidden=!tx;if(yt){$('#shsCT').hidden=app!=='yt'||!title;$('#shsCD').hidden=!tx;const cp=(t,m)=>()=>{$('#shsN').textContent=copySync(t)?m:'Не получилось скопировать. Выделите текст и скопируйте вручную.'};$('#shsCT').onclick=cp(title,'Название скопировано.');$('#shsCD').onclick=cp(tx,'Описание скопировано.')}if(sm||yt)$('#shsX').hidden=true;const go=$('#shsGo'),note=$('#shsN');let files=[];
   const ready=fs=>{if(!w.isConnected)return;files=fs||[];$('#shsG').textContent='';if(yt){if(files.length){const v=document.createElement('video');v.controls=v.playsInline=v.loop=true;v.style.cssText='width:100%;aspect-ratio:9/16;border-radius:16px;background:#000';v.src=URL.createObjectURL(files[0]);$('#shsG').style.gridTemplateColumns='minmax(0,220px)';$('#shsG').append(v)}
-      go.disabled=!files.length;go.textContent=files.length?'Отправить':'Ролик не загрузился';note.textContent=files.length?'Нажмите «Отправить» и выберите YouTube. Название и описание скопируются, их можно вставить.':'Откройте ролик в Телеграме и отправьте ещё раз.';return}
+      go.disabled=!files.length;go.textContent=files.length?'Отправить':'Ролик не загрузился';note.textContent=files.length?(nm?`Нажмите «Отправить» и выберите ${nm}.`:'Нажмите «Отправить» и выберите приложение.'):'Откройте ролик в Телеграме и отправьте ещё раз.';return}
     for(const f of files){const im=document.createElement('img');im.alt='';if(sm)im.style.aspectRatio='9/16';im.src=URL.createObjectURL(f);$('#shsG').append(im)}
     if(sm){go.disabled=!files.length;go.textContent=files.length?'Выложить':'Картинка не загрузилась';note.textContent=files.length?'Нажмите «Выложить», в меню выберите WhatsApp, затем «Мой статус» вверху списка.':'Ссылка устарела. Откройте «Картинка в статус» в Телеграме ещё раз.';if(files.length)$('#shsG').style.gridTemplateColumns='minmax(0,220px)';return}
     go.disabled=false;go.textContent=files.length?`Отправить ${files.length} фото и текст`:'Отправить текст';note.textContent=files.length?`Нажмите кнопку и в меню выберите ${nm||'WhatsApp, Телеграм или другое приложение'}, затем чат.`:'Фото не загрузились, отправится только текст.'};
   window.__shs=ready;
   if(withPhotos){go.disabled=true;go.textContent=yt?'Загружаю ролик…':'Загружаю фото…';note.textContent=yt?'Секунду, ролик загружается.':'Секунду, подгружаю фото объекта.'}else ready([]);
-  go.onclick=async()=>{const ok=tx?copySync(tx):false;
+  go.onclick=async()=>{const ok=yt?vCopy(app,title,tx):tx?copySync(tx):false;if(yt&&ok&&files.length)note.textContent=VHOW[app]||VHOW.any;
     const data=tx&&!yt?{text:tx}:{};if(files.length){try{if(navigator.canShare&&navigator.canShare({files}))data.files=files}catch(e){}}
     if(typeof navigator.share!=='function'){note.textContent=ok?'Меню «Поделиться» здесь недоступно. Текст скопирован.':'Меню «Поделиться» здесь недоступно.';return}
     if(sm&&!data.files){note.textContent='Здесь нельзя отправить картинку. Нажмите на неё и удерживайте, чтобы сохранить.';return}
     if(yt&&!data.files){note.textContent='Здесь нельзя отправить ролик. Откройте эту страницу в Safari.';return}
-    try{await navigator.share(data);if(yt){note.textContent=ok?'Название и описание скопированы: вставьте их в YouTube.':'Готово.';return}if(sm){note.textContent='Готово.';return}note.textContent='Готово. Если приложение не подставило текст под фото, вставьте его в подпись: он скопирован.'}
+    try{await navigator.share(data);if(yt){if(!ok)note.textContent='Готово.';return}if(sm){note.textContent='Готово.';return}note.textContent='Готово. Если приложение не подставило текст под фото, вставьте его в подпись: он скопирован.'}
     catch(e){note.textContent=e&&e.name==='AbortError'?'Отменено. Нажмите кнопку ещё раз.':'Меню не открылось. Нажмите кнопку ещё раз.'}};
   $('#shsX').onclick=()=>{window.__shs=null;w.remove()};
 } /* подписанные ссылки на фото объекта, ставит блок сервера */
@@ -2457,12 +2469,12 @@ function handoffURL(extra){
   etab('texts');screen('edit');
   const ph=p.ph,okL=x=>x&&/^[\w-]{10,250}$/.test(x.f)&&/^\d{9,12}$/.test(x.e)&&/^[0-9a-f]{32}$/.test(x.s);
   const L=ph&&typeof ph.api==='string'&&/^https:\/\/[a-z0-9.-]+(\/[\w.\/-]*)?$/i.test(ph.api)&&Array.isArray(ph.links)?ph.links.filter(okL).slice(0,10):[];
-  if(p.go){shareScreen(typeof p.tx==='string'?p.tx.slice(0,4000):shareText(),L.length>0,['wa','tg','st','yt'].includes(p.app)?p.app:'')}
+  const vd=!!p.vd||p.app==='yt';if(p.go){shareScreen(typeof p.tx==='string'?p.tx.slice(0,4000):shareText(),L.length>0,['wa','tg','st','yt','ig','any'].includes(p.app)?p.app:'',vd,typeof p.tt==='string'?p.tt.slice(0,100):'')}
   {if(L.length){
     if(L.length){$('#st').textContent=`Загружаю фото объекта: ${L.length}…`;
       const base=ph.api.replace(/\/+$/,''),tmo=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms));
-      Promise.allSettled(L.map((x,i)=>Promise.race([fetch(`${base}/api/pub?f=${x.f}&e=${x.e}&s=${x.s}`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>p.app==='yt'?new File([b],'realto.mp4',{type:'video/mp4'}):new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'})),tmo(p.app==='yt'?180000:25000)])))
-      .then(rs=>{const fs=rs.filter(r=>r.status==='fulfilled').map(r=>r.value);if(!fs.length)throw 0;if(p.app==='yt'){if(window.__shs)window.__shs(fs);return}pics=fs;afterPics();if(window.__shs)window.__shs(fs);$('#st').textContent=`Фото объекта загружены: ${fs.length}. Нажмите «Поделиться» и выберите ${p.app==='tg'?'Телеграм':'WhatsApp'}: фото и текст уйдут вместе.`;try{$('#share').scrollIntoView({block:'center'})}catch(e){}})
+      Promise.allSettled(L.map((x,i)=>Promise.race([fetch(`${base}/api/pub?f=${x.f}&e=${x.e}&s=${x.s}`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>vd?new File([b],vName(p.tt),{type:'video/mp4'}):new File([b],`foto-${i+1}.jpg`,{type:'image/jpeg'})),tmo(vd?180000:25000)])))
+      .then(rs=>{const fs=rs.filter(r=>r.status==='fulfilled').map(r=>r.value);if(!fs.length)throw 0;if(vd){if(window.__shs)window.__shs(fs);return}pics=fs;afterPics();if(window.__shs)window.__shs(fs);$('#st').textContent=`Фото объекта загружены: ${fs.length}. Нажмите «Поделиться» и выберите ${p.app==='tg'?'Телеграм':'WhatsApp'}: фото и текст уйдут вместе.`;try{$('#share').scrollIntoView({block:'center'})}catch(e){}})
       .catch(()=>{try{if(window.__shs)window.__shs(null)}catch(e){}$('#st').textContent='Фото не загрузились: ссылка устарела. Откройте объект в браузере из Телеграма ещё раз.'})}}}
   setTimeout(()=>{try{$('#share').scrollIntoView({block:'center'})}catch(e){}},300);
 })();
@@ -3055,7 +3067,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
