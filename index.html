@@ -6,7 +6,7 @@
 <title>Realto</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,600;1,9..144,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@700;800&family=Fraunces:ital,opsz,wght@1,9..144,600;1,9..144,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#f3efe6;--surface:#fffcf6;--ink:#10231c;--mut:#5d6a63;--line:#e0d9ca;--field:#ebe6da;--acc:#14523f;--acc2:#2a7a5c;--acc-ink:#f7efdc;--gold:#d99a3d;--amber:#e6ad55;--sel:#10231c;--sel-ink:#f7efdc;--danger:#a3302a;--shadow:0 1px 1px rgba(16,35,28,.04),0 6px 18px rgba(16,35,28,.07),0 18px 40px -18px rgba(16,35,28,.18)}
 @media(prefers-color-scheme:dark){:root{--bg:#09130f;--surface:#0f1d18;--ink:#efe8d8;--mut:#9aaba2;--line:#1d342b;--field:#132520;--acc:#1c6a50;--acc2:#3a9a76;--acc-ink:#f7efdc;--gold:#e6ad55;--amber:#e9b45c;--sel:#efe8d8;--sel-ink:#09130f;--danger:#ff8a80;--shadow:0 1px 1px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4)}}
@@ -258,6 +258,12 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 #igPrev img.status{flex:0 0 auto;width:min(66%,320px);margin:0 auto;max-width:none}
 #igv.st #igFmt,#igv.st #igTh{display:none}
 #igGo{min-height:52px;font-size:17px}
+#igPick{display:flex;gap:8px;overflow-x:auto;padding:3px;-webkit-overflow-scrolling:touch}
+#igPick button{flex:0 0 auto;width:72px;height:72px;min-height:0;padding:0;border-radius:14px;overflow:hidden;border:3px solid transparent;background:var(--field)}
+#igPick button[aria-pressed=true]{border-color:var(--ok)}
+#igPick img{display:block;width:100%;height:100%;object-fit:cover}
+.iglab{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:14px}
+#igCapT{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow-y:auto;margin:6px 0 0;padding:12px 14px;border-radius:14px;background:var(--field);font-size:14px;line-height:1.45}
 .vacts #vIg,.vacts #vStat{grid-column:1/-1}
 .shq{display:flex;align-items:center;gap:6px;margin:4px 0 8px;flex-wrap:wrap}.shq span{font-weight:700;font-size:14px;flex:1 1 auto}.shq button{min-height:44px;min-width:56px;font-size:22px;border-radius:999px}
 .shres{display:inline-flex;gap:4px;margin-left:8px}.shres button{min-height:32px;padding:0 8px;font-size:16px;border-radius:999px}
@@ -509,7 +515,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 </div>
 </div>
 </main>
-<div id="igv" hidden><div class="igbox"><div class="igtop"><b>Картинки для Instagram</b><button type="button" id="igX">Закрыть</button></div><div class="seg" id="igFmt"><button type="button" data-v="post">Пост 4:5</button><button type="button" data-v="story">Сторис 9:16</button></div><div class="seg" id="igTh"><button type="button" data-v="dark">Тёмный стиль</button><button type="button" data-v="light">Светлый стиль</button></div><div id="igPrev"></div><p class="note" id="igN"></p><button type="button" class="main" id="igGo">Отправить</button><button type="button" id="igSt" hidden>В сторис Телеграма</button></div></div>
+<div id="igv" hidden><div class="igbox"><div class="igtop"><b>Картинки для Instagram</b><button type="button" id="igX">Закрыть</button></div><div class="seg" id="igFmt"><button type="button" data-v="post">Пост 4:5</button><button type="button" data-v="story">Сторис 9:16</button></div><div class="seg" id="igTh"><button type="button" data-v="dark">Тёмный стиль</button><button type="button" data-v="light">Светлый стиль</button></div><div id="igPickW" hidden><div class="iglab">Фото на обложку</div><div id="igPick"></div></div><div id="igPrev"></div><p class="note" id="igN"></p><button type="button" class="main" id="igGo">Отправить</button><button type="button" id="igSt" hidden>В сторис Телеграма</button><div id="igCap" hidden><div class="iglab"><span>Описание под постом</span><button type="button" id="igCopy">Скопировать</button></div><p id="igCapT" data-noi18n></p></div></div></div>
 <div id="sheet" hidden><div class="bg" id="sheetBg"></div><div class="box" role="dialog" aria-modal="true" aria-labelledby="sheetT">
 <b id="sheetT">Поделиться</b>
 <button type="button" class="main" id="soPost" hidden>Альбом для пересылки</button>
@@ -1630,6 +1636,13 @@ $('#homeQ').addEventListener('click',()=>{screen('list');const q=$('#hq');q.valu
 
 /* ===== Картинки для Instagram: карусель 4:5 и сторис 9:16 ===== */
 let igSrc=null;
+/* Фото для картинок: {id, blob(), url()}. Фото объекта подставляет блок файлов ниже, иначе берём приложенные к публикации */
+const igPics=()=>pics.filter(f=>!f.__cover).map(f=>({id:f.name+':'+f.size,blob:async()=>f,url:async()=>urlOf(f)}));
+const igList=()=>{const l=igSrc?igSrc():[];return l.length?l:igPics()};
+/* Какое фото стоит на обложке: выбор помнится для каждого объекта на этом телефоне */
+let igCovers={};try{igCovers=JSON.parse(localStorage.getItem('lg.igc'))||{}}catch(e){}
+const igCoverId=l=>{const id=igCovers[cur];return l.some(p=>p.id===id)?id:l[0]?l[0].id:''};
+function igSetCover(id){delete igCovers[cur];igCovers[cur]=id;const ks=Object.keys(igCovers);for(const x of ks.slice(0,Math.max(0,ks.length-300)))delete igCovers[x];try{localStorage.setItem('lg.igc',JSON.stringify(igCovers))}catch(e){}}
 const IGF=(w,s)=>`${w} ${s}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif`;
 const IGT={dark:{bg:'#101418',card:'#1c232b',ink:'#ffffff',mut:'#a3acb6',acc:'#ffd84a',accInk:'#101418',line:'#2e3740'},
   light:{bg:'#f5f3ed',card:'#ffffff',ink:'#101418',mut:'#5f6872',acc:'#ffd84a',accInk:'#101418',line:'#e3dfd4'}};
@@ -1643,7 +1656,7 @@ function igWrap(x,t,w,max){const ws=String(t).split(' '),L=[];let l='';for(const
 function igPill(x,t,X,Y,bg,ink,size){x.font=IGF(800,size);const w=x.measureText(t).width+size*1.3,h=size*1.9;igRR(x,X,Y,w,h,h/2);x.fillStyle=bg;x.fill();x.fillStyle=ink;x.textBaseline='middle';x.fillText(t,X+size*.65,Y+h/2+1);x.textBaseline='alphabetic';return w}
 function igCanvas(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;return [c,c.getContext('2d')]}
 function igInfo(){const fa=G.facts(st);const U=s=>String(s||'').toUpperCase();
-  const name=G.objName(fa),sub=[G.sizeShort(fa),fa.type!=='house'?G.floorStr(fa):'',fa.district].filter(Boolean).join(' · ');
+  const name=G.objName(fa);
   const sig=String(G.SIG||fa.contact||'').trim();const code=curCode();
   const fx=[];const cond=fa.condition?String(fa.condition).replace(/\s*\(.*\)$/,''):'';
   if(fa.area&&fa.type!=='plot')fx.push(['📐',G.fmtA(fa.area)+' м²','Площадь']);
@@ -1660,28 +1673,40 @@ function igInfo(){const fa=G.facts(st);const U=s=>String(s||'').toUpperCase();
   if(G.utilRu(fa))fx.push(['💡',G.utilRu(fa),'Коммуникации']);
   if(fa.landuse)fx.push(['🏗',G.landRu(fa),'Назначение']);
   const terms=G.terms(fa,true).map(t=>t[0].toUpperCase()+t.slice(1));
-  return {fa,U,name,sub,sig,code,mon:fa.monthly?'от '+G.moneyN(fa,fa.monthly.pay)+' в месяц':'',fx,terms,price:G.money(fa),old:fa.oldPrice?G.moneyN(fa,fa.oldPrice):'',feat:fa.feat.map(s=>s.toLowerCase()),loc:[fa.landmark,fa.nearby?'рядом '+fa.nearby:''].filter(Boolean).join(' · ')}}
+  return {fa,U,name,sig,code,mon:fa.monthly?'от '+G.moneyN(fa,fa.monthly.pay)+' в месяц':'',fx,terms,price:G.money(fa),old:fa.oldPrice?G.moneyN(fa,fa.oldPrice):'',feat:fa.feat.map(s=>s.toLowerCase()),loc:[fa.landmark,fa.nearby?'рядом '+fa.nearby:''].filter(Boolean).join(' · ')}}
 function igBg(x,W,H,T){x.fillStyle=T.bg;x.fillRect(0,0,W,H)}
 function igPrice(x,I,X,Y,maxW,size){if(!I.price)return Y;const s=igFit(x,I.price,maxW-60,v=>IGF(900,v),size,48);const h=s*1.45;const w=x.measureText(I.price).width+s*.7;igRR(x,X,Y,w,h,s*.32);x.fillStyle='#ffd84a';x.fill();x.fillStyle='#101418';x.textBaseline='middle';x.fillText(I.price,X+s*.35,Y+h/2+2);x.textBaseline='alphabetic';
   if(I.old){x.font=IGF(700,Math.round(s*.42));x.fillStyle='rgba(255,255,255,.8)';const ox=X+w+22,oy=Y+h/2+s*.15;if(ox+x.measureText(I.old).width<X+maxW){x.fillText(I.old,ox,oy);const ow=x.measureText(I.old).width;x.fillRect(ox,oy-s*.15,ow,4)}}
   return Y+h}
-/* 1. Обложка */
-function igCoverSlide(I,bmp,T,W,H,more){const [c,x]=igCanvas(W,H);
-  if(bmp)igImg(x,bmp,0,0,W,H);else{igBg(x,W,H,T,null);x.font=IGF(400,320);x.textAlign='center';x.fillText(G.ICON[I.fa.type]||'🏠',W/2,H*.42);x.textAlign='left'}
-  let g=x.createLinearGradient(0,0,0,260);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,260);
-  g=x.createLinearGradient(0,H*.42,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.45,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.88)');x.fillStyle=g;x.fillRect(0,H*.42,W,H*.58);
-  const pad=64,top=igFmt==='story'?250:64;
-  const pw=igPill(x,I.old?'🔻 ЦЕНА СНИЖЕНА':'ПРОДАЁТСЯ',pad,top,'#ffd84a','#101418',30);
-  if(I.mon){x.font=IGF(800,30);const t='🏦 '+I.mon;if(pad+pw+14+x.measureText(t).width+40<W-pad)igPill(x,t,pad+pw+14,top,'#fff','#101418',30);else igPill(x,t,pad,top+72,'#fff','#101418',30)}
-  let y=H-(igFmt==='story'?300:72);
-  x.fillStyle='rgba(255,255,255,.85)';
-  if(I.sig){x.font=IGF(600,30);const s=igWrap(x,I.sig,W-pad*2-(more?190:0),1)[0];x.fillText(s,pad,y)}
-  if(more){x.font=IGF(700,30);x.textAlign='right';x.fillText('Листайте →',W-pad,y);x.textAlign='left'}
-  y-=I.sig||more?78:0;
-  const ph=I.price?Math.round(igFit(x,I.price,W-pad*2-60,v=>IGF(900,v),104,48)*1.45):0;
-  if(ph){igPrice(x,I,pad,y-ph,W-pad*2,104);y-=ph+34}
-  x.fillStyle='rgba(255,255,255,.9)';x.font=IGF(600,38);const sl=igWrap(x,I.sub,W-pad*2,2);for(let i=sl.length-1;i>=0;i--){x.fillText(sl[i],pad,y);y-=50}
-  y-=10;x.fillStyle='#fff';x.font=IGF(900,66);const tl=igWrap(x,I.U(I.name),W-pad*2,2);for(let i=tl.length-1;i>=0;i--){x.fillText(tl[i],pad,y);y-=74}
+/* 1. Обложка: фото во весь кадр, справа полупрозрачная плашка: тип, параметры, место, цена */
+const IGM=(w,s)=>`${w} ${s}px Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif`;
+function igCoverText(I){const f=I.fa,L=[];
+  if(f.rooms)L.push(f.rooms+' '+pl(f.rooms,'комната','комнаты','комнат'));
+  if(f.area)L.push(G.fmtA(f.area)+' м²');
+  if(f.land)L.push(G.sot(f.land));
+  if(f.floor)L.push(f.floor+' этаж');else if(f.floors&&f.type==='house')L.push(f.floors+' '+pl(f.floors,'этаж','этажа','этажей'));
+  return {head:I.U(f.type==='flat'?'квартира':f.type==='house'?'дом':I.name),lines:L.map(I.U),loc:I.U(f.landmark||f.district),
+    price:I.U(I.price).replace(/^\$/,'$ '),old:I.U(I.old).replace(/^\$/,'$ '),mon:I.U(I.mon)}}
+/* Шрифт грузится по частям, поэтому просим именно те буквы, которые будут на обложке; без сети рисуем системным */
+function igFont(I){const t=Object.values(igCoverText(I)).flat().join('')+'…';try{return Promise.race([Promise.all([700,800].map(w=>document.fonts.load(IGM(w,60),t))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{})}catch(e){return Promise.resolve()}}
+function igCoverSlide(I,bmp,T,W,H){const [c,x]=igCanvas(W,H),C=igCoverText(I),story=igFmt==='story';
+  const px=340,py=story?250:48,ph=H-py-(story?330:56),tx=px+36,tw=W-tx-44,YE='#ffe93b';
+  if(bmp)igImg(x,bmp,0,0,W,H);else{igBg(x,W,H,T);x.font=IGF(400,190);x.textAlign='center';x.fillStyle=T.ink;x.fillText(G.ICON[I.fa.type]||'🏠',px/2,H/2+60);x.textAlign='left'}
+  igRR(x,px,py,W-px+60,ph,28);x.fillStyle='rgba(66,58,26,.66)';x.fill();
+  /* блок текста: размер по самому длинному слову, затем перенос по словам */
+  const block=(t,w,size,min,max)=>{let s=size;for(const q of t.split(' '))s=Math.min(s,igFit(x,q,tw,v=>IGM(w,v),size,min));x.font=IGM(w,s);return {s,L:igWrap(x,t,tw,max).map(l=>igClip(x,l.replace(/[\s,;\/]+…$/,'…'),tw))}};
+  let y=py+88;const h=block(C.head,800,90,48,2);x.fillStyle=YE;for(const l of h.L){y+=Math.round(h.s*.78);x.fillText(l,tx,y);y+=Math.round(h.s*.34)}
+  /* снизу вверх: платёж, цена, прежняя цена */
+  let b=py+ph-92;
+  if(C.mon){igFit(x,C.mon,tw,v=>IGM(700,v),36,22);x.fillStyle='#fff';x.fillText(igClip(x,C.mon,tw),tx,b);b-=66}
+  if(C.price){const s=igFit(x,C.price,tw,v=>IGM(800,v),88,40);x.fillStyle=YE;x.fillText(igClip(x,C.price,tw),tx,b);b-=Math.round(s*.78)+30}
+  if(C.old){igFit(x,C.old,tw,v=>IGM(700,v),46,28);x.fillStyle='rgba(255,255,255,.85)';x.fillText(C.old,tx,b);x.fillRect(tx-4,b-19,x.measureText(C.old).width+8,5);b-=60}
+  /* параметры и место: шаг строк подстраивается под свободную высоту */
+  const rows=C.lines.map(t=>({t,s:igFit(x,t,tw,v=>IGM(700,v),60,34)}));
+  if(C.loc){const l=block(C.loc,700,60,34,3);l.L.forEach((t,i)=>rows.push({t,s:l.s,tight:i>0}))}
+  const top=y+(story?120:84),bot=b-40,need=rows.reduce((a,r,i)=>a+(i?r.tight?.62:1:0),0);
+  const step=Math.min(117,need?(bot-top-46)/need:117);let ry=top+46;x.fillStyle='#fff';
+  rows.forEach((r,i)=>{if(i)ry+=step*(r.tight?.62:1);x.font=IGM(700,Math.min(r.s,Math.round(step*.8)));x.fillText(r.t,tx,ry)});
   return c}
 /* 2. Параметры */
 function igFactsSlide(I,bmp,T,W,H){const [c0,x0]=igCanvas(W,H);igBg(x0,W,H,T);const [c,x]=igCanvas(W,H);const pad=64;let y=igFmt==='story'?260:96;
@@ -1747,36 +1772,43 @@ function igStatusSlide(I,bmp,W,H){const [c,x]=igCanvas(W,H);const pad=64;
   const tl=igWrap(x,nm,W-pad*2,3);for(let i=tl.length-1;i>=0;i--){x.fillText(tl[i],pad,y);y-=Math.round(fs*1.1)}
   return c}
 async function igRender(){if(igFmt==='status')return igRenderStatus();const W=1080,H=igFmt==='story'?1920:1350,T=IGT[igTheme],I=igInfo();
-  let srcs=[];try{srcs=igSrc?await igSrc():pics.filter(f=>!f.__cover)}catch(e){srcs=[]}
-  const bmps=[];for(const s of srcs.slice(0,8)){try{const b0=await createImageBitmap(s);const k=Math.min(1,(igFmt==='story'?2200:1600)/Math.max(b0.width,b0.height));if(k<1){const b1=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close();bmps.push(b1)}else bmps.push(b0)}catch(e){}}
-  const out=[igCoverSlide(I,bmps[0],T,W,H,igFmt!=='story'),igFactsSlide(I,bmps[0],T,W,H)];
+  await igFont(I);
+  const all=igList(),cid=igCoverId(all),srcs=[...all.filter(p=>p.id===cid),...all.filter(p=>p.id!==cid)];let miss=false;
+  const bmps=[];for(const s of srcs.slice(0,8)){try{const b0=await createImageBitmap(await s.blob());const k=Math.min(1,(igFmt==='story'?2200:1600)/Math.max(b0.width,b0.height));if(k<1){const b1=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close();bmps.push(b1)}else bmps.push(b0)}catch(e){if(s.id===cid)miss=true}}
+  const out=[igCoverSlide(I,bmps[0],T,W,H),igFactsSlide(I,bmps[0],T,W,H)];
   const rest=bmps.slice(1,igFmt==='story'?4:7);rest.forEach((b,i)=>out.push(igPhotoSlide(I,b,T,W,H,i+2,rest.length+1)));
   out.push(igContactSlide(I,bmps[1]||bmps[0],T,W,H));
   const files=[];for(const [i,cv] of out.entries()){const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9));if(b)files.push(new File([b],`${igFmt==='story'?'storis':'post'}-${String(i+1).padStart(2,'0')}.jpg`,{type:'image/jpeg'}))}
   for(const b of bmps)try{b.close&&b.close()}catch(e){}for(const cv of out){cv.width=cv.height=0}
-  return {files,photos:bmps.length}}
-async function igRenderStatus(){const I=igInfo();let srcs=[];try{srcs=igSrc?await igSrc():pics.filter(f=>!f.__cover)}catch(e){srcs=[]}
-  let bmp=null;if(srcs[0]){try{const b0=await createImageBitmap(srcs[0]);const k=Math.min(1,2200/Math.max(b0.width,b0.height));if(k<1){bmp=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close()}else bmp=b0}catch(e){}}
+  return {files,photos:bmps.length,miss}}
+async function igRenderStatus(){const I=igInfo();let bmp=null;for(const s of igList()){if(bmp)break;try{const b0=await createImageBitmap(await s.blob());const k=Math.min(1,2200/Math.max(b0.width,b0.height));if(k<1){bmp=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close()}else bmp=b0}catch(e){}}
   const cv=igStatusSlide(I,bmp,1080,1920);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));try{bmp&&bmp.close&&bmp.close()}catch(e){}cv.width=cv.height=0;
   return {files:b?[new File([b],'status-'+(I.code||'obj').toLowerCase()+'.jpg',{type:'image/jpeg'})]:[],photos:bmp?1:0}}
 /* Подпись к сторис Телеграма: коротко, лимит 200 знаков */
 function stCaption(){const I=igInfo();return [I.name&&I.name[0].toUpperCase()+I.name.slice(1),I.price,I.code?'Напишите «'+I.code+'»':''].filter(Boolean).join(' · ').slice(0,200)}
 function igCaption(){const key=lang!=='ru'?'insta_'+lang:'insta';if(!res[key]||typeof res[key].text!=='string')res[key]=build()[key];return String(res[key].text)}
+/* Лента фото: нажатие ставит фото на обложку */
+function igDrawPick(){const l=igFmt==='status'?[]:igList(),id=igCoverId(l),bx=$('#igPick');$('#igPickW').hidden=l.length<2;
+  const key=cur+'|'+l.map(p=>p.id).join();if(bx.dataset.k!==key){bx.dataset.k=key;bx.textContent='';l.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Фото '+(i+1));
+    const im=document.createElement('img');im.alt='';p.url().then(u=>{im.src=u}).catch(()=>{});b.append(im);b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;igSetCover(p.id);igShow()};bx.append(b)})}
+  [...bx.children].forEach((b,i)=>b.setAttribute('aria-pressed',l[i].id===id))}
 let igTok=0;
 async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true;const tok=++igTok;
   for(const b of $$('#igFmt button'))b.setAttribute('aria-pressed',b.dataset.v===igFmt);for(const b of $$('#igTh button'))b.setAttribute('aria-pressed',b.dataset.v===igTheme);
   const stm=igFmt==='status';v.classList.toggle('st',stm);$('#igv .igtop b').textContent=stm?'Картинка в статус':'Картинки для Instagram';$('#igSt').hidden=!(stm&&window.__storyOK&&window.__storyOK());$('#igSt').disabled=true;
+  igDrawPick();$('#igCap').hidden=igFmt!=='post';if(igFmt==='post')$('#igCapT').textContent=igCaption();igOpenChat=false;
   const pv=$('#igPrev');pv.textContent='';$('#igN').textContent='Рисую…';$('#igGo').disabled=true;
   try{const r=await igRender();if(tok!==igTok)return;igFiles=r.files;for(const u of igUrls)URL.revokeObjectURL(u);igUrls=r.files.map(f=>URL.createObjectURL(f));
     for(const u of igUrls){const im=document.createElement('img');im.src=u;im.alt='';im.className=igFmt;pv.append(im)}
     if(stm){$('#igN').textContent=(r.photos?'Готово: фото объекта, цена, параметры и кодовое слово уже на картинке.':'Фото у объекта нет, поэтому фон однотонный. Добавьте фото во вкладке «Данные».')+(fileShareOK0?' В меню выберите WhatsApp, затем «Мой статус».':'');
       $('#igGo').disabled=!r.files.length;$('#igSt').disabled=!r.files.length;$('#igGo').textContent=fileShareOK0||(window.__hasApi&&window.__hasApi()&&window.__statusUp)?'В статус WhatsApp':'Сохранить картинку';return}
-    const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+'. Подпись к посту скопируется сама.';
+    const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+'. Подпись к посту скопируется сама.';if(r.miss&&r.photos)$('#igN').textContent='Выбранное фото не загрузилось, на обложке другое. Попробуйте ещё раз.';
     $('#igGo').disabled=false;$('#igGo').textContent=fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
   catch(e){if(tok===igTok)$('#igN').textContent='Не получилось нарисовать картинки. Попробуйте ещё раз.'}}
 let igPrevFmt='post';
 $('#vIg').onclick=()=>{if(!cur)return;if(igFmt==='status')igFmt=igPrevFmt;igShow()};
 $('#vStat').onclick=()=>{if(!cur)return;if(igFmt!=='status')igPrevFmt=igFmt;igFmt='status';igShow()};
+$('#igCopy').onclick=()=>{$('#igN').textContent=copySync(igCaption())?'Подпись к посту скопирована.':'Не получилось скопировать. Выделите текст и скопируйте вручную.'};
 $('#igX').onclick=()=>{$('#igv').hidden=true};
 for(const b of $$('#igFmt button'))b.onclick=()=>{igFmt=b.dataset.v;igShow()};
 for(const b of $$('#igTh button'))b.onclick=()=>{igTheme=b.dataset.v;try{localStorage.setItem('lg.igt',igTheme)}catch(e){}igShow()};
@@ -2557,7 +2589,7 @@ if(TG&&CS&&TG.initData){
   let delArm=null,autoKey='',autoPics=null;
   /* фото объекта как файлы для меню «Поделиться»; одно не загрузилось — остальные всё равно уходят */
   const objFiles=async ph=>{const rs=await Promise.allSettled(ph.map(f=>blobOf(f.fid)));return rs.map((r,i)=>r.status==='fulfilled'?new File([r.value],`foto-${i+1}.jpg`,{type:'image/jpeg'}):null).filter(Boolean)};
-  igSrc=async()=>{const out=[];for(const f of filesOf().filter(f=>f.kind==='photo').slice(0,8)){try{out.push(await blobOf(f.fid))}catch(e){}}return out.length?out:pics.filter(f=>!f.__cover)};
+  igSrc=()=>filesOf().filter(f=>f.kind==='photo').map(f=>({id:f.fid,blob:()=>blobOf(f.fid),url:()=>urlOf2(f.tfid||f.fid)}));
   window.__hasApi=()=>!!API;
   window.__igToBot=async(files,cap)=>{const ids=[];for(const f of files){const fd=new FormData();fd.append('file',f,f.name);fd.append('kind','photo');const j=await (await api('/api/upload',{method:'POST',body:fd})).json();if(j&&j.fid)ids.push(j.fid)}if(!ids.length)throw new Error('upload');await api('/api/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:ids,docs:[],text:cap})});return ids.length};
   /* Картинка статуса: загружаем как файл (без сжатия), подписываем ссылку на сутки */
@@ -2828,7 +2860,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=6"></script>
+<script src="i18n.js?v=8"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
