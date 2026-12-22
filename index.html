@@ -402,6 +402,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <label class="w">Что рядом<input name="nearby" placeholder="школа, садик, остановка"></label>
 </div>
 <datalist id="dl"><option>Центр</option><option>Золотой квадрат</option><option>Джал</option><option>Асанбай</option><option>Восток-5</option><option>Магистраль</option><option>Кок-Жар</option><option>Тунгуч</option><option>Аламедин-1</option><option>Ала-Арча</option><option>Арча-Бешик</option><option>Ак-Орго</option><option>10 мкр</option><option>11 мкр</option><option>12 мкр</option></datalist>
+<datalist id="devl"></datalist>
 </section>
 <section>
 <h2>Параметры</h2>
@@ -414,6 +415,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <label data-for="flat house commercial">Этажей в доме<input name="floors" inputmode="numeric"></label>
 <label data-for="flat">Серия<select name="series"><option></option><option>104</option><option>105</option><option>106</option><option>107</option><option>Элитка</option><option>Индивидуальный проект</option><option>Хрущёвка</option><option>Сталинка</option><option>Малосемейка</option></select></label>
 <label data-for="flat house commercial">Год постройки<input name="year" inputmode="numeric"></label>
+<label data-for="flat house commercial">Застройщик<input name="developer" list="devl" placeholder="Строительная компания"></label>
 <label data-for="flat house commercial">Ремонт<select name="condition"><option></option><option>Евроремонт</option><option>Хороший ремонт</option><option>Средний ремонт</option><option>ПСО (под самоотделку)</option><option>Черновая отделка</option><option>Требует ремонта</option></select></label>
 <label data-for="flat house commercial">Отопление<select name="heating"><option></option><option>Центральное</option><option>Газовое</option><option>Автономное</option><option>Электрическое</option><option>Смешанное</option></select></label>
 <label data-for="plot">Свет<select name="power"><option value=""></option><option value="yes">Есть</option><option value="near">Рядом, можно подключить</option><option value="no">Нет</option></select></label>
@@ -578,6 +580,7 @@ const G = (() => {
     f.landmark = cleanEnd(d.landmark);
     f.series = clean(d.series);
     f.year = /^(18|19|20)\d\d$/.test(clean(d.year)) ? clean(d.year) : '';
+    f.developer = cleanEnd(d.developer);
     f.condition = clean(d.condition); f.condition = OLD_COND[f.condition] || f.condition;
     f.heating = clean(d.heating);
     f.docs = clean(d.docs);
@@ -592,7 +595,7 @@ const G = (() => {
     const UT = { yes: 'yes', near: 'near', no: 'no' };
     f.power = UT[d.power] || ''; f.water = UT[d.water] || ''; f.gas = UT[d.gas] || '';
     f.landuse = clean(d.landuse);
-    const ok = { power: 'plot', water: 'plot', gas: 'plot', landuse: 'plot', rooms: 'flat house', area: 'flat house commercial', kitchen: 'flat', land: 'house plot', floor: 'flat commercial', floors: 'flat house commercial', series: 'flat', year: 'flat house commercial', condition: 'flat house commercial', heating: 'flat house commercial', feat: 'flat house commercial' };
+    const ok = { power: 'plot', water: 'plot', gas: 'plot', landuse: 'plot', rooms: 'flat house', area: 'flat house commercial', kitchen: 'flat', land: 'house plot', floor: 'flat commercial', floors: 'flat house commercial', series: 'flat', year: 'flat house commercial', developer: 'flat house commercial', condition: 'flat house commercial', heating: 'flat house commercial', feat: 'flat house commercial' };
     for (const x in ok) if (!ok[x].split(' ').includes(f.type)) f[x] = x === 'feat' ? [] : (typeof f[x] === 'string' ? '' : null);
     // Снижение цены: прежняя цена показывается, только если она выше нынешней
     f.oldPrice = num(d.oldPrice); if (!f.price || !f.oldPrice || f.oldPrice <= f.price) f.oldPrice = null;
@@ -658,6 +661,7 @@ const G = (() => {
     if (f.rooms && f.type !== 'plot') out.push(`Комнат: ${f.rooms}`);
     if (f.series) out.push(isNumSeries(f.series) ? `Серия: ${f.series}` : `Тип дома: ${lc(f.series)}`);
     if (f.year) out.push(`Год постройки: ${f.year}`);
+    if (f.developer) out.push(`Застройщик: ${f.developer}`);
     if (f.condition) out.push(`Состояние: ${condLower(f)}`);
     if (f.heating) out.push(`Отопление: ${lc(f.heating)}`);
     if (f.feat.length) out.push(`Есть: ${f.feat.map(lc).join(', ')}`);
@@ -762,6 +766,7 @@ const G = (() => {
     if (sz) key.push(cap(sz));
     const fl = [floorStr(f), serRu(f), f.year ? `${f.year} г.` : ''].filter(Boolean).join(' · ');
     if (fl) key.push(cap(fl));
+    if (f.developer) key.push(`Застройщик: ${f.developer}`);
     if (f.heating) key.push(`Отопление ${lc(f.heating)}`);
     if (f.feat.length) key.push(cap(f.feat.map(lc).join(', ')));
     if (utilRu(f)) key.push(cap(utilRu(f)));
@@ -799,6 +804,7 @@ const G = (() => {
     if (sz) L.push(`📐 ${cap(sz.replace(/, /g, ' · '))}`);
     const fl = [floorStr(f), serRu(f), f.year ? `${f.year} г.` : ''].filter(Boolean).join(' · ');
     if (fl) L.push(`🏢 ${cap(fl)}`);
+    if (f.developer) L.push(`👷 Застройщик: ${f.developer}`);
     if (f.heating) L.push(`🔥 Отопление ${lc(f.heating)}`);
     if (f.feat.length) L.push(`✅ ${cap(f.feat.map(lc).join(' · '))}`);
     if (utilRu(f)) L.push(`💡 ${cap(utilRu(f).replace(/, /g, ' · '))}`);
@@ -945,6 +951,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (sz) key.push(cap(sz));
     const fl = [floorKy(f), seriesKy(f), f.year ? `${f.year}-ж. курулган` : ''].filter(Boolean).join(' · ');
     if (fl) key.push(cap(fl));
+    if (f.developer) key.push(`Куруучу компания: ${f.developer}`);
     if (f.heating) key.push(`Жылытуу: ${map(KY_HEAT, f.heating)}`);
     if (f.feat.length) key.push(cap(f.feat.map(x => map(KY_FEAT, x)).join(', ')));
     if (utilKy(f)) key.push(cap(utilKy(f)));
@@ -973,6 +980,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (sz) L.push(`📐 ${cap(sz.replace(/, /g, ' · '))}`);
     const fl = [floorKy(f), seriesKy(f), f.year ? `${f.year}-ж.` : ''].filter(Boolean).join(' · ');
     if (fl) L.push(`🏢 ${cap(fl)}`);
+    if (f.developer) L.push(`👷 Куруучу компания: ${f.developer}`);
     if (f.heating) L.push(`🔥 Жылытуу: ${map(KY_HEAT, f.heating)}`);
     if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(KY_FEAT, x)).join(' · '))}`);
     if (utilKy(f)) L.push(`💡 ${cap(utilKy(f).replace(/, /g, ' · '))}`);
@@ -1012,7 +1020,7 @@ if (typeof module !== 'undefined') module.exports = G;
   const TR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',ң:'ng',ө:'o',ү:'u' };
   const KNOWN = { 'центр':'City Center','золотой квадрат':'Golden Square','мкр':'md.','микрорайон':'md.' };
   const tr = s => !s || !/[а-яёңөү]/i.test(s) ? s : s.replace(/(?<![а-яёңөүa-z])(золотой квадрат|центр|микрорайон|мкр)(?![а-яёңөүa-z])/gi, m => KNOWN[m.toLowerCase()]).replace(/[а-яёңөү]/gi, c => { const l = c.toLowerCase(), t = TR[l] ?? c; return c === l ? t : t.charAt(0).toUpperCase() + t.slice(1); });
-  const factsEn = d => { const f = G.facts(d); f.district = tr(f.district); f.landmark = tr(f.landmark); f.code = String(f.code || '').replace(/[а-яёңөү]/gi, c => TR[c.toLowerCase()] ?? c).toUpperCase(); return f; };
+  const factsEn = d => { const f = G.facts(d); f.district = tr(f.district); f.landmark = tr(f.landmark); f.developer = tr(f.developer); f.code = String(f.code || '').replace(/[а-яёңөү]/gi, c => TR[c.toLowerCase()] ?? c).toUpperCase(); return f; };
   const fmtEn = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const numEn = n => { const [i, d] = (Math.round(n * 10) / 10).toString().split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + d : ''); };
   const endDot = G.endDot, squash = G.squash, isNum = G.isNumSeries;
@@ -1079,6 +1087,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (sz) key.push(cap(sz));
     const fl = [floor(f), series(f), f.year ? `built ${f.year}` : ''].filter(Boolean).join(' · ');
     if (fl) key.push(cap(fl));
+    if (f.developer) key.push(`Developer: ${f.developer}`);
     if (f.heating) key.push(`Heating: ${map(EN_HEAT, f.heating)}`);
     if (f.feat.length) key.push(cap(f.feat.map(x => map(EN_FEAT, x)).join(', ')));
     if (util(f)) key.push(cap(util(f)));
@@ -1107,6 +1116,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (sz) L.push(`📐 ${cap(sz.replace(/, (?=[a-z])/g, ' · '))}`);
     const fl = [floor(f), series(f), f.year ? `built ${f.year}` : ''].filter(Boolean).join(' · ');
     if (fl) L.push(`🏢 ${cap(fl)}`);
+    if (f.developer) L.push(`👷 Developer: ${f.developer}`);
     if (f.heating) L.push(`🔥 Heating: ${map(EN_HEAT, f.heating)}`);
     if (f.feat.length) L.push(`✅ ${cap(f.feat.map(x => map(EN_FEAT, x)).join(' · '))}`);
     if (util(f)) L.push(`💡 ${cap(util(f).replace(/, /g, ' · '))}`);
@@ -1644,6 +1654,7 @@ function igInfo(){const fa=G.facts(st);const U=s=>String(s||'').toUpperCase();
   if(cond)fx.push(['✨',cond,'Ремонт']);
   if(fa.series)fx.push(['🏗',G.isNumSeries(fa.series)?fa.series+' серия':fa.series,'Дом']);
   if(fa.year)fx.push(['📅',String(fa.year),'Год постройки']);
+  if(fa.developer)fx.push(['👷',fa.developer,'Застройщик']);
   if(fa.heating)fx.push(['🔥',fa.heating,'Отопление']);
   if(fa.docs)fx.push(['📄',String(fa.docs).replace(/\s*\(.*\)$/,''),'Документы']);
   if(G.utilRu(fa))fx.push(['💡',G.utilRu(fa),'Коммуникации']);
@@ -1899,6 +1910,10 @@ function fillDist(){const sel=$('#ldist'),cur0=sel.value,seen=new Map();
   sel.textContent='';const o0=document.createElement('option');o0.value='';o0.textContent='Район';sel.append(o0);
   for(const [k,v] of [...seen].sort((a,b)=>a[1].localeCompare(b[1],'ru'))){const o=document.createElement('option');o.value=k;o.textContent=v;sel.append(o)}
   sel.value=seen.has(cur0)?cur0:''}
+/* подсказки в поле «Застройщик»: названия, которые уже вводили в других объектах */
+function fillDev(){const dl=$('#devl'),seen=new Map();
+  for(const it of hist){const v=String(it.st?.developer||'').trim();if(v&&!seen.has(v.toLowerCase()))seen.set(v.toLowerCase(),v)}
+  dl.textContent='';for(const v of [...seen.values()].sort((a,b)=>a.localeCompare(b,'ru'))){const o=document.createElement('option');o.value=v;dl.append(o)}}
 for(const id of ['lsort','ldist','lrooms'])$('#'+id).addEventListener('change',()=>renderHist());
 /* открытый объект переживает перезапуск, чтобы «Сохранить» не создавало дубль */
 let curRestored=false;
@@ -1997,11 +2012,11 @@ $('#mkcover').onclick=makeCover;
 
 function renderHist(){
   const q=$('#hq').value.trim().toLowerCase(),ul=$('#hl');ul.textContent='';
-  restoreCur();renderFilters();fillDist();
+  restoreCur();renderFilters();fillDist();fillDev();
   const norm=s=>String(s).toLowerCase().replace(/[\s\u00a0]/g,'');
   const TN={flat:'квартира',house:'дом',plot:'участок сотки',commercial:'помещение офис'};
   let qq=norm(q).replace(/^#/,'');if(/^\+?[\d()-]{7,}$/.test(qq))qq=qq.replace(/\D/g,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
-  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>{const v=String(it.st?.['ownerPhone'+i]||'');return v.replace(/\D/g,'')+' '+phoneNorm(v)}).join(' '));
+  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(it.st?.developer||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>{const v=String(it.st?.['ownerPhone'+i]||'');return v.replace(/\D/g,'')+' '+phoneNorm(v)}).join(' '));
   const qj=/^[a-z0-9]+$/.test(qq)?qq.replace(/dzh|dj|zh/g,'j'):qq;
   let list=sortList([...hist].filter(passFilter).filter(it=>!qq||hay(it).includes(qq)||hay(it).includes(qj)));
   if(/^\d+$/.test(qq)){const ex=list.filter(it=>String(numOf(it))===qq);if(ex.length)list=[...ex,...list.filter(it=>!ex.includes(it))]}
@@ -2813,7 +2828,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=5"></script>
+<script src="i18n.js?v=6"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{

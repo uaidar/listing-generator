@@ -164,6 +164,8 @@ DICT: {
   "Хрущёвка": {"en": "Khrushchyovka", "ky": "Хрущёвка", "es": "Jruschovka", "zh": "赫鲁晓夫楼"},
   "Сталинка": {"en": "Stalinka", "ky": "Сталинка", "es": "Stalinka", "zh": "斯大林楼"},
   "Малосемейка": {"en": "Small-family flat", "ky": "Малосемейка", "es": "Apartamento pequeño", "zh": "小户型公寓"},
+  "Застройщик": {"en": "Developer", "ky": "Куруучу компания", "es": "Promotora", "zh": "开发商"},
+  "Строительная компания": {"en": "Construction company", "ky": "Курулуш компаниясы", "es": "Empresa constructora", "zh": "建筑公司"},
   "Год постройки": {"en": "Year built", "ky": "Курулган жылы", "es": "Año de construcción", "zh": "建成年份"},
   "Ремонт": {"en": "Renovation", "ky": "Ремонт", "es": "Reforma", "zh": "装修"},
   "Евроремонт": {"en": "Modern renovation", "ky": "Евроремонт", "es": "Reforma moderna", "zh": "现代精装修"},
