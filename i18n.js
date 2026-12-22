@@ -461,6 +461,8 @@ DICT: {
   "Название": {"en": "Title", "ky": "Аталышы", "es": "Título", "zh": "标题"},
   "Выберите, какой сделать": {"en": "Choose a style", "ky": "Кайсынысын жасайлы?", "es": "Elige el estilo", "zh": "选择风格"},
   "Ролик готов.": {"en": "The video is ready.", "ky": "Ролик даяр.", "es": "El vídeo está listo.", "zh": "视频已完成。"},
+  "Нет связи. Проверьте интернет и попробуйте ещё раз.": {"en": "No connection. Check the internet and try again.", "ky": "Байланыш жок. Интернетти текшерип, кайра аракет кылыңыз.", "es": "Sin conexión. Comprueba internet e inténtalo de nuevo.", "zh": "无网络连接，请检查网络后重试。"},
+  "Ролик готов, но музыка не загрузилась. Проверьте интернет и соберите его ещё раз.": {"en": "The video is ready, but the music did not load. Check the internet and make it again.", "ky": "Ролик даяр, бирок музыка жүктөлгөн жок. Интернетти текшерип, аны кайра түзүңүз.", "es": "El vídeo está listo, pero la música no se cargó. Comprueba internet y créalo de nuevo.", "zh": "视频已完成，但音乐未加载。请检查网络后重新生成。"},
   "Ролик готов, но часть фото не загрузилась.": {"en": "The video is ready, but some photos did not load.", "ky": "Ролик даяр, бирок айрым сүрөттөр жүктөлгөн жок.", "es": "El vídeo está listo, pero algunas fotos no se cargaron.", "zh": "视频已完成，但部分照片未加载。"},
   "Отправка работает в приложении внутри Телеграма.": {"en": "Sending works in the app inside Telegram.", "ky": "Жөнөтүү Телеграмдагы колдонмодо иштейт.", "es": "El envío funciona en la aplicación dentro de Telegram.", "zh": "发送功能需在 Telegram 内使用。"},
   "Готовлю ролик к отправке…": {"en": "Preparing the video…", "ky": "Роликти жөнөтүүгө даярдап жатам…", "es": "Preparando el vídeo…", "zh": "正在准备视频…"},
