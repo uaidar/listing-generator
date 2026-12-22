@@ -86,7 +86,7 @@ async function handle(req, env, url, json, cors) {
     }
 
     if (url.pathname === '/api/sign' && req.method === 'POST') {
-      const b = await req.json().catch(() => ({}));
+      const b = (await req.json().catch(() => null)) || {};
       const ids = (Array.isArray(b.photos) ? b.photos : []).filter(x => typeof x === 'string' && /^[\w-]{10,250}$/.test(x)).slice(0, 300);
       const exp = String(Math.floor(Date.now() / 1000) + 86400);
       const out = [];
@@ -96,7 +96,7 @@ async function handle(req, env, url, json, cors) {
 
     if (url.pathname === '/api/prepare' && req.method === 'POST') {
       /* Готовое сообщение (главное фото + текст) для окна «Отправить в чат» Телеграма */
-      const b = await req.json().catch(() => ({}));
+      const b = (await req.json().catch(() => null)) || {};
       let text = String(b.text || '').slice(0, 4000);
       const photo = typeof b.photo === 'string' && /^[\w-]{10,250}$/.test(b.photo) ? b.photo : '';
       const id = 'p' + Date.now().toString(36);
@@ -173,7 +173,7 @@ async function handle(req, env, url, json, cors) {
 
     if (url.pathname === '/api/post' && req.method === 'POST') {
       /* Готовый пост: альбом фото с текстом объявления в личный чат владельца, чтобы переслать */
-      const b = await req.json().catch(() => ({}));
+      const b = (await req.json().catch(() => null)) || {};
       const ok = x => typeof x === 'string' && /^[\w-]{10,250}$/.test(x);
       const photos = (Array.isArray(b.photos) ? b.photos : []).filter(ok).slice(0, 30);
       const docs = (Array.isArray(b.docs) ? b.docs : []).filter(ok).slice(0, 20);
@@ -232,7 +232,7 @@ async function handle(req, env, url, json, cors) {
     if (url.pathname.startsWith('/api/yt/') && req.method === 'POST') return ytHandle(req, env, url, json);
 
     if (url.pathname === '/api/state' && req.method === 'POST') {
-      const b = await req.json().catch(() => ({}));
+      const b = (await req.json().catch(() => null)) || {};
       const st = store(env); if (!st) return json({ ok: false, error: 'no_store' }, 501);
       if (!Array.isArray(b.items)) return json({ ok: false, error: 'bad_items' }, 400);
       const items = b.items.filter(x => x && typeof x === 'object').slice(0, 500).map(x => ({
@@ -270,7 +270,7 @@ async function handle(req, env, url, json, cors) {
     }
 
     if (url.pathname === '/api/delete' && req.method === 'POST') {
-      const b = await req.json().catch(() => ({}));
+      const b = (await req.json().catch(() => null)) || {};
       if (!Number.isInteger(b.mid)) return json({ ok: false, error: 'bad_id' }, 400);
       const fd = new FormData();
       fd.append('chat_id', chat);
@@ -333,7 +333,7 @@ async function ytHandle(req, env, url, json) {
     }
 
     if (what === 'start') {
-      const b = await req.json().catch(() => ({}));
+      const b = (await req.json().catch(() => null)) || {};
       const clean = v => String(v || '').replace(/[<>]/g, '').trim();
       const title = [...clean(b.title)].slice(0, 100).join('');
       let description = clean(b.description);
