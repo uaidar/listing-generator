@@ -6,7 +6,7 @@
 <title>Realto</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@700;800&family=Playfair+Display:wght@700&family=Nunito:wght@800;900&family=Fraunces:ital,opsz,wght@1,9..144,600;1,9..144,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@500;700;800&family=Prata&family=Playfair+Display:wght@700&family=Nunito:wght@800;900&family=Fraunces:ital,opsz,wght@1,9..144,600;1,9..144,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#f3efe6;--surface:#fffcf6;--ink:#10231c;--mut:#5d6a63;--line:#e0d9ca;--field:#ebe6da;--acc:#14523f;--acc2:#2a7a5c;--acc-ink:#f7efdc;--gold:#d99a3d;--amber:#e6ad55;--sel:#10231c;--sel-ink:#f7efdc;--danger:#a3302a;--shadow:0 1px 1px rgba(16,35,28,.04),0 6px 18px rgba(16,35,28,.07),0 18px 40px -18px rgba(16,35,28,.18)}
 @media(prefers-color-scheme:dark){:root{--bg:#09130f;--surface:#0f1d18;--ink:#efe8d8;--mut:#9aaba2;--line:#1d342b;--field:#132520;--acc:#1c6a50;--acc2:#3a9a76;--acc-ink:#f7efdc;--gold:#e6ad55;--amber:#e9b45c;--sel:#efe8d8;--sel-ink:#09130f;--danger:#ff8a80;--shadow:0 1px 1px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4)}}
@@ -532,7 +532,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 </main>
 <div id="igv" hidden><div class="igbox"><div class="igtop"><b>Картинки для Instagram</b><button type="button" id="igX">Закрыть</button></div><div class="seg" id="igFmt"><button type="button" data-v="post">Пост 4:5</button><button type="button" data-v="story">Сторис 9:16</button></div><div id="igStyW"><div class="iglab">Оформление обложки</div><div id="igSty"></div></div><div id="igPickW" hidden><div class="iglab">Фото на обложку</div><div id="igPick"></div></div><div id="igPrev"></div><div class="seg" id="igTh"><button type="button" data-v="dark">Тёмный стиль</button><button type="button" data-v="light">Светлый стиль</button></div><div class="seg" id="igBn"><button type="button" data-v="1">С зайчиком</button><button type="button" data-v="">Без зайчика</button></div><p class="note" id="igN"></p><button type="button" class="main" id="igGo">Отправить</button><button type="button" id="igSt" hidden>В сторис Телеграма</button><div id="igCap" hidden><div class="iglab"><span>Описание под постом</span><button type="button" id="igCopy">Скопировать</button></div><p id="igCapT" data-noi18n></p></div></div></div>
 <div id="ytv" hidden><div class="igbox"><div class="igtop"><b>Ролик для соцсетей</b><button type="button" id="ytX">Закрыть</button></div>
-<div class="iglab">Выберите, какой сделать</div><div id="ytM"><button type="button" data-v="dynamic"><span>⚡ Динамичный</span><small>Цена с первой секунды, быстрая нарезка под музыку</small></button><button type="button" data-v="cinema"><span>🎞 Кино</span><small>Плавно и дорого: спокойная музыка, тонкая рамка</small></button><button type="button" data-v="guess"><span>🎯 Угадайте цену</span><small>Подсказки по одной, цена открывается в конце</small></button><button type="button" data-v="album"><span>📷 Фотоальбом</span><small>Снимки ложатся на стол, комнаты видны почти целиком</small></button><button type="button" data-v="host"><span>🐰 Зайчик-ведущий</span><small>Зайчик показывает объект и рассказывает о нём</small></button></div>
+<div class="iglab">Выберите, какой сделать</div><div id="ytM"><button type="button" data-v="gloss"><span>✨ Глянец</span><small>Элитный: развороты журнала, фото открываются шторкой</small></button><button type="button" data-v="prime"><span>💎 Премьера</span><small>Элитный: въезд в кадр сквозь цифру, фото раскрываются створками</small></button><button type="button" data-v="dynamic"><span>⚡ Динамичный</span><small>Цена с первой секунды, быстрая нарезка под музыку</small></button><button type="button" data-v="cinema"><span>🎞 Кино</span><small>Плавно и дорого: спокойная музыка, тонкая рамка</small></button><button type="button" data-v="guess"><span>🎯 Угадайте цену</span><small>Подсказки по одной, цена открывается в конце</small></button><button type="button" data-v="album"><span>📷 Фотоальбом</span><small>Снимки ложатся на стол, комнаты видны почти целиком</small></button><button type="button" data-v="host"><span>🐰 Зайчик-ведущий</span><small>Зайчик показывает объект и рассказывает о нём</small></button></div>
 <div class="seg" id="ytB"><button type="button" data-v="1">С зайчиком</button><button type="button" data-v="">Без зайчика</button></div>
 <div id="ytBar" hidden><i></i></div><p class="note" id="ytN" role="status"></p>
 <div id="ytOut" hidden><video id="ytVid" controls playsinline loop></video>
@@ -1968,7 +1968,7 @@ $('#igGo').onclick=async()=>{const say=m=>$('#igN').textContent=m;
 /* ===== Ролик для соцсетей: монтаж в video/video.js, загрузка через сервер ===== */
 const YT={mod:null,job:0,blob:null,url:'',key:'dynamic',priv:'public',busy:'',ch:null,link:'',app:'',tx:{}};
 /* YouTube и Instagram не берут текст из меню телефона, поэтому он копируется, а здесь написано, куда его вставить */
-const VAPP={yt:'YouTube',ig:'Instagram',st:'WhatsApp'},VHOW={yt:'Название скопировано. В YouTube зажмите поле названия и нажмите «Вставить». За описанием вернитесь сюда и нажмите «Скопировать описание».',ig:'Описание скопировано. В Instagram зажмите поле подписи и нажмите «Вставить».',st:'В WhatsApp выберите «Мой статус». Подпись скопирована, её можно вставить.',any:'Описание скопировано, его можно вставить.'};
+const VAPP={yt:'YouTube',ig:'Instagram',st:'WhatsApp'},VHOW={yt:'Название скопировано. В YouTube зажмите поле названия и нажмите «Вставить». За описанием вернитесь сюда и нажмите «Скопировать описание». На обложку выберите самый первый кадр.',ig:'Описание скопировано. В Instagram зажмите поле подписи и нажмите «Вставить». На обложку выберите самый первый кадр.',st:'В WhatsApp выберите «Мой статус». Подпись скопирована, её можно вставить.',any:'Описание скопировано, его можно вставить.'};
 const vCopy=(app,title,text)=>{const a=copySync(text);return app==='yt'&&title?copySync(title):a},vName=t=>(String(t||'').replace(/[^\p{L}\p{N} ,.-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)||'realto')+'.mp4';
 const ytSay=m=>{$('#ytN').textContent=m},ytErr=e=>window.__errText?window.__errText(e):'Не получилось. Попробуйте ещё раз.';
 /* Что говорит ролик: [значение, подпись, реплика зайчика]. Только общие сведения: приложение не знает, какая комната на фото */
@@ -1980,7 +1980,7 @@ function ytData(){const I=igInfo(),f=I.fa,C=igCoverText(I),F=[],add=(v,l,say)=>v
   for(const t of I.feat.slice(0,3))add(t[0].toUpperCase()+t.slice(1),'В объекте есть','Есть '+t);if(f.complex)add('ЖК «'+f.complex+'»','Жилой комплекс','Это ЖК «'+f.complex+'»');add(fx('Застройщик'),'Застройщик');add(fx('Коммуникации'),'Коммуникации');for(const t of I.terms.slice(0,1))add(t,'Условия');
   const head=f.type==='flat'&&f.rooms?f.rooms+'-комнатная квартира':C.head+(f.type==='house'&&f.rooms?', '+f.rooms+' '+pl(f.rooms,'комната','комнаты','комнат'):f.type==='plot'&&f.land?', '+G.sot(f.land):'');
   const nb=t=>String(t||'').replace(/ /g,'\u00a0'),pr=nb(C.price&&I.price).replace(/^\$(?=\d)/,'$\u00a0'),parts=I.sig?I.sig.split(/\s*[·|,]\s*/).filter(Boolean):[],phone=parts.find(p=>/\d{3}/.test(p))||'',rest=parts.filter(p=>p!==phone);
-  return {facts:F,price:pr||I.mon||'',hook:[head+(f.district?', '+f.district:''),I.old&&pr?'Цена снижена: '+pr:pr||I.mon],pitch:head+(f.district?', '+f.district:'')+(I.old&&pr?'. Цена снижена: '+pr:pr?' за '+pr:''),hello:'Привет! Смотрите, что покажу',
+  return {facts:F,price:pr||I.mon||'',badge:I.old&&pr?'Цена снижена':'Продаётся',head:head.replace(/(\d) /g,'$1\u00a0'),where:[f.district,f.type!=='plot'&&f.area?nb(G.fmtA(f.area)+' м²'):''].filter(Boolean).join(' · '),hook:[head+(f.district?', '+f.district:''),I.old&&pr?'Цена снижена: '+pr:pr||I.mon],pitch:head+(f.district?', '+f.district:'')+(I.old&&pr?'. Цена снижена: '+pr:pr?' за '+pr:''),hello:'Привет! Смотрите, что покажу',
     agent:{name:rest[0]||'',rest:rest.slice(1).join(' · '),phone,code:I.code},bun:igBun,title:[head,f.type!=='plot'&&f.area?G.fmtA(f.area)+' м²':'',f.district,YT.key==='guess'?'':pr].filter(Boolean).join(', ').replace(/\u00a0/g,' ').replace(/^/,YT.key==='guess'&&pr?'Угадайте цену: ':''),
     bunny:(x,X,Y,h)=>igBunny(x,X,Y,h),
     cover:(key,bmp)=>{const [c,x]=igCanvas(1080,1920);let bun=null;igBunAt=(X,Y,h)=>{bun={X,Y,h}};try{IGST.find(q=>q[0]===key)[3](x,1080,1920,C,I,bmp,true)}finally{igBunAt=null}return {canvas:c,bun}},I}}
@@ -2002,11 +2002,11 @@ for(const b of $$('#ytM button'))b.onclick=()=>{YT.key=b.dataset.v;ytMake()};
 for(const b of $$('#ytB button'))b.onclick=()=>{if(igBun===!!b.dataset.v)return;igBun=!!b.dataset.v;try{localStorage.setItem('lg.igb',igBun?'1':'0')}catch(e){}if(YT.blob)ytMake();else ytDraw()};
 for(const b of $$('#ytP button'))b.onclick=()=>{YT.priv=b.dataset.v;ytDraw()};
 async function ytMake(){if(!igList().length){ytSay('Для ролика нужны фото. Добавьте их во вкладке «Данные».');return}ytDrop();const job=YT.job,off=()=>job!==YT.job;YT.link='';YT.busy='make';ytBar(0);ytDraw();ytSay('Готовлю фото…');
-  try{const M=YT.mod||(YT.mod=await import('./video/video.js?v=2'));
+  try{const M=YT.mod||(YT.mod=await import('./video/video.js?v=3'));
     if(!await M.supported()){YT.busy='';ytDraw();ytSay('Этот телефон не умеет собирать видео. Обновите систему и Телеграм: на iPhone нужна iOS 16.4 или новее.');return}
     const D=ytData(),all=igList(),cid=igCoverId(all),src=[...all.filter(p=>p.id===cid),...all.filter(p=>p.id!==cid)].slice(0,M.MONTAGES[YT.key].max);
     const [bl]=await Promise.all([Promise.allSettled(src.map(p=>p.blob())),igFont(D.I)]);const ok=bl.filter(x=>x.status==='fulfilled').map(x=>x.value);if(!ok.length)throw new Error('nophoto');
-    const mus=await fetch('./video/'+YT.key+'.m4a?v=2').then(r=>{if(!r.ok)throw 0;return r.blob()}).catch(()=>null);if(off())return;
+    const mus=await fetch('./video/'+YT.key+'.m4a?v=3').then(r=>{if(!r.ok)throw 0;return r.blob()}).catch(()=>null);if(off())return;
     const shots=ok.map(b=>async()=>{try{const a=await createImageBitmap(b),k=Math.min(1,2400/Math.max(a.width,a.height));if(k===1)return a;const c=await createImageBitmap(a,{resizeWidth:Math.round(a.width*k),resizeHeight:Math.round(a.height*k),resizeQuality:'high'});a.close();return c}catch(e){const [c,x]=igCanvas(1080,1920);x.fillStyle='#1b2b26';x.fillRect(0,0,1080,1920);return c}});
     const out=await M.render(D,YT.key,shots,{music:mus,stop:off,max:fileShareOK0&&!(window.__storyOK&&window.__storyOK())?0:17e6,onProgress:p=>{if(!off()){ytBar(p);ytSay('Собираю ролик. Не сворачивайте приложение.')}}});if(off())return;
     YT.blob=new File([out],vName(D.title),{type:'video/mp4'});YT.url=URL.createObjectURL(out);$('#ytVid').src=YT.url;$('#ytT').value=D.title.slice(0,100);YT.tx={yt:ytText(D),ig:igCaption(),st:stCaption()};$('#ytD').value=YT.tx.yt;
@@ -3080,7 +3080,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=11"></script>
+<script src="i18n.js?v=12"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
