@@ -270,7 +270,12 @@ button,input,select,textarea,.pick{border-radius:var(--r-m)}
 #igPick img{display:block;width:100%;height:100%;object-fit:cover}
 .iglab{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:14px}
 #igCapT{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow-y:auto;margin:6px 0 0;padding:12px 14px;border-radius:14px;background:var(--field);font-size:14px;line-height:1.45}
-.vacts #vIg,.vacts #vStat{grid-column:1/-1}
+.vacts #vIg,.vacts #vStat,.vacts #vYt{grid-column:1/-1}
+#ytv{position:fixed;inset:0;z-index:55;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#ytM{display:grid;gap:8px}#ytM button{display:grid;gap:2px;text-align:left;justify-items:start;padding:12px 14px;min-height:0;font-weight:700}#ytM small{font-weight:500;font-size:13px;opacity:.8;line-height:1.35}
+#ytVid{display:block;width:min(66%,300px);aspect-ratio:9/16;margin:4px auto;border-radius:18px;background:#000;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+#ytBar{height:8px;border-radius:8px;background:var(--field);overflow:hidden}#ytBar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+#ytOut{display:grid;gap:10px}#ytv [hidden]{display:none!important}#ytD{min-height:150px}#ytMake,#ytGo{min-height:52px;font-size:17px}
 .shq{display:flex;align-items:center;gap:6px;margin:4px 0 8px;flex-wrap:wrap}.shq span{font-weight:700;font-size:14px;flex:1 1 auto}.shq button{min-height:44px;min-width:56px;font-size:22px;border-radius:999px}
 .shres{display:inline-flex;gap:4px;margin-left:8px}.shres button{min-height:32px;padding:0 8px;font-size:16px;border-radius:999px}
 #dlBL{font-size:13px}
@@ -362,6 +367,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <button type="button" id="vReport">Отчёт собственнику</button>
 <button type="button" class="wide" id="vStat">🟢 Картинка в статус</button>
 <button type="button" class="wide" id="vIg">📸 Картинки для Instagram</button>
+<button type="button" class="wide" id="vYt">🎬 Ролик на YouTube</button>
 </div>
 <div class="vtools"><button type="button" id="vCalc">Платёж в месяц</button><button type="button" id="vAnal">Цена по аналогам</button></div>
 <div class="ask" id="vdropf" hidden><span>Новая цена. Старая сама станет «было».</span><input id="vdropIn" inputmode="decimal" autocomplete="off" style="flex:1 1 140px;margin:0"><button type="button" class="main" id="vdropOk">Снизить</button><button type="button" id="vdropX">Отмена</button></div>
@@ -522,6 +528,15 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 </div>
 </main>
 <div id="igv" hidden><div class="igbox"><div class="igtop"><b>Картинки для Instagram</b><button type="button" id="igX">Закрыть</button></div><div class="seg" id="igFmt"><button type="button" data-v="post">Пост 4:5</button><button type="button" data-v="story">Сторис 9:16</button></div><div id="igStyW"><div class="iglab">Оформление обложки</div><div id="igSty"></div></div><div id="igPickW" hidden><div class="iglab">Фото на обложку</div><div id="igPick"></div></div><div id="igPrev"></div><div class="seg" id="igTh"><button type="button" data-v="dark">Тёмный стиль</button><button type="button" data-v="light">Светлый стиль</button></div><div class="seg" id="igBn"><button type="button" data-v="1">С зайчиком</button><button type="button" data-v="">Без зайчика</button></div><p class="note" id="igN"></p><button type="button" class="main" id="igGo">Отправить</button><button type="button" id="igSt" hidden>В сторис Телеграма</button><div id="igCap" hidden><div class="iglab"><span>Описание под постом</span><button type="button" id="igCopy">Скопировать</button></div><p id="igCapT" data-noi18n></p></div></div></div>
+<div id="ytv" hidden><div class="igbox"><div class="igtop"><b>Ролик на YouTube</b><button type="button" id="ytX">Закрыть</button></div>
+<div class="iglab">Монтаж</div><div id="ytM"><button type="button" data-v="dynamic"><span>⚡ Динамичный</span><small>Цена с первой секунды, быстрая нарезка под музыку</small></button><button type="button" data-v="cinema"><span>🎞 Кино</span><small>Плавно и дорого: спокойная музыка, тонкая рамка</small></button><button type="button" data-v="host"><span>🐰 Зайчик-ведущий</span><small>Зайчик показывает объект и рассказывает о нём</small></button></div>
+<div class="seg" id="ytB"><button type="button" data-v="1">С зайчиком</button><button type="button" data-v="">Без зайчика</button></div>
+<button type="button" class="main" id="ytMake">Собрать ролик</button><div id="ytBar" hidden><i></i></div><p class="note" id="ytN" role="status"></p>
+<div id="ytOut" hidden><video id="ytVid" controls playsinline loop></video>
+<label>Название<input id="ytT" maxlength="100" autocomplete="off"></label><label>Описание<textarea id="ytD" maxlength="4500" data-noi18n></textarea></label>
+<div class="iglab">Кто увидит</div><div class="seg" id="ytP"><button type="button" data-v="public">Все</button><button type="button" data-v="unlisted">Только по ссылке</button></div>
+<p class="note" id="ytC"></p><button type="button" id="ytCon" hidden>Подключить канал</button><button type="button" class="main" id="ytGo" disabled>Опубликовать на YouTube</button><button type="button" id="ytSh" hidden>Отправить файлом</button></div>
+<button type="button" id="ytL" hidden>Открыть на YouTube →</button><button type="button" class="link" id="ytOff" hidden>Отключить канал</button></div></div>
 <div id="sheet" hidden><div class="bg" id="sheetBg"></div><div class="box" role="dialog" aria-modal="true" aria-labelledby="sheetT">
 <b id="sheetT">Поделиться</b>
 <button type="button" class="main" id="soPost" hidden>Альбом для пересылки</button>
@@ -1715,7 +1730,9 @@ const IGBUN=[['M100 700C52 762 28 830 30 905C40 1010 150 1050 278 1050C410 1050 
 ['M74 954C96 950 124 984 124 1008C124 1028 106 1034 90 1026C68 1014 54 962 74 954ZM42 938a11 15 0 1 0 22 0a11 15 0 1 0 -22 0M60 918a10 13 0 1 0 20 0a10 13 0 1 0 -20 0M91 926a10 13 0 1 0 20 0a10 13 0 1 0 -20 0','#fbdde1',1],
 ['M470 954C450 950 422 984 422 1008C422 1028 440 1034 456 1026C478 1014 490 962 470 954ZM484 940a11 15 0 1 0 22 0a11 15 0 1 0 -22 0M467 918a10 13 0 1 0 20 0a10 13 0 1 0 -20 0M436 926a10 13 0 1 0 20 0a10 13 0 1 0 -20 0','#fbdde1',1]];
 /* X — левый край, Y — низ */
-function igBunny(x,X,Y,h){if(!igBun)return;const k=h/1080;x.save();x.translate(X,Y-h);x.scale(k,k);x.lineWidth=11;x.lineCap=x.lineJoin='round';x.strokeStyle='#5f6163';
+/* igBunAt: ролик забирает место зайчика и рисует его сам, в движении */
+let igBunAt=null;
+function igBunny(x,X,Y,h){if(!igBun)return;if(igBunAt){igBunAt(X,Y,h);return}const k=h/1080;x.save();x.translate(X,Y-h);x.scale(k,k);x.lineWidth=11;x.lineCap=x.lineJoin='round';x.strokeStyle='#5f6163';
   for(const [d,f,ns] of IGBUN){const q=new Path2D(d);if(f){x.fillStyle=f;x.fill(q)}if(!ns)x.stroke(q)}x.restore()}
 /* фото или, если его нет, фон со значком типа (ix, iy — центр значка) */
 function igShot(x,I,bmp,X,Y,w,h,ix,iy,col){if(bmp)return igImg(x,bmp,X,Y,w,h);x.fillStyle=col||'#1b2b26';x.fillRect(X,Y,w,h);x.save();x.font=IGF(400,190);x.textAlign='center';x.fillStyle='#fff';x.fillText(G.ICON[I.fa.type]||'🏠',ix,iy+66);x.restore()}
@@ -1918,6 +1935,68 @@ $('#igGo').onclick=async()=>{const say=m=>$('#igN').textContent=m;
     try{const n=await window.__igToBot(igFiles,cap);say(`Готово: ${n} ${pl(n,'картинка','картинки','картинок')} в чате с ботом. Сохраните их в «Фото» и выложите в Instagram.`+(ok?' Подпись к посту скопирована.':''));if(window.__botName){igOpenChat=true;b.textContent='Открыть чат с ботом →'}else b.textContent='Прислать в чат с ботом'}
     catch(e){say(typeof errText==='function'?errText(e):'Не получилось отправить.');b.textContent='Прислать в чат с ботом'}finally{b.disabled=false}return}
   say('Нажмите на картинку и удерживайте, чтобы сохранить её.'+(ok?' Подпись к посту скопирована.':''))};
+
+/* ===== Ролик для YouTube: монтаж в video/video.js, загрузка через сервер ===== */
+const YT={mod:null,job:0,blob:null,url:'',key:'dynamic',priv:'public',busy:'',ch:null,link:''};try{const v=localStorage.getItem('lg.vm');if(['dynamic','cinema','host'].includes(v))YT.key=v}catch(e){}
+const ytSay=m=>{$('#ytN').textContent=m},ytErr=e=>window.__errText?window.__errText(e):'Не получилось. Попробуйте ещё раз.';
+/* Что говорит ролик: [значение, подпись, реплика зайчика]. Только общие сведения: приложение не знает, какая комната на фото */
+function ytData(){const I=igInfo(),f=I.fa,C=igCoverText(I),F=[],add=(v,l,say)=>v&&F.push({v:String(v),l,say:say||l+': '+v}),lo=s=>s[0].toLowerCase()+s.slice(1),fx=n=>(I.fx.find(q=>q[2]===n)||[])[1];
+  if(f.area&&f.type!=='plot')add(G.fmtA(f.area)+' м²','Площадь','Площадь '+G.fmtA(f.area)+' м²');if(f.land)add(G.sot(f.land),'Участок');
+  const loc=[f.landmark,f.district].filter(Boolean);add(fx('Ремонт'),'Состояние');if(loc[0])add(loc[0],f.landmark?'Ориентир':'Район');
+  if(f.floor)add(f.floors?f.floor+' этаж из '+f.floors:f.floor+' этаж','Этаж',f.floors?f.floor+' этаж из '+f.floors:f.floor+' этаж');else if(f.floors&&f.type==='house')add(f.floors+' '+pl(f.floors,'этаж','этажа','этажей'),'Дом');
+  if(f.year)add(f.year+' год','Год постройки','Дом построен в '+f.year+' году');add(fx('Документы'),'Документы');add(fx('Отопление'),'Отопление');
+  for(const t of I.feat.slice(0,3))add(t[0].toUpperCase()+t.slice(1),'В объекте есть','Есть '+t);add(fx('Застройщик'),'Застройщик');add(fx('Коммуникации'),'Коммуникации');for(const t of I.terms.slice(0,1))add(t,'Условия');
+  const head=f.type==='flat'&&f.rooms?f.rooms+'-комнатная квартира':C.head+(f.type==='house'&&f.rooms?', '+f.rooms+' '+pl(f.rooms,'комната','комнаты','комнат'):f.type==='plot'&&f.land?', '+G.sot(f.land):'');
+  const nb=t=>String(t||'').replace(/ /g,'\u00a0'),pr=nb(C.price&&I.price).replace(/^\$(?=\d)/,'$\u00a0'),parts=I.sig?I.sig.split(/\s*[·|,]\s*/).filter(Boolean):[],phone=parts.find(p=>/\d{3}/.test(p))||'',rest=parts.filter(p=>p!==phone);
+  return {facts:F,hook:[head+(f.district?', '+f.district:''),I.old&&pr?'Цена снижена: '+pr:pr||I.mon],pitch:head+(f.district?', '+f.district:'')+(I.old&&pr?'. Цена снижена: '+pr:pr?' за '+pr:''),hello:'Привет! Смотрите, что покажу',
+    agent:{name:rest[0]||'',rest:rest.slice(1).join(' · '),phone,code:I.code},bun:igBun,title:[head,f.type!=='plot'&&f.area?G.fmtA(f.area)+' м²':'',f.district,pr].filter(Boolean).join(', ').replace(/\u00a0/g,' '),
+    bunny:(x,X,Y,h)=>igBunny(x,X,Y,h),
+    cover:(key,bmp)=>{const [c,x]=igCanvas(1080,1920);let bun=null;igBunAt=(X,Y,h)=>{bun={X,Y,h}};try{IGST.find(q=>q[0]===key)[3](x,1080,1920,C,I,bmp,true)}finally{igBunAt=null}return {canvas:c,bun}},I}}
+function ytDraw(){for(const b of $$('#ytM button'))b.setAttribute('aria-pressed',b.dataset.v===YT.key);for(const b of $$('#ytB button'))b.setAttribute('aria-pressed',!!b.dataset.v===igBun);for(const b of $$('#ytP button'))b.setAttribute('aria-pressed',b.dataset.v===YT.priv);
+  const bz=!!YT.busy;for(const b of $$('#ytM button,#ytB button,#ytP button'))b.disabled=bz;$('#ytT').disabled=$('#ytD').disabled=bz;$('#ytBar').hidden=!bz;
+  $('#ytMake').hidden=YT.busy==='up';$('#ytMake').disabled=bz;$('#ytMake').classList.toggle('main',!YT.blob);$('#ytMake').textContent=YT.busy==='make'?'Собираю…':YT.blob?'Собрать заново':'Собрать ролик';
+  $('#ytOut').hidden=!YT.blob;$('#ytL').hidden=!YT.link;const c=YT.ch;$('#ytC').hidden=!!YT.link;
+  $('#ytC').textContent=!c?'Проверяю канал…':c.err?c.err:!c.configured?'Публикация на YouTube ещё не настроена на сервере.':c.connected?(c.channel?'Канал: '+c.channel:'Канал подключён.'):'Подключите канал один раз. Откроется страница Google: войдите в аккаунт своего канала и разрешите загрузку видео.';
+  $('#ytCon').hidden=!(c&&c.configured&&!c.connected);$('#ytGo').hidden=!!YT.link||!!(c&&!c.err&&!c.connected);$('#ytGo').disabled=bz||!(c&&c.connected);$('#ytGo').textContent=YT.busy==='up'?'Публикую…':'Опубликовать на YouTube';
+  $('#ytSh').hidden=!fileShareOK0||!YT.blob;$('#ytSh').disabled=bz;$('#ytOff').hidden=bz||!(c&&c.connected)}
+function ytDrop(){YT.job++;YT.blob=null;YT.busy='';if(YT.url){const v=$('#ytVid');v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(YT.url);YT.url=''}}
+const ytBar=p=>{$('#ytBar i').style.width=Math.round(p*100)+'%'};
+async function ytCheck(){if(!window.__yt||!(window.__hasApi&&window.__hasApi())){YT.ch={err:'Публикация работает в приложении внутри Телеграма.'};ytDraw();return}
+  try{YT.ch=await window.__yt('status')}catch(e){YT.ch={err:ytErr(e)}}ytDraw()}
+$('#vYt').onclick=()=>{if(!cur)return;ytDrop();const it=hist.find(x=>x.id===cur);YT.link='';YT.ch=null;$('#ytv').hidden=false;$('#ytv').scrollTop=0;$('#toast').hidden=true;
+  ytSay(!igList().length?'Для ролика нужны фото. Добавьте их во вкладке «Данные».':it&&it.yt&&it.yt.id?'Ролик этого объекта уже выложен. Новый появится на канале отдельно.':igList().length<4?'Лучше всего выглядит ролик из 5–8 фото.':'');if(it&&it.yt&&it.yt.id)YT.link='https://youtu.be/'+it.yt.id;ytDraw();$('#ytMake').disabled=!igList().length;ytCheck()};
+window.__ytClose=()=>{if(YT.busy==='up'&&!twice('ytx','Ролик ещё загружается. Нажмите «Закрыть» ещё раз, чтобы прервать.')){ytSay('Ролик ещё загружается. Нажмите «Закрыть» ещё раз, чтобы прервать.');return}ytDrop();$('#ytv').hidden=true};
+$('#ytX').onclick=()=>window.__ytClose();
+for(const b of $$('#ytM button'))b.onclick=()=>{if(YT.key===b.dataset.v)return;YT.key=b.dataset.v;try{localStorage.setItem('lg.vm',YT.key)}catch(e){}ytDrop();ytSay('');ytDraw()};
+for(const b of $$('#ytB button'))b.onclick=()=>{if(igBun===!!b.dataset.v)return;igBun=!!b.dataset.v;try{localStorage.setItem('lg.igb',igBun?'1':'0')}catch(e){}ytDrop();ytSay('');ytDraw()};
+for(const b of $$('#ytP button'))b.onclick=()=>{YT.priv=b.dataset.v;ytDraw()};
+$('#ytMake').onclick=async()=>{ytDrop();const job=YT.job,off=()=>job!==YT.job;YT.link='';YT.busy='make';ytBar(0);ytDraw();ytSay('Готовлю фото…');
+  try{const M=YT.mod||(YT.mod=await import('./video/video.js?v=1'));
+    if(!await M.supported()){YT.busy='';ytDraw();ytSay('Этот телефон не умеет собирать видео. Обновите систему и Телеграм: на iPhone нужна iOS 16.4 или новее.');return}
+    const D=ytData(),all=igList(),cid=igCoverId(all),src=[...all.filter(p=>p.id===cid),...all.filter(p=>p.id!==cid)].slice(0,M.MONTAGES[YT.key].max);
+    const [bl]=await Promise.all([Promise.allSettled(src.map(p=>p.blob())),igFont(D.I)]);const ok=bl.filter(x=>x.status==='fulfilled').map(x=>x.value);if(!ok.length)throw new Error('nophoto');
+    const mus=await fetch('./video/'+YT.key+'.m4a?v=1').then(r=>{if(!r.ok)throw 0;return r.blob()}).catch(()=>null);if(off())return;
+    const shots=ok.map(b=>async()=>{try{const a=await createImageBitmap(b),k=Math.min(1,2400/Math.max(a.width,a.height));if(k===1)return a;const c=await createImageBitmap(a,{resizeWidth:Math.round(a.width*k),resizeHeight:Math.round(a.height*k),resizeQuality:'high'});a.close();return c}catch(e){const [c,x]=igCanvas(1080,1920);x.fillStyle='#1b2b26';x.fillRect(0,0,1080,1920);return c}});
+    const out=await M.render(D,YT.key,shots,{music:mus,stop:off,onProgress:p=>{if(!off()){ytBar(p);ytSay('Собираю ролик. Не сворачивайте приложение.')}}});if(off())return;
+    YT.blob=new File([out],'realto-'+(D.agent.code||'video').toLowerCase()+'.mp4',{type:'video/mp4'});YT.url=URL.createObjectURL(out);$('#ytVid').src=YT.url;$('#ytT').value=D.title.slice(0,100);$('#ytD').value=ytText(D);
+    YT.busy='';ytDraw();ytSay(ok.length<src.length?'Ролик готов, но часть фото не загрузилась. Посмотрите его перед публикацией.':'Ролик готов. Посмотрите его перед публикацией.');try{$('#ytVid').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+  catch(e){if(off())return;YT.busy='';ytDraw();ytSay(e&&e.message==='nophoto'?'Фото не загрузились. Проверьте интернет и попробуйте ещё раз.':'Не получилось собрать ролик. Закройте другие приложения и попробуйте ещё раз.')}};
+/* Описание: текст объявления для lalafo и метки */
+function ytText(D){const r=build().lalafo,sg=D.I.sig;let t=String(r&&r.text||'').trim();if(sg&&!t.includes(D.agent.phone||sg))t+='\n\n'+sg;const tag=['недвижимостьбишкек',D.I.fa.type==='flat'?'квартирабишкек':D.I.fa.type==='house'?'домбишкек':'бишкек','shorts'];return (t+'\n\n'+tag.map(x=>'#'+x).join(' ')).slice(0,4500)}
+/* Загрузка кусками: после обрыва связи спрашиваем сервер, сколько уже принято */
+async function ytSend(f,meta,off,onP){const s=await window.__yt('start',meta);let at=0,bad=0;const N=4*1024*1024;
+  for(;;){if(off())throw new Error('stopped');let r;try{r=await window.__yt('chunk?id='+s.id+'&from='+at,bad?null:f.slice(at,at+N))}
+    catch(e){if(['yt_expired','yt_limit','yt_reconnect','yt_not_connected','yt_google','yt_no_channel','bad_video','bad_init'].includes(e&&e.message)||++bad>6)throw e;await new Promise(q=>setTimeout(q,Math.min(15000,1000*2**bad)));continue}
+    if(r.done){if(!r.video)throw new Error('yt_google');return r.video}bad=0;at=r.next;onP(at/f.size)}}
+$('#ytGo').onclick=async()=>{const title=$('#ytT').value.trim(),id=cur,f=YT.blob;if(!f||YT.busy)return;if(!title){ytSay('Напишите название ролика.');$('#ytT').focus();return}
+  const job=YT.job,off=()=>job!==YT.job;YT.busy='up';ytBar(0);ytDraw();ytSay('Загружаю на YouTube. Не сворачивайте приложение.');
+  try{const v=await ytSend(f,{title,description:$('#ytD').value,privacy:YT.priv,size:f.size},off,ytBar);await setMeta(id,()=>({yt:{id:v,at:Date.now()}}),'Ролик выложен на YouTube.');if(off())return;YT.busy='';YT.link='https://youtu.be/'+v;ytDraw();ytSay('Ролик на канале. YouTube ещё несколько минут его обрабатывает.')}
+  catch(e){if(off())return;YT.busy='';if(['yt_reconnect','yt_not_connected'].includes(e&&e.message))YT.ch={configured:true,connected:false};ytDraw();ytSay(ytErr(e))}};
+$('#ytCon').onclick=async()=>{const b=$('#ytCon');b.disabled=true;try{const r=await window.__yt('connect',{});window.Telegram.WebApp.openLink(r.url);ytSay('После входа вернитесь сюда.')}catch(e){ytSay(ytErr(e))}finally{b.disabled=false}};
+$('#ytOff').onclick=async()=>{if(!twice('ytoff','Нажмите ещё раз, чтобы отключить канал.')){ytSay('Нажмите ещё раз, чтобы отключить канал.');return}try{await window.__yt('disconnect',{});ytSay('Канал отключён.')}catch(e){ytSay(ytErr(e))}ytCheck()};
+$('#ytL').onclick=()=>{try{window.Telegram.WebApp.openLink(YT.link)}catch(e){window.open(YT.link,'_blank')}};
+$('#ytSh').onclick=async()=>{try{await navigator.share({files:[YT.blob],title:$('#ytT').value});ytSay('Готово.')}catch(e){ytSay(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#ytv').hidden&&YT.ch&&!YT.ch.connected&&!YT.busy)ytCheck()});
 
 /* Показ сегодня одним нажатием */
 let shqAt=0;for(const b of $$('#shq button'))b.onclick=()=>{if(!cur||Date.now()-shqAt<4000)return;shqAt=Date.now();const fb=b.dataset.fb;const day=new Date().toDateString();setMeta(cur,f=>{const sh=[...(f.shows||[])];const i=sh.findIndex(x=>x.fb==='plan'&&new Date(x.t).toDateString()===day);if(i>=0)sh[i]={...sh[i],fb};else sh.push({t:Date.now(),fb,who:'',c:''});return {shows:sh}},`Показ записан: ${FB[fb]} ${FBT[fb]}. Комментарий можно добавить через «+ Записать».`)};
@@ -2195,7 +2274,7 @@ $('#save').onclick=async()=>{
   {const np=G.num(st.price),nc=st.currency||'usd';
     if(!ph.length&&old){const op=G.num(old.st?.price);if(op)ph.push({t:old.created||now,p:op,c:old.st?.currency||'usd'})}
     const last=ph[ph.length-1];if(np&&(!last||last.p!==np||last.c!==nc))ph.push({t:now,p:np,c:nc})}
-  const it={id:cur||idgen(),num:old?numOf(old):nextNum(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...(old&&Array.isArray(old.shows)?{shows:old.shows}:{}),...(old&&old.deal?{deal:old.deal}:{}),...(old&&Array.isArray(old.slog)?{slog:old.slog}:{}),...((old&&old.code)||st.district?{code:(old&&old.code)||codeOf(old||null,st)}:{}),...(ph.length?{ph:ph.slice(-30)}:{}),...snapItem()};
+  const it={id:cur||idgen(),num:old?numOf(old):nextNum(),created:old?.created||now,updated:now,...(old&&old.status?{status:old.status}:{}),...(old&&old.pub?{pub:old.pub}:{}),...(old&&Array.isArray(old.shows)?{shows:old.shows}:{}),...(old&&old.deal?{deal:old.deal}:{}),...(old&&old.yt?{yt:old.yt}:{}),...(old&&Array.isArray(old.slog)?{slog:old.slog}:{}),...((old&&old.code)||st.district?{code:(old&&old.code)||codeOf(old||null,st)}:{}),...(ph.length?{ph:ph.slice(-30)}:{}),...snapItem()};
   try{await put(it);cur=it.id;unsaved=false;setBase(it.updated);if(store==='db'&&!hist.find(x=>x.id===it.id)){hist.push(it)}renderHist();if(document.body.dataset.screen==='edit'&&!saveQuiet)screen('view');$('#st').textContent=(old?'Изменения сохранены.':'Объект сохранён.')+(dropped?' Цена ниже прежней, в тексты добавлено «Цена снижена». Если не нужно, очистите поле «Цена до снижения».':'')}
   catch(e){$('#st').textContent=store==='db'?'Не удалось сохранить. Проверьте интернет и нажмите ещё раз.':'Не сохранено: браузер не даёт хранить данные или в нём нет места. Скопируйте текст, чтобы не потерять его.'}
   finally{b.disabled=false}
@@ -2266,6 +2345,7 @@ function cleanItem(x){
   if(x.deal&&typeof x.deal==='object'&&!Array.isArray(x.deal)){const d={};for(const y of ['dep','final','comm'])if(typeof x.deal[y]==='number'&&isFinite(x.deal[y]))d[y]=x.deal[y];for(const y of ['depAt','dealOn','soldAt'])if(typeof x.deal[y]==='number'&&isFinite(x.deal[y]))d[y]=x.deal[y];if(x.deal.cur==='som')d.cur='som';it.deal=d}
   if(Array.isArray(x.slog))it.slog=x.slog.filter(v=>v&&typeof v.t==='number'&&['sale','deposit','sold','off'].includes(v.s)).slice(-30).map(v=>({s:v.s,t:v.t}));
   if(x.pub&&typeof x.pub==='object'){const pb={};for(const y of ['house','lalafo','insta'])if(typeof x.pub[y]==='number'&&isFinite(x.pub[y]))pb[y]=x.pub[y];it.pub=pb}
+  if(x.yt&&typeof x.yt.id==='string'&&/^[\w-]{5,20}$/.test(x.yt.id))it.yt={id:x.yt.id,at:num(x.yt.at)};
   return it;
 }
 $('#himp').addEventListener('change',async e=>{
@@ -2374,11 +2454,11 @@ if(TG){
       const sc=()=>document.body.dataset.screen||'home';
       const shareMode=()=>sc()==='edit'&&document.body.dataset.etab==='texts'&&!unsaved&&cur&&hist.some(x=>x.id===cur);
       MB.onClick(()=>{const n=sc();if(n==='list')$('#newobj').click();else if(n==='view'||shareMode())$('#vShare').click();else if(n==='edit')$('#save').click();else $('#goNew').click()});
-      BB.onClick(()=>{if(!$('#igv').hidden){$('#igv').hidden=true;return}if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen(viewFrom);else if(n==='edit')$('#toList').click()});
+      BB.onClick(()=>{if(!$('#ytv').hidden){window.__ytClose();return}if(!$('#igv').hidden){$('#igv').hidden=true;return}if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen(viewFrom);else if(n==='edit')$('#toList').click()});
       try{MB.setParams({color:TG.colorScheme==='dark'?'#1c6a50':'#14523f',text_color:'#f7efdc'})}catch(e){}
-      onScreen=n=>{try{if(!$('#igv').hidden){MB.hide();BB.show();return}if(n==='home'){MB.hide();BB.hide();return}MB.setText((window.t||(x=>x))(n==='list'?'+ Новый объект':n==='view'||shareMode()?'Поделиться':'Сохранить'));MB.show();BB.show()}catch(e){}};
+      onScreen=n=>{try{if(!$('#igv').hidden||!$('#ytv').hidden){MB.hide();BB.show();return}if(n==='home'){MB.hide();BB.hide();return}MB.setText((window.t||(x=>x))(n==='list'?'+ Новый объект':n==='view'||shareMode()?'Поделиться':'Сохранить'));MB.show();BB.show()}catch(e){}};
       onScreen(sc());document.body.classList.add('tgmb');
-      window.__onLang=()=>{onScreen(sc());try{renderHist()}catch(e){}};{let last='';setInterval(()=>{const k=sc()+'|'+document.body.dataset.etab+'|'+unsaved+'|'+cur+'|'+$('#igv').hidden;if(k!==last){last=k;onScreen(sc())}},400)}
+      window.__onLang=()=>{onScreen(sc());try{renderHist()}catch(e){}};{let last='';setInterval(()=>{const k=sc()+'|'+document.body.dataset.etab+'|'+unsaved+'|'+cur+'|'+$('#igv').hidden+$('#ytv').hidden;if(k!==last){last=k;onScreen(sc())}},400)}
     }
   }catch(e){}
   const say=m=>$('#st').textContent=m;
@@ -2550,7 +2630,7 @@ if(CS){
         if(!it||typeof it!=='object'||!it.id||!it.st||typeof it.st!=='object'){v.keys.forEach(x=>junk.add(x));continue}
         /* поля неверного типа (повреждённые данные) убираем, чтобы карточка открывалась */
         for(const y of ['ph','shows','slog','ed','anc'])if(y in it&&!Array.isArray(it[y]))delete it[y];
-        for(const y of ['pub','deal','res'])if(y in it&&(!it[y]||typeof it[y]!=='object'||Array.isArray(it[y])))delete it[y];
+        for(const y of ['pub','deal','res','yt'])if(y in it&&(!it[y]||typeof it[y]!=='object'||Array.isArray(it[y])))delete it[y];
         all.push({ver,rank:v.rank,keys:v.keys,it});
       }
       if(!all.length)continue;
@@ -2650,7 +2730,7 @@ if(TG&&CS&&TG.initData){
     if(m==='not_owner')return `Сервер настроен на другой Telegram ID. Ваш ID: ${e.info.your_id}. Его нужно вписать в OWNER_ID в Cloudflare.`;
     if(m==='telegram'&&/chat not found|blocked|forbidden|initiate/i.test(d))return 'Бот не может вам написать. Откройте чат с ботом, нажмите «Старт» и повторите.';
     if(m==='http404'||m==='not_found')return 'Адрес сервера неверный. Проверьте его в «⚙ Настройки» на главном экране.';
-    return ({noapi:'Сервер для фото ещё не подключён.',not_configured:'Сервер не настроен: в Cloudflare не заданы токен бота и ID владельца.',bad_init:'Телеграм не подтвердил вход. Закройте и снова откройте бота.',too_big:'Файл больше 20 МБ.',telegram:'Телеграм не принял файл.'})[m]||'Нет связи с сервером для фото. Проверьте интернет.'};
+    return ({noapi:'Сервер для фото ещё не подключён.',not_configured:'Сервер не настроен: в Cloudflare не заданы токен бота и ID владельца.',bad_init:'Телеграм не подтвердил вход. Закройте и снова откройте бота.',too_big:'Файл больше 20 МБ.',yt_not_configured:'Публикация на YouTube ещё не настроена на сервере.',yt_not_connected:'Сначала подключите канал YouTube.',yt_reconnect:'Google закрыл доступ к каналу. Подключите канал ещё раз.',yt_limit:'YouTube больше не принимает ролики сегодня. Попробуйте завтра.',yt_no_channel:'У этого аккаунта Google нет канала YouTube.',yt_google:'YouTube не принял ролик. Попробуйте ещё раз.',yt_retry:'YouTube сейчас не отвечает. Попробуйте ещё раз.',yt_expired:'Загрузка прервалась. Нажмите «Опубликовать» ещё раз.',bad_video:'Ролик не подошёл для загрузки. Соберите его заново.',telegram:'Телеграм не принял файл.'})[m]||'Нет связи с сервером для фото. Проверьте интернет.'};
   function getF(fid){if(!thumbs.has(fid)){const p=api('/api/file?f='+encodeURIComponent(fid)).then(r=>r.blob()).then(b=>({blob:b,url:URL.createObjectURL(b)}));thumbs.set(fid,p);p.catch(()=>setTimeout(()=>thumbs.delete(fid),60000))}return thumbs.get(fid)}
   const blobOf=fid=>getF(fid).then(x=>x.blob);
   const MIME={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',txt:'text/plain'};
@@ -2683,6 +2763,9 @@ if(TG&&CS&&TG.initData){
   window.__statusUp=async f=>{const fd=new FormData();fd.append('file',f,f.name);fd.append('kind','doc');const j=await (await api('/api/upload',{method:'POST',body:fd})).json();if(!j||!j.fid)throw new Error('upload');
     const s=await (await api('/api/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:[j.fid]})})).json();const l=s&&s.links&&s.links[0];if(!l)throw new Error('sign');
     const base=API.replace(/\/+$/,'');return {api:base,link:l,url:`${base}/api/pub?f=${encodeURIComponent(l.f)}&e=${l.e}&s=${l.s}`}};
+  window.__errText=errText;
+  /* Запросы к YouTube через сервер: объект уходит как JSON, кусок видео — как есть, null — пустой запрос */
+  window.__yt=async(path,body={})=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),180000);try{return await (await api('/api/yt/'+path,{method:'POST',signal:c.signal,...(body===null?{}:body instanceof Blob?{headers:{'Content-Type':'application/octet-stream'},body}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})})).json()}finally{clearTimeout(t)}};
   window.__storyOK=()=>!!API&&typeof TG.shareToStory==='function'&&typeof TG.isVersionAtLeast==='function'&&TG.isVersionAtLeast('7.8');
   coverSrc=async()=>{const ph=filesOf().find(f=>f.kind==='photo');if(!ph)return null;const b=await blobOf(ph.fid);return new File([b],'foto.jpg',{type:'image/jpeg'})};
   function drawFiles(){
@@ -2947,7 +3030,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{

@@ -29,6 +29,24 @@
 
 Файлы приходят без звука в чат владельца с ботом. Если нужен отдельный приватный канал, создайте его, добавьте бота администратором и задайте третий секрет `CHANNEL_ID` с ID канала.
 
+## Ролики для YouTube
+
+Кнопка «🎬 Ролик на YouTube» в карточке объекта собирает вертикальный ролик из фото прямо на телефоне (папка `video`) и выкладывает его на канал. Нужны Android или iPhone с iOS 16.4 и новее.
+
+Доступ к YouTube настраивается один раз:
+
+1. Откройте console.cloud.google.com под любым своим аккаунтом Google и создайте проект, например `Realto`.
+2. APIs & Services → Library → найдите YouTube Data API v3 → Enable.
+3. Google Auth Platform → Get started: название приложения `Realto`, ваша почта, Audience: External.
+4. Google Auth Platform → Audience → Publish app. Статус должен стать In production, иначе вход в канал придётся повторять каждые 7 дней.
+5. Google Auth Platform → Clients → Create client → Web application. В Authorized redirect URIs впишите адрес Worker и `/api/yt/callback`, например `https://listing-generator.ИМЯ.workers.dev/api/yt/callback`.
+6. Скопируйте Client ID и Client secret в Cloudflare: Worker → Settings → Variables and Secrets → два значения с типом Secret, `YT_CLIENT_ID` и `YT_CLIENT_SECRET` → Deploy.
+7. На телефоне владельца канала: карточка объекта → «Ролик на YouTube» → «Собрать ролик» → «Подключить канал». Google предупредит, что приложение не проверено: Advanced → Go to Realto. Разрешите оба пункта.
+
+Ключ доступа к каналу хранится только на сервере. Отключить канал можно в том же окне.
+
+`video/mediabunny.js` — сборка библиотеки Mediabunny (MPL-2.0). Музыка в папке `video` создана для этого приложения.
+
 ## Языки интерфейса
 
 Все переводы интерфейса лежат в одном файле `i18n.js`: ключ — русский текст, рядом переводы (ky, en, es, zh).
