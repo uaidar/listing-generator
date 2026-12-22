@@ -141,8 +141,8 @@ function album(D,n,beat){const BG='#efe3cd',G='#17604a',IN='#3b3428',CW=900,card
 /* ===== Элитные монтажи: плавный разгон и торможение, открытие шторкой, буквы с разрядкой ===== */
 const ex=t=>{t=cl(t);return t<=0?0:t>=1?1:t<.5?Math.pow(2,20*t-10)/2:(2-Math.pow(2,10-20*t))/2},exo=t=>{t=cl(t);return t>=1?1:1-Math.pow(2,-10*t)};
 const CO=(w,s)=>`400 ${s}px Prata,Georgia,serif`,ML=(w,s)=>`${w>750?700:500} ${s}px Montserrat,${FF}`;
-/* Строка заглавных с разрядкой tr (доля размера), ужимается под ширину w */
-function track(t,w,F,wt,size,ink,tr=.18){t=String(t).toUpperCase();let s=size,L;const m=()=>{probe.font=F(wt,s);L=[...t].map(c=>probe.measureText(c).width+s*tr);return L.reduce((a,b)=>a+b,0)-s*tr};while(m()>w&&s>20)s-=1;
+/* Строка заглавных с разрядкой tr (доля размера), ужимается под ширину w; если и так не входит, обрезается многоточием */
+function track(t,w,F,wt,size,ink,tr=.18){t=String(t).toUpperCase();let s=size,L;const m=()=>{probe.font=F(wt,s);L=[...t].map(c=>probe.measureText(c).width+s*tr);return L.reduce((a,b)=>a+b,0)-s*tr};while(m()>w&&s>size*.7)s-=1;while(m()>w&&t.length>2)t=t.replace(/[\s·,]*[^…]…?$/u,'…');
   const [c,x]=cv(m()+8,s*1.5);x.font=F(wt,s);x.fillStyle=ink;x.textBaseline='middle';let X=4;[...t].forEach((ch,i)=>{x.fillText(ch,X,s*.78);X+=L[i]});return c}
 /* Текст поднимается из-под невидимой линии; e: 0 — спрятан, 1 — на месте, больше 1 — уходит вверх */
 function rise(g,c,X,Y,e){if(!c||e<=0||e>=2)return;g.save();g.beginPath();g.rect(X-4,Y,c.width+8,c.height);g.clip();g.drawImage(c,X,Y+(e<=1?1-e:-(e-1))*c.height);g.restore()}
