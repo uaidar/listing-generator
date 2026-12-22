@@ -611,7 +611,7 @@ const G = (() => {
     f.year = /^(18|19|20)\d\d$/.test(clean(d.year)) ? clean(d.year) : '';
     f.developer = cleanEnd(d.developer);
     // «ЖК» и кавычки добавляют сами тексты, поэтому лишние убираем
-    f.complex = cleanEnd(cleanEnd(d.complex).replace(/^(жк|ж\/к|жилой комплекс)(?![а-яё])[\s.:]*/i, '').replace(/^[«"“„'](.*)[»"”“']$/, '$1'));
+    f.complex = cleanEnd(cleanEnd(d.complex).replace(/^(жк|ж\/к|жилой комплекс)(?![а-яё])[\s.:]*/i, '').replace(/^'(.*)'$/, '$1').replace(/[«»"“”„]/g, ''));
     f.condition = clean(d.condition); f.condition = OLD_COND[f.condition] || f.condition;
     f.heating = clean(d.heating);
     f.docs = clean(d.docs);
@@ -1284,7 +1284,8 @@ function render(){
   count();summary();
 }
 function count(){const n=$('#text').value.length,ig=/^insta/.test(String(tab||''))&&n>2200;$('#cnt').textContent='Текст · '+n+' '+pl(n,'знак','знака','знаков')+(ig?' · Instagram обрежет после 2200':'');$('#cnt').style.color=ig?'#c0392b':''}
-function update(){const _n={...st,...read()};if(JSON.stringify(_n)===JSON.stringify(st))return;try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}st=_n;st.example=st.example&&!dirty?true:false;unsaved=true;save();show();gen(true);saveEd();$('#st').textContent=''}
+/* force — данные уже поменялись в st, экран надо обновить в любом случае */
+function update(force){const _n={...st,...read()};if(!force&&JSON.stringify(_n)===JSON.stringify(st))return;try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}st=_n;st.example=st.example&&!dirty?true:false;unsaved=true;save();show();gen(true);saveEd();$('#st').textContent=''}
 let dirty=false;
 /* валюта, вписанная в цену («4 500 000 сом», «$82 000»), переключает выбор валюты */
 f.elements.price&&f.elements.price.addEventListener('input',()=>{const v=String(f.elements.price.value).toLowerCase(),c=f.elements.currency;if(!c)return;
@@ -1292,7 +1293,7 @@ f.elements.price&&f.elements.price.addEventListener('input',()=>{const v=String(
 f.addEventListener('input',e=>{if(e.target&&(e.target.id==='quick'||e.target.type==='file'))return;dirty=true;update()});
 f.addEventListener('change',e=>{if(e.target&&(e.target.id==='quick'||e.target.type==='file'))return;dirty=true;update()});
 f.addEventListener('submit',e=>e.preventDefault());
-for(const b of $$('#type button'))b.onclick=()=>{dirty=true;st.type=b.dataset.v;update()};
+for(const b of $$('#type button'))b.onclick=()=>{if(st.type===b.dataset.v)return;dirty=true;st.type=b.dataset.v;update(true)};
 for(const b of $$('.tabs button'))b.onclick=()=>{tab=b.dataset.t;$('#markPub').hidden=true;try{localStorage.setItem(KEY+'.tab',tab)}catch(e){};show();render()};
 $('#again').onclick=()=>{
   if(ed.size&&!twice('again','Тексты, которые вы правили вручную, заменятся новым вариантом. Нажмите «Другой вариант» ещё раз, чтобы продолжить.'))return;
@@ -1428,7 +1429,7 @@ function parseQuick(raw){
   const FW={'мебел':'Мебель','техник':'Бытовая техника','балкон':'Балкон','лоджи':'Лоджия','парков':'Парковка','лифт':'Лифт','охран':'Охрана','видеонаб':'Видеонаблюдение','детск[а-я]*\\s*площ':'Детская площадка','кладов':'Кладовка'};
   const feat=Object.keys(FW).filter(x=>new RegExp(x).test(s)).map(x=>FW[x]);if(feat.length)p.feat=feat;
   if(p.type==='plot'||(!p.type&&st.type==='plot')){if(/свет|электр/.test(s))p.power='yes';if(new RegExp(BW+'вод').test(s))p.water='yes';if(/газ/.test(s)&&!p.heating)p.gas='yes';if(/ижс/.test(s))p.landuse='ИЖС'}
-  const low=' '+String(raw||'').toLowerCase().replace(/ё/g,'е')+' ';
+  const low=(' '+String(raw||'').toLowerCase().replace(/ё/g,'е')+' ').replace(/центральн[а-я]*|центр[а-я]*\.?\s*отоп[а-я]*|отоп[а-я]*\s*центр[а-я]*/g,' '); /* центральное отопление — не район «Центр» */
   const ds=[...$$('#dl option')].map(o=>o.value).filter(v=>v&&low.includes(v.toLowerCase().replace(/ё/g,'е'))).sort((a,b)=>b.length-a.length);
   if(ds.length)p.district=ds[0];
   const L={type:'тип',rooms:'комнаты',area:'площадь',kitchen:'кухня',land:'участок',floor:'этаж',year:'год',price:'цена',series:'серия',condition:'ремонт',heating:'отопление',docs:'документы',district:'район',mortgage:'ипотека',installment:'рассрочка',feat:'что есть',power:'свет',water:'вода',gas:'газ',landuse:'назначение'};
@@ -1443,7 +1444,7 @@ $('#quickgo').onclick=()=>{
   if(cur){st={...st,...p,example:false};dirty=true;fill();try{localStorage.setItem(KEY+'.dirty','1')}catch(e){}unsaved=true;save();show();gen(true);saveEd();note.hidden=false;note.textContent='Обновлено в этом объекте: '+got.join(', ')+'. Проверьте поля и сохраните. Для нового объекта нажмите «Новый объект».';return}
   const keep={contact:st.contact||''};for(const x of ['mkind','mdown','mrate','myears','tags','note',...OWNER_KEYS])if(st[x])keep[x]=st[x];
   cur=null;armed=null;st={...EMPTY,...keep,...p,example:false};dirty=true;k=0;pics=[];updPics();res={};ed=new Set();stale=new Set();
-  fill();update();renderHist();
+  fill();update(true);renderHist();
   note.hidden=false;note.textContent='Заполнено: '+got.join(', ')+'. Проверьте поля ниже, особенно цену и площадь.';
 };
 $('#quick').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#quickgo').click()}});
@@ -1570,7 +1571,7 @@ function rowsFor(s){
     if(el.type==='checkbox'){if(v)out.push([SHORT[el.name]||fieldLabel(el),'да']);continue}
     if(v===undefined||v===null||String(v).trim()==='')continue;
     let txt=String(v);if(el.tagName==='SELECT'){const o=[...el.options].find(o=>o.value===String(v));if(o&&o.textContent)txt=o.textContent}
-    out.push([SHORT[el.name]||fieldLabel(el),txt]);
+    out.push([SHORT[el.name]||fieldLabel(el),txt,['complex','developer','landmark','nearby'].includes(el.name)]);
   }
   return out;
 }
@@ -1595,7 +1596,7 @@ function renderView(){{const d=document.getElementById('vdropf');if(d&&renderVie
     pb.append(row)}
   /* подробно */
   const dl=$('#vrows');dl.textContent='';
-  for(const [k,v] of rowsFor(s)){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd)}
+  for(const [k,v,own] of rowsFor(s)){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');if(own)dd.setAttribute('data-noi18n','');dd.textContent=v;dl.append(dt,dd)}
   const fe=$('#vfeat');fe.textContent='';for(const x of (s.feat||[])){const c=document.createElement('span');c.textContent=x;fe.append(c)}
   $('#vextra').textContent=s.extra||'';$('#vextra').hidden=!s.extra;
   const tg=tagsOf(s.tags);$('#vnotec').hidden=!s.note&&!tg.length;$('#vnote').textContent=s.note||'';$('#vnote').hidden=!s.note;$('#vtags').textContent=tg.map(x=>'#'+x).join(' ');
@@ -1798,7 +1799,8 @@ function igMag(x,W,H,C,I,bmp,story){const t=story?250:44,e=H-(story?330:44),w=W-
   let y=t+70;const h=igBlock(x,C.head,w+60,IGS,700,136,64,2);x.fillStyle='#fffaec';for(const l of h.L){y+=Math.round(h.s*.8);x.fillText(l,W/2,y);y+=Math.round(h.s*.3)}
   if(C.loc){const l=igBlock(x,C.loc,w,IGM,700,38,28,2);y+=26;x.fillStyle='#fffaec';for(const q of l.L){y+=Math.round(l.s*.8);x.fillText(q,W/2,y);y+=Math.round(l.s*.45)}}
   let b=igCost(x,C,W/2,e-70,W-430,IGM,92,'#ffd98a','rgba(255,250,236,.88)')-10;if(C.price){x.fillStyle='#ffd98a';x.fillRect(W/2-60,b,120,3);b-=40}
-  if(C.lines.length)igUp(x,igBlock(x,igDots(C),w,IGM,700,igFit(x,igDots(C),w,v=>IGM(700,v),40,30),28,2),W/2,b,1.3,'#fffaec',0);
+  /* справа внизу сидит зайчик: строка параметров не должна его задевать */
+  const lw=igBun?W-390:w;if(C.lines.length)igUp(x,igBlock(x,igDots(C),lw,IGM,700,igFit(x,igDots(C),lw,v=>IGM(700,v),40,28),28,2),W/2,b,1.3,'#fffaec',0);
   x.textAlign='left';igBunny(x,W-44-134,e+4,210)}
 /* Общая раскладка «лист снизу» для яркой и нежной: сначала меряем, потом рисуем */
 function igSheet(x,W,H,C,I,o){const run=(b,dry)=>{x.save();if(dry){x.beginPath();x.rect(0,0,0,0);x.clip()}
@@ -1895,19 +1897,19 @@ async function igRender(tok){if(igFmt==='status')return igRenderStatus();const W
   out.push(igContactSlide(I,bmps[1]||bmps[0],T,W,H));
   const files=[];for(const [i,cv] of out.entries()){const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9));if(b)files.push(new File([b],`${igFmt==='story'?'storis':'post'}-${String(i+1).padStart(2,'0')}.jpg`,{type:'image/jpeg'}))}
   for(const b of bmps)try{b.close&&b.close()}catch(e){}for(const cv of out){cv.width=cv.height=0}
-  return {files,photos:bmps.length,miss}}
-async function igRenderStatus(){const I=igInfo();let bmp=null;for(const s of igList()){if(bmp)break;try{const b0=await createImageBitmap(await s.blob());const k=Math.min(1,2200/Math.max(b0.width,b0.height));if(k<1){bmp=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close()}else bmp=b0}catch(e){}}
+  return {files,photos:bmps.length,miss,fail:srcs.length>0&&!bmps.length}}
+async function igRenderStatus(){const I=igInfo(),all=igList();let bmp=null;for(const s of all){if(bmp)break;try{const b0=await createImageBitmap(await s.blob());const k=Math.min(1,2200/Math.max(b0.width,b0.height));if(k<1){bmp=await createImageBitmap(b0,{resizeWidth:Math.round(b0.width*k),resizeHeight:Math.round(b0.height*k),resizeQuality:'high'});b0.close&&b0.close()}else bmp=b0}catch(e){}}
   const cv=igStatusSlide(I,bmp,1080,1920);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));try{bmp&&bmp.close&&bmp.close()}catch(e){}cv.width=cv.height=0;
-  return {files:b?[new File([b],'status-'+(I.code||'obj').toLowerCase()+'.jpg',{type:'image/jpeg'})]:[],photos:bmp?1:0}}
+  return {files:b?[new File([b],'status-'+(I.code||'obj').toLowerCase()+'.jpg',{type:'image/jpeg'})]:[],photos:bmp?1:0,fail:all.length>0&&!bmp}}
 /* Подпись к сторис Телеграма: коротко, лимит 200 знаков */
 function stCaption(){const I=igInfo();return [I.name&&I.name[0].toUpperCase()+I.name.slice(1),I.price,I.code?'Напишите «'+I.code+'»':''].filter(Boolean).join(' · ').slice(0,200)}
 function igCaption(){const key=lang!=='ru'?'insta_'+lang:'insta';if(!res[key]||typeof res[key].text!=='string')res[key]=build()[key];return String(res[key].text)}
 /* Лента фото: нажатие ставит фото на обложку */
 function igDrawPick(){const l=igFmt==='status'?[]:igList(),id=igCoverId(l),bx=$('#igPick');$('#igPickW').hidden=l.length<2;
   const key=cur+'|'+l.map(p=>p.id).join();if(bx.dataset.k!==key){bx.dataset.k=key;bx.textContent='';l.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Фото '+(i+1));
-    const im=document.createElement('img');im.alt='';p.url().then(u=>{im.src=u}).catch(()=>{});b.append(im);b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;igSetCover(p.id);igShow()};bx.append(b)})}
+    const im=document.createElement('img');im.alt='';p.url().then(u=>{im.src=u}).catch(()=>{if(bx.dataset.k===key)bx.dataset.k=''});b.append(im);b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;igSetCover(p.id);igShow()};bx.append(b)})}
   [...bx.children].forEach((b,i)=>b.setAttribute('aria-pressed',l[i].id===id))}
-let igTok=0;
+let igTok=0;const NOPH='Фото не загрузились. Проверьте интернет и попробуйте ещё раз.';
 async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true;const tok=++igTok;
   for(const b of $$('#igFmt button'))b.setAttribute('aria-pressed',b.dataset.v===igFmt);for(const b of $$('#igTh button'))b.setAttribute('aria-pressed',b.dataset.v===igTheme);for(const b of $$('#igBn button'))b.setAttribute('aria-pressed',!!b.dataset.v===igBun);
   const stm=igFmt==='status';v.classList.toggle('st',stm);$('#igv .igtop b').textContent=stm?'Картинка в статус':'Картинки для Instagram';$('#igSt').hidden=!(stm&&window.__storyOK&&window.__storyOK());$('#igSt').disabled=true;
@@ -1915,9 +1917,9 @@ async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true
   const pv=$('#igPrev');pv.textContent='';$('#igN').textContent='Рисую…';$('#igGo').disabled=true;
   try{const r=await igRender(tok);if(tok!==igTok)return;igFiles=r.files;for(const u of igUrls)URL.revokeObjectURL(u);igUrls=r.files.map(f=>URL.createObjectURL(f));
     for(const u of igUrls){const im=document.createElement('img');im.src=u;im.alt='';im.className=igFmt;pv.append(im)}
-    if(stm){$('#igN').textContent=(r.photos?'Готово: фото объекта, цена, параметры и кодовое слово уже на картинке.':'Фото у объекта нет, поэтому фон однотонный. Добавьте фото во вкладке «Данные».')+(fileShareOK0?' В меню выберите WhatsApp, затем «Мой статус».':'');
+    if(stm){$('#igN').textContent=r.fail?NOPH:(r.photos?'Готово: фото объекта, цена, параметры и кодовое слово уже на картинке.':'Фото у объекта нет, поэтому фон однотонный. Добавьте фото во вкладке «Данные».')+(fileShareOK0?' В меню выберите WhatsApp, затем «Мой статус».':'');
       $('#igGo').disabled=!r.files.length;$('#igSt').disabled=!r.files.length;$('#igGo').textContent=fileShareOK0||(window.__hasApi&&window.__hasApi()&&window.__statusUp)?'В статус WhatsApp':'Сохранить картинку';return}
-    const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+'. Подпись к посту скопируется сама.';if(r.miss&&r.photos)$('#igN').textContent='Выбранное фото не загрузилось, на обложке другое. Попробуйте ещё раз.';
+    const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+'. Подпись к посту скопируется сама.';if(r.fail)$('#igN').textContent=NOPH;else if(r.miss)$('#igN').textContent='Выбранное фото не загрузилось, на обложке другое. Попробуйте ещё раз.';
     $('#igGo').disabled=false;$('#igGo').textContent=fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
   catch(e){if(tok===igTok)$('#igN').textContent='Не получилось нарисовать картинки. Попробуйте ещё раз.'}}
 let igPrevFmt='post';
@@ -1932,20 +1934,20 @@ for(const b of $$('#igBn button'))b.onclick=()=>{igBun=!!b.dataset.v;try{localSt
 let igOpenChat=false;
 $('#igSt').onclick=async()=>{const say=m=>$('#igN').textContent=m,b=$('#igSt');if(!igFiles[0]||!window.__statusUp)return;b.disabled=true;const t0=b.textContent;b.textContent='Готовлю…';
   try{const u=await window.__statusUp(igFiles[0]);TG.shareToStory(u.url,{text:stCaption()});say('Открылся редактор сторис Телеграма: проверьте и нажмите «Опубликовать».')}
-  catch(e){say(typeof errText==='function'?errText(e):'Не получилось подготовить сторис.')}finally{b.disabled=false;b.textContent=t0}};
+  catch(e){say(window.__errText?window.__errText(e):'Не получилось подготовить сторис.')}finally{b.disabled=false;b.textContent=t0}};
 $('#igGo').onclick=async()=>{const say=m=>$('#igN').textContent=m;
   if(igFmt==='status'){const f=igFiles[0];if(!f)return;
     if(fileShareOK0){try{await navigator.share({files:[f]});say('Готово.')}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
     if(window.__hasApi&&window.__hasApi()&&window.__statusUp){const b=$('#igGo');b.disabled=true;b.textContent='Готовлю…';
       try{const u=await window.__statusUp(f);TG.openLink(handoffURL({go:1,tx:'',app:'st',ph:{api:u.api,links:[u.link]}}));say('Открываю страницу: там нажмите «Выложить», выберите WhatsApp, затем «Мой статус».')}
-      catch(e){say(typeof errText==='function'?errText(e):'Не получилось подготовить картинку.')}finally{b.disabled=false;b.textContent='В статус WhatsApp'}return}
+      catch(e){say(window.__errText?window.__errText(e):'Не получилось подготовить картинку.')}finally{b.disabled=false;b.textContent='В статус WhatsApp'}return}
     say('Нажмите на картинку и удерживайте, чтобы сохранить её, затем выложите в статус из галереи.');return}
   const cap=igCaption(),ok=copySync(cap);
   if(igOpenChat&&window.__botName){igOpenChat=false;try{Telegram.WebApp.openTelegramLink('https://t.me/'+window.__botName)}catch(e){}return}
   if(fileShareOK0){try{await navigator.share({files:igFiles,text:cap});say(ok?'Подпись к посту скопирована: вставьте её в Instagram.':'Отправлено.')}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
   if(window.__hasApi&&window.__hasApi()&&window.__igToBot){const b=$('#igGo');b.disabled=true;b.textContent='Отправляю…';
     try{const n=await window.__igToBot(igFiles,cap);say(`Готово: ${n} ${pl(n,'картинка','картинки','картинок')} в чате с ботом. Сохраните их в «Фото» и выложите в Instagram.`+(ok?' Подпись к посту скопирована.':''));if(window.__botName){igOpenChat=true;b.textContent='Открыть чат с ботом →'}else b.textContent='Прислать в чат с ботом'}
-    catch(e){say(typeof errText==='function'?errText(e):'Не получилось отправить.');b.textContent='Прислать в чат с ботом'}finally{b.disabled=false}return}
+    catch(e){say(window.__errText?window.__errText(e):'Не получилось отправить.');b.textContent='Прислать в чат с ботом'}finally{b.disabled=false}return}
   say('Нажмите на картинку и удерживайте, чтобы сохранить её.'+(ok?' Подпись к посту скопирована.':''))};
 
 /* ===== Ролик для YouTube: монтаж в video/video.js, загрузка через сервер ===== */
@@ -1956,7 +1958,7 @@ function ytData(){const I=igInfo(),f=I.fa,C=igCoverText(I),F=[],add=(v,l,say)=>v
   if(f.area&&f.type!=='plot')add(G.fmtA(f.area)+' м²','Площадь','Площадь '+G.fmtA(f.area)+' м²');if(f.land)add(G.sot(f.land),'Участок');
   const loc=[f.landmark,f.district].filter(Boolean);add(fx('Ремонт'),'Состояние');if(loc[0])add(loc[0],f.landmark?'Ориентир':'Район');
   if(f.floor)add(f.floors?f.floor+' этаж из '+f.floors:f.floor+' этаж','Этаж',f.floors?f.floor+' этаж из '+f.floors:f.floor+' этаж');else if(f.floors&&f.type==='house')add(f.floors+' '+pl(f.floors,'этаж','этажа','этажей'),'Дом');
-  if(f.year)add(f.year+' год','Год постройки','Дом построен в '+f.year+' году');add(fx('Документы'),'Документы');add(fx('Отопление'),'Отопление');
+  if(f.year)add(f.year+' год','Год постройки',+f.year>new Date().getFullYear()?'Дом сдадут в '+f.year+' году':'Дом построен в '+f.year+' году');add(fx('Документы'),'Документы');add(fx('Отопление'),'Отопление');
   for(const t of I.feat.slice(0,3))add(t[0].toUpperCase()+t.slice(1),'В объекте есть','Есть '+t);if(f.complex)add('ЖК «'+f.complex+'»','Жилой комплекс','Это ЖК «'+f.complex+'»');add(fx('Застройщик'),'Застройщик');add(fx('Коммуникации'),'Коммуникации');for(const t of I.terms.slice(0,1))add(t,'Условия');
   const head=f.type==='flat'&&f.rooms?f.rooms+'-комнатная квартира':C.head+(f.type==='house'&&f.rooms?', '+f.rooms+' '+pl(f.rooms,'комната','комнаты','комнат'):f.type==='plot'&&f.land?', '+G.sot(f.land):'');
   const nb=t=>String(t||'').replace(/ /g,'\u00a0'),pr=nb(C.price&&I.price).replace(/^\$(?=\d)/,'$\u00a0'),parts=I.sig?I.sig.split(/\s*[·|,]\s*/).filter(Boolean):[],phone=parts.find(p=>/\d{3}/.test(p))||'',rest=parts.filter(p=>p!==phone);
@@ -2230,12 +2232,13 @@ $('#mkcover').onclick=makeCover;
 function renderHist(){
   const q=$('#hq').value.trim().toLowerCase(),ul=$('#hl');ul.textContent='';
   restoreCur();renderFilters();fillDist();fillHints();
-  const norm=s=>String(s).toLowerCase().replace(/[\s\u00a0]/g,'');
+  const norm=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/[\s\u00a0«»"“”„]/g,'');
   const TN={flat:'квартира',house:'дом',plot:'участок сотки',commercial:'помещение офис'};
   let qq=norm(q).replace(/^#/,'');if(/^\+?[\d()-]{7,}$/.test(qq))qq=qq.replace(/\D/g,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
-  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(it.st?.developer||'')+' '+(it.st?.complex?'жк '+it.st.complex:'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>{const v=String(it.st?.['ownerPhone'+i]||'');return v.replace(/\D/g,'')+' '+phoneNorm(v)}).join(' '));
+  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(fa=>[fa.developer,fa.complex&&'жк '+fa.complex].filter(Boolean).join(' '))(G.facts(it.st||{}))+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>{const v=String(it.st?.['ownerPhone'+i]||'');return v.replace(/\D/g,'')+' '+phoneNorm(v)}).join(' '));
+  const nodash=s=>s.replace(/-/g,'');
   const qj=/^[a-z0-9]+$/.test(qq)?qq.replace(/dzh|dj|zh/g,'j'):qq;
-  let list=sortList([...hist].filter(passFilter).filter(it=>!qq||hay(it).includes(qq)||hay(it).includes(qj)));
+  let list=sortList([...hist].filter(passFilter).filter(it=>{if(!qq)return true;const h=hay(it);return h.includes(qq)||h.includes(qj)||(/[а-яa-z]/.test(qq)&&nodash(qq)!==''&&h.replace(/-/g,'').includes(nodash(qq)))}));
   if(/^\d+$/.test(qq)){const ex=list.filter(it=>String(numOf(it))===qq);if(ex.length)list=[...ex,...list.filter(it=>!ex.includes(it))]}
   else if(qq){const ex=list.filter(it=>{const c=codeOf(it,it.st),l=norm(latCode(c));return norm(c)===qq||l===qq||l.replace(/dzh|dj|zh/g,'j')===qj});if(ex.length)list=[...ex,...list.filter(it=>!ex.includes(it))]}
   $('#hn').textContent=hist.length?'· '+hist.length:'';
@@ -2753,7 +2756,7 @@ if(TG&&CS&&TG.initData){
     if(m==='telegram'&&/chat not found|blocked|forbidden|initiate/i.test(d))return 'Бот не может вам написать. Откройте чат с ботом, нажмите «Старт» и повторите.';
     if(m==='http404'||m==='not_found')return 'Адрес сервера неверный. Проверьте его в «⚙ Настройки» на главном экране.';
     return ({noapi:'Сервер для фото ещё не подключён.',not_configured:'Сервер не настроен: в Cloudflare не заданы токен бота и ID владельца.',bad_init:'Телеграм не подтвердил вход. Закройте и снова откройте бота.',too_big:'Файл больше 20 МБ.',yt_not_configured:'Публикация на YouTube ещё не настроена на сервере.',yt_not_connected:'Сначала подключите канал YouTube.',yt_reconnect:'Google закрыл доступ к каналу. Подключите канал ещё раз.',yt_limit:'YouTube больше не принимает ролики сегодня. Попробуйте завтра.',yt_no_channel:'У этого аккаунта Google нет канала YouTube.',yt_google:'YouTube не принял ролик. Попробуйте ещё раз.',yt_retry:'YouTube сейчас не отвечает. Попробуйте ещё раз.',yt_expired:'Загрузка прервалась. Нажмите «Опубликовать» ещё раз.',bad_video:'Ролик не подошёл для загрузки. Соберите его заново.',telegram:'Телеграм не принял файл.'})[m]||'Нет связи с сервером для фото. Проверьте интернет.'};
-  function getF(fid){if(!thumbs.has(fid)){const p=api('/api/file?f='+encodeURIComponent(fid)).then(r=>r.blob()).then(b=>({blob:b,url:URL.createObjectURL(b)}));thumbs.set(fid,p);p.catch(()=>setTimeout(()=>thumbs.delete(fid),60000))}return thumbs.get(fid)}
+  function getF(fid){if(!thumbs.has(fid)){const p=api('/api/file?f='+encodeURIComponent(fid)).then(r=>r.blob()).then(b=>({blob:b,url:URL.createObjectURL(b)}));thumbs.set(fid,p);p.catch(()=>setTimeout(()=>thumbs.delete(fid),5000))}return thumbs.get(fid)}
   const blobOf=fid=>getF(fid).then(x=>x.blob);
   const MIME={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',txt:'text/plain'};
   const typeOf=(name,b)=>{const t=b&&b.type;if(t&&t!=='application/octet-stream')return t;const e=String(name||'').split('.').pop().toLowerCase();return MIME[e]||'application/octet-stream'};
