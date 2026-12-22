@@ -3,6 +3,7 @@
 //   BOT_TOKEN  — токен бота от @BotFather
 //   OWNER_ID   — Telegram ID владельца (только он может загружать и смотреть файлы)
 //   CHANNEL_ID — необязательно: приватный канал для файлов; без него файлы идут в чат владельца с ботом
+//   YT_CLIENT_ID, YT_CLIENT_SECRET — необязательно: доступ Google для выкладки роликов на YouTube
 import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = ['https://uaidar.github.io'];
 const DAY = 86400000;
@@ -11,6 +12,9 @@ const DAY = 86400000;
 export class Store extends DurableObject {
   async put(v) { await this.ctx.storage.put('state', v); }
   async read() { return (await this.ctx.storage.get('state')) || null; }
+  // Доступ к каналу YouTube и текущая загрузка: наружу эти значения не отдаются
+  async setKey(k, v) { await this.ctx.storage.put(k, v); }
+  async getKey(k) { return (await this.ctx.storage.get(k)) || null; }
 }
 // Вызов Bot API: повтор, если Телеграм просит подождать (429) или временно недоступен (5xx), и ответ всегда объект
 async function tgCall(env, method, body) {
@@ -65,6 +69,9 @@ async function handle(req, env, url, json, cors) {
       if (!safeEq(await sign(env.BOT_TOKEN, fid + '.' + exp), sig)) return json({ ok: false, error: 'bad_sig' }, 403);
       return fileResponse(env, fid, cors, json, true);
     }
+
+    // Возврат со страницы Google после входа в канал: подлинность проверяется по одноразовому state
+    if (url.pathname === '/api/yt/callback' && req.method === 'GET') return ytCallback(env, url);
 
     const user = await verifyInitData(req.headers.get('X-Init-Data') || '', env.BOT_TOKEN);
     if (!user) return json({ ok: false, error: 'bad_init' }, 401);
@@ -134,6 +141,8 @@ async function handle(req, env, url, json, cors) {
         out.append('chat_id', chat);
         out.append('disable_notification', 'true');
         if (caption) out.append('caption', caption);
+        // иначе Телеграм может превратить ролик в видео и сжать его
+        if (as === 'document' && /^video\//.test(file.type || '')) out.append('disable_content_type_detection', 'true');
         out.append(as, file, file.name || (as === 'photo' ? 'photo.jpg' : 'file'));
         return tg(as === 'photo' ? 'sendPhoto' : 'sendDocument', out);
       };
@@ -151,6 +160,7 @@ async function handle(req, env, url, json, cors) {
         fid = m.document.file_id;
         tfid = (m.document.thumbnail || m.document.thumb || {}).file_id || '';
       }
+      else if (m.video || m.animation) fid = (m.video || m.animation).file_id;
       if (!fid) return json({ ok: false, error: 'telegram', detail: 'no file in reply' }, 502);
       return json({ ok: true, fid, tfid, mid: m.message_id });
     }
@@ -219,6 +229,8 @@ async function handle(req, env, url, json, cors) {
       return json({ ok: true, photos: photos.length, docs: docs.length });
     }
 
+    if (url.pathname.startsWith('/api/yt/') && req.method === 'POST') return ytHandle(req, env, url, json);
+
     if (url.pathname === '/api/state' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
       const st = store(env); if (!st) return json({ ok: false, error: 'no_store' }, 501);
@@ -270,6 +282,130 @@ async function handle(req, env, url, json, cors) {
     return json({ ok: false, error: 'not_found' }, 404);
   }
 };
+
+/* ===== YouTube: вход в канал и загрузка ролика ===== */
+const YT_SCOPES = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'];
+const YT_CHUNK = 16 * 1024 * 1024;
+class YtError extends Error { constructor(code, status = 502, detail = '') { super(code); this.status = status; this.detail = detail; } }
+const ytBack = url => url.origin + '/api/yt/callback';
+
+async function ytToken(env, params) {
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ client_id: env.YT_CLIENT_ID.trim(), client_secret: env.YT_CLIENT_SECRET.trim(), ...params }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new YtError(j.error === 'invalid_grant' ? 'yt_reconnect' : 'yt_google', j.error === 'invalid_grant' ? 401 : 502, String(j.error || r.status));
+  return j;
+}
+// Действующий ключ доступа: из хранилища или обновлённый; отозванный доступ стираем
+async function ytAccess(env, st) {
+  const a = await st.getKey('yt');
+  if (!a || !a.refresh) throw new YtError('yt_not_connected', 409);
+  if (a.access && a.exp > Date.now() + 60000) return a.access;
+  let j;
+  try { j = await ytToken(env, { grant_type: 'refresh_token', refresh_token: a.refresh }); }
+  catch (e) { if (e.message === 'yt_reconnect') await st.setKey('yt', null); throw e; }
+  await st.setKey('yt', { ...a, access: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
+  return j.access_token;
+}
+async function ytFail(r) {
+  const j = await r.json().catch(() => ({}));
+  const why = String((j.error && j.error.errors && j.error.errors[0] && j.error.errors[0].reason) || '');
+  const code = /quota|uploadLimit|rateLimit/i.test(why) ? 'yt_limit' : why === 'youtubeSignupRequired' ? 'yt_no_channel' : r.status === 401 ? 'yt_reconnect' : 'yt_google';
+  return new YtError(code, 502, why || String(r.status));
+}
+
+async function ytHandle(req, env, url, json) {
+  const st = store(env), what = url.pathname.slice('/api/yt/'.length);
+  if (!st || !env.YT_CLIENT_ID || !env.YT_CLIENT_SECRET) return what === 'status' ? json({ ok: true, configured: false, connected: false }) : json({ ok: false, error: 'yt_not_configured' }, 503);
+  try {
+    if (what === 'status') { const a = await st.getKey('yt'); return json({ ok: true, configured: true, connected: !!(a && a.refresh), channel: (a && a.channel) || '' }); }
+
+    if (what === 'connect') {
+      const state = crypto.randomUUID();
+      await st.setKey('ytState', { state, exp: Date.now() + 15 * 60000 });
+      const q = new URLSearchParams({ client_id: env.YT_CLIENT_ID.trim(), redirect_uri: ytBack(url), response_type: 'code', scope: YT_SCOPES.join(' '), access_type: 'offline', prompt: 'consent', state });
+      return json({ ok: true, url: 'https://accounts.google.com/o/oauth2/v2/auth?' + q });
+    }
+
+    if (what === 'disconnect') {
+      const a = await st.getKey('yt'); await st.setKey('yt', null);
+      if (a && a.refresh) await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token: a.refresh }) }).catch(() => {});
+      return json({ ok: true });
+    }
+
+    if (what === 'start') {
+      const b = await req.json().catch(() => ({}));
+      const clean = v => String(v || '').replace(/[<>]/g, '').trim();
+      const title = [...clean(b.title)].slice(0, 100).join('');
+      let description = clean(b.description);
+      while (new TextEncoder().encode(description).length > 4900) description = description.slice(0, -100);
+      const size = b.size;
+      if (!title || !Number.isInteger(size) || size < 1000 || size > 300 * 1024 * 1024) return json({ ok: false, error: 'bad_video' }, 400);
+      const access = await ytAccess(env, st);
+      const r = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Length': String(size), 'X-Upload-Content-Type': 'video/mp4' },
+        body: JSON.stringify({ snippet: { title, description, categoryId: '22', defaultLanguage: 'ru' }, status: { privacyStatus: ['public', 'unlisted', 'private'].includes(b.privacy) ? b.privacy : 'unlisted', selfDeclaredMadeForKids: false } })
+      });
+      const to = r.headers.get('Location');
+      if (!r.ok || !to) throw await ytFail(r);
+      const id = crypto.randomUUID();
+      await st.setKey('ytUp', { id, to, size });
+      return json({ ok: true, id });
+    }
+
+    /* Кусок ролика. Пустое тело — вопрос «сколько уже принято»: после обрыва связи продолжаем с этого места */
+    if (what === 'chunk') {
+      const up = await st.getKey('ytUp'), from = Number(url.searchParams.get('from'));
+      if (!up || up.id !== url.searchParams.get('id')) return json({ ok: false, error: 'yt_expired' }, 409);
+      if (+(req.headers.get('Content-Length') || 0) > YT_CHUNK) return json({ ok: false, error: 'bad_video' }, 413);
+      const body = await req.arrayBuffer(), n = body.byteLength;
+      if (n > YT_CHUNK || (n && (!Number.isInteger(from) || from < 0 || from + n > up.size))) return json({ ok: false, error: 'bad_video' }, 400);
+      const r = await fetch(up.to, {
+        method: 'PUT', redirect: 'manual', body,
+        headers: { Authorization: 'Bearer ' + await ytAccess(env, st), 'Content-Type': 'video/mp4', 'Content-Range': n ? `bytes ${from}-${from + n - 1}/${up.size}` : `bytes */${up.size}` }
+      });
+      if (r.status === 308) { const m = /-(\d+)$/.exec(r.headers.get('Range') || ''); return json({ ok: true, next: m ? +m[1] + 1 : 0 }); }
+      if (r.status === 404 || r.status === 410) return json({ ok: false, error: 'yt_expired' }, 409);
+      if (r.status >= 500) return json({ ok: false, error: 'yt_retry' }, 503);
+      if (!r.ok) throw await ytFail(r);
+      const v = await r.json().catch(() => ({}));
+      return json({ ok: true, done: true, video: String(v.id || '') });
+    }
+  } catch (e) {
+    if (!(e instanceof YtError)) throw e;
+    console.error('youtube', e.message, e.detail);
+    return json({ ok: false, error: e.message, detail: e.detail }, e.status);
+  }
+  return json({ ok: false, error: 'not_found' }, 404);
+}
+
+async function ytCallback(env, url) {
+  const page = (h, t, s = 200) => new Response(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Realto</title><body style="font:18px/1.5 system-ui;background:#f8f1e2;color:#24382f;margin:0;padding:18vh 24px;text-align:center"><h1 style="font-size:26px;color:#17604a">${h}</h1><p>${t}</p></body></html>`, { status: s, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } });
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const again = 'Вернитесь в Телеграм и нажмите «Подключить канал» ещё раз.';
+  const st = store(env);
+  if (!st || !env.YT_CLIENT_ID || !env.YT_CLIENT_SECRET) return page('YouTube не настроен', 'На сервере не заданы ключи Google.', 503);
+  const want = await st.getKey('ytState');
+  if (!want || want.exp < Date.now() || !safeEq(want.state, url.searchParams.get('state') || '')) return page('Ссылка устарела', again, 403);
+  await st.setKey('ytState', null);
+  if (!url.searchParams.get('code')) return page('Канал не подключён', 'Доступ не был разрешён. ' + again, 400);
+  try {
+    const j = await ytToken(env, { grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: ytBack(url) });
+    if (!j.refresh_token || !String(j.scope || '').split(' ').includes(YT_SCOPES[0])) return page('Не хватает разрешения', 'На странице Google отметьте галочкой загрузку видео на YouTube. ' + again, 400);
+    let channel = '';
+    const r = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: { Authorization: 'Bearer ' + j.access_token } });
+    if (r.ok) {
+      const c = await r.json().catch(() => ({}));
+      if (!c.items || !c.items.length) return page('У этого аккаунта нет канала', 'Создайте канал в приложении YouTube или войдите в другой аккаунт. ' + again, 400);
+      channel = String((c.items[0].snippet || {}).title || '').slice(0, 100);
+    }
+    await st.setKey('yt', { refresh: j.refresh_token, access: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, channel });
+    return page('Канал подключён', (channel ? `«${esc(channel)}». ` : '') + 'Вернитесь в Телеграм: ролики можно публиковать.');
+  } catch (e) {
+    console.error('youtube callback', e.message, e.detail || '');
+    return page('Не получилось подключить канал', again, 502);
+  }
+}
 
 // Утреннее напоминание: что пора поднять и где не отмечена публикация
 async function remind(env, force) {
