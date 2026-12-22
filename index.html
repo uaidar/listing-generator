@@ -527,9 +527,9 @@ const G = (() => {
     let s = String(v ?? '').toLowerCase().replace(/[\s\u00a0]/g, '');
     let mult = 1;
     s = s.replace(/(сом[а-я]*|som|kgs|usd|долл[а-я]*|у\.?е|\$)\.?$/, '');
-    // «1 млн 200 тыс»
-    const two = s.match(/^\D*(\d+(?:[.,]\d+)?)(?:млн|миллион|mln)[а-я]*\.?(\d{1,3})(?:тыс[а-я]*|к|k)\.?$/);
-    if (two) return Math.round(parseFloat(two[1].replace(',', '.')) * 1e6 + +two[2] * 1000);
+    // «1 млн 200 тыс», «1 млн 200», «1 млн 200 000»
+    const two = s.match(/^\D*(\d+(?:[.,]\d+)?)(?:млн|миллион|mln)[а-я]*\.?(?:(\d{1,3})(?:тыс[а-я]*|к|k)\.?|(\d{2,3})|(\d{4,6}))$/);
+    if (two) return Math.round(parseFloat(two[1].replace(',', '.')) * 1e6 + (two[4] ? +two[4] : +(two[2] || two[3]) * 1000));
     if (/\d(млн[а-я]*|миллион[а-я]*|mln)\.?$/.test(s)) { mult = 1e6; s = s.replace(/(млн[а-я]*|миллион[а-я]*|mln)\.?$/, ''); }
     else if (/\d(тыс[а-я]*|к|k)\.?$/.test(s)) { mult = 1000; s = s.replace(/(тыс[а-я]*|к|k)\.?$/, ''); }
     s = s.replace(/^[^\d-]+/, '').replace(/[^\d]+$/, '');
@@ -1362,11 +1362,11 @@ function parseQuick(raw){
   take(/(?:20[0-3]\d|19[5-9]\d)\s*(?:г\.?|год[а-я]*)(?![а-я])/,m=>{p.year=m[0].match(/\d{4}/)[0]});
   let cur=null;if(/сом|kgs/.test(s))cur='som';else if(/\$|долл|usd|у\.?\s?е/.test(s))cur='usd';
   const price=v=>{p.price=String(Math.round(v));};
-  const NUM='(\\d{1,3}(?:[ \\u00a0]\\d{3})+|\\d+(?:[.,]\\d+)?)';
-  take(new RegExp(NUM+'\\s*(?:млн|миллион)[а-я]*\\.?(?:\\s*(\\d{1,3})\\s*(?:тыс[а-я]*\\.?|к|k)(?![а-яa-z]))?'),m=>{price(n(m[1])*1e6+(m[2]?+m[2]*1000:0));if(!cur)cur='som'})||
-  take(new RegExp('\\$\\s*'+NUM+'\\s*(к|k|тыс[а-я]*\\.?)?(?![а-яa-z\\d])'),m=>{price(n(m[1])*(m[2]?1000:1))})||
+  const NUM='(\\d{1,3}(?:[ \\u00a0]\\d{3})+|\\d{1,3}(?:[.,]\\d{3})+(?!\\d)|\\d+(?:[.,]\\d+)?)';
+  take(new RegExp(NUM+'\\s*(?:млн|миллион)[а-я]*\\.?(?:\\s*(\\d{1,3})\\s*(?:тыс[а-я]*\\.?|к|k|000)(?![а-яa-z\\d]))?'),m=>{price(n(m[1])*1e6+(m[2]?+m[2]*1000:0));if(!cur)cur='som'})||
+  take(new RegExp('\\$\\s*'+NUM+'\\s*(к|k|тыс[а-я]*\\.?)?(?![а-яa-z\\d])'),m=>{price(m[2]?n(m[1])*1000:G.num(m[1])||0)})||
   take(new RegExp('(?<![\\d.,])(\\d{2,4}(?:[.,]\\d+)?)\\s*(к|k|тыс[а-я]*\\.?)(?![а-яa-z])'),m=>{price(n(m[1])*1000)})||
-  take(new RegExp(NUM+'\\s*(\\$|долл[а-я]*|usd|у\\.?\\s?е\\.?|сом[а-я]*|kgs)'),m=>{price(n(m[1]))})||
+  take(new RegExp(NUM+'\\s*(\\$|долл[а-я]*|usd|у\\.?\\s?е\\.?|сом[а-я]*|kgs)'),m=>{price(G.num(m[1])||0)})||
   take(/(?<![\d.,])(\d{1,3}(?:[  ]\d{3})+|\d{5,})(?![\d.,])/,m=>{price(n(m[1]))});
   take(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*(м2|м²|кв\\.?\\s*м\\.?|кв\\.?|м'+NW+')'),m=>{p.area=m[1].replace(',','.')});
   if(p.price)p.currency=cur||(p.price>=1e6?'som':'usd'); /* миллион и больше без значка: это сомы */
@@ -1798,7 +1798,7 @@ function dealAsk(v){const it=cur&&hist.find(x=>x.id===cur);if(!it)return;const d
   $('#dlB').type=v==='deposit'?'date':'text';$('#dlB').inputMode=v==='deposit'?'none':'decimal';$('#dlB').placeholder=v==='deposit'?'':'Сумма или процент, например 3%';
   $('#dlB').value=v==='deposit'?(d.dealOn?(t=>{const z=new Date(t);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')})(d.dealOn):''):(d.comm||'');$('#dlBL').textContent=v==='deposit'?'Дата сделки':'Комиссия агентства';
   try{box.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-const dnum=v=>{const t=String(v||'').toLowerCase().replace(/[\s\u00a0$]|сом[а-я]*|usd|долл[а-я]*/g,'');if(!/^\d[\d.,]*((млн|миллион)[а-я]*|mln|тыс[а-я]*|к|k)?\.?$/.test(t))return null;const n=G.num(t);return n?Math.round(n):null};
+const dnum=v=>{const t=String(v||'').toLowerCase().replace(/[\s\u00a0$]|сом[а-я]*|usd|долл[а-я]*|у\.?е\.?/g,'');if(!/^\d[\d.,]*((млн|миллион)[а-я]*\.?\d*|mln)?(тыс[а-я]*|к|k)?\.?$/.test(t))return null;const n=G.num(t);return n?Math.round(n):null};
 $('#dlX').onclick=()=>{$('#vdeal').hidden=true};
 $('#dlOk').onclick=()=>{const v=$('#vdeal').dataset.v;if(!cur)return;const a=dnum($('#dlA').value),bv=$('#dlB').value;const now=Date.now();if($('#dlA').value.trim()&&!a){$('#st').textContent='Не понял сумму. Введите число, например 2000 или 85к.';try{$('#dlA').focus()}catch(e){}return}
   if(v==='sold'&&bv.trim()&&!/^\s*\d+(?:[.,]\d+)?\s*%\s*$/.test(bv)&&!dnum(bv)){$('#st').textContent='Не понял комиссию. Введите сумму или процент, например 3%.';try{$('#dlB').focus()}catch(e){}return}
@@ -2000,8 +2000,8 @@ function renderHist(){
   restoreCur();renderFilters();fillDist();
   const norm=s=>String(s).toLowerCase().replace(/[\s\u00a0]/g,'');
   const TN={flat:'квартира',house:'дом',plot:'участок сотки',commercial:'помещение офис'};
-  let qq=norm(q).replace(/^#/,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
-  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>String(it.st?.['ownerPhone'+i]||'').replace(/\D/g,'')).join(' '));
+  let qq=norm(q).replace(/^#/,'');if(/^\+?[\d()-]{7,}$/.test(qq))qq=qq.replace(/\D/g,'');{const m=qq.match(/^(\d+(?:[.,]\d+)?)(к|k|тыс)$/);if(m)qq=String(Math.round(parseFloat(m[1].replace(',','.'))*1000));const m2=qq.match(/^(\d+(?:[.,]\d+)?)млн$/);if(m2)qq=String(Math.round(parseFloat(m2[1].replace(',','.'))*1e6))}
+  const hay=it=>norm(label(it)+' '+stName(it.status||'sale')+' '+(TN[it.st?.type]||'')+' '+(it.st?.district||'')+' '+(it.st?.landmark||'')+' '+(G.num(it.st?.price)||'')+' '+(it.st?.tags||'')+' '+(it.st?.note||'')+' '+(it.res?.house?.text||'')+' №'+numOf(it)+' '+codeOf(it,it.st)+' '+latCode(codeOf(it,it.st))+' '+latCode(codeOf(it,it.st)).replace(/dzh|dj|zh/g,'j')+' '+String(it.st?.ownerName||'')+' '+[1,2,3].map(i=>{const v=String(it.st?.['ownerPhone'+i]||'');return v.replace(/\D/g,'')+' '+phoneNorm(v)}).join(' '));
   const qj=/^[a-z0-9]+$/.test(qq)?qq.replace(/dzh|dj|zh/g,'j'):qq;
   let list=sortList([...hist].filter(passFilter).filter(it=>!qq||hay(it).includes(qq)||hay(it).includes(qj)));
   if(/^\d+$/.test(qq)){const ex=list.filter(it=>String(numOf(it))===qq);if(ex.length)list=[...ex,...list.filter(it=>!ex.includes(it))]}
@@ -2069,6 +2069,8 @@ $('#save').onclick=async()=>{
 var baseSt=null; /* данные объекта, какими их открыли: для слияния с правками с другого телефона */
 let staleId=null; /* открытый объект, который обновился в облаке, а форма ещё со старыми данными */
 function setBase(u){baseSt={...st,_id:cur,_u:u||0,_res:snapItem().res};staleId=null;try{localStorage.setItem(KEY+'.base',JSON.stringify(baseSt))}catch(e){}}
+/* загруженный файл уже в базе: если его потом удалят на другом телефоне, он не вернётся */
+function baseFile(id,rec){if(!baseSt||baseSt._id!==id)return;baseSt={...baseSt,files:[...(Array.isArray(baseSt.files)?baseSt.files:[]).filter(f=>f&&f.fid!==rec.fid),rec]};try{localStorage.setItem(KEY+'.base',JSON.stringify(baseSt))}catch(e){}}
 function loadItem(id){
   const it=hist.find(x=>x.id===id);if(!it)return false;
   cur=id;armed=null;st={...EMPTY,...it.st,example:false};dirty=true;k=it.k||0;unsaved=false;pics=[];updPics();fill();save();show();
@@ -2287,19 +2289,57 @@ if(CS){
   let chain=Promise.resolve(),total=0;
   const say=m=>$('#st').textContent=m;
   let syncFailed=false,retryT=null;
-  const tgSync=()=>{chain=chain.then(async()=>{
+  /* Каждая запись помнит версии, из которых получилась (anc). По ним видно, продолжает ли одна версия другую
+     или два телефона правили объект независимо. Во втором случае правки складываем: для этого храним прежние состояния (snaps). */
+  let snaps={},pend={};try{const x=JSON.parse(localStorage.getItem('lg.snaps'));if(x&&x.s&&x.p&&typeof x.s==='object'&&typeof x.p==='object'){snaps=x.s;pend=x.p}}catch(e){}
+  const saveSnaps=()=>{try{localStorage.setItem('lg.snaps',JSON.stringify({s:snaps,p:pend}))}catch(e){}};
+  /* у каждого телефона свои миллисекунды: одновременные правки не получат одинаковую версию */
+  const DEV=(()=>{let d=null;try{d=localStorage.getItem('lg.dev');if(d===null)localStorage.setItem('lg.dev',d=String(Math.floor(Math.random()*1024)))}catch(e){}return (parseInt(d,10)||0)%1024})();
+  const stamp=n=>{n=Math.floor(n);return n+((DEV-n%1024+1024)%1024)};
+  /* old — было ли это состояние в облаке */
+  const snap=(s,it,old)=>{const L=snaps[s]||(snaps[s]=[]),v=verOf(it),x=L.find(y=>verOf(y.it)===v);if(x){x.c=x.c||old;return}
+    L.push({t:Date.now(),c:!!old,it:JSON.parse(JSON.stringify(it))});if(L.length>24){const i=L.findIndex(y=>!y.c);L.splice(i<0?0:i,1)}};
+  const prune=s=>{const L=(snaps[s]||[]).filter(y=>Date.now()-y.t<600000);if(L.length)snaps[s]=L;else delete snaps[s]};
+  const ancOf=(...a)=>[...new Set(a.flat())].sort((x,y)=>parseInt(x,36)-parseInt(y,36)).slice(-80);
+  {const _put=put;put=async function(it){const o=hist.find(x=>x.id===it.id),s=safe(it.id);
+    if(o){it.updated=stamp(Math.max(it.updated||0,(o.updated||0)+1));it.anc=ancOf(o.anc||[],verOf(o));const c=cloud.get(s);snap(s,o,c?c.ver===verOf(o):!pend[s])}
+    else{it.updated=stamp(it.updated||Date.now());it.anc=[]}
+    pend[s]=1;saveSnaps();return _put(it)}}
+  /* пустая строка, снятая галочка и отсутствующее поле — одно и то же */
+  const eq=(a,b)=>{const z=v=>v===''||v===false||v==null||(Array.isArray(v)&&!v.length)?'null':JSON.stringify(v);return z(a)===z(b)};
+  /* одинаковое содержание: служебные поля не считаем */
+  const alike=(a,b)=>{const z=x=>{const {updated,ed,anc,...o}=x;return o};const q=(a,b)=>{if(a&&b&&typeof a==='object'&&typeof b==='object')return [...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>q(a[k],b[k]));return eq(a,b)};return q(z(a),z(b))};
+  /* b — общая основа, t и m — две независимые версии: берём изменённое; если изменили обе, остаётся m (более поздняя) */
+  const mix=(b,t,m)=>{b=b||{};t=t||{};m=m||{};const o={};for(const x of new Set([...Object.keys(t),...Object.keys(m)])){const v=eq(m[x],b[x])?t[x]:m[x];if(v!==undefined)o[x]=v}return o};
+  const mixList=(b,t,m,key)=>{const M=a=>new Map((Array.isArray(a)?a:[]).filter(Boolean).map(x=>[String(key(x)),x]));const B=M(b),T=M(t),L=M(m),o=[];
+    for(const [x,v] of L){if(!B.has(x)||T.has(x))o.push(eq(v,B.get(x))&&T.has(x)?T.get(x):v)}
+    for(const [x,v] of T)if(!L.has(x)&&!B.has(x))o.push(v);return o};
+  const mixItem=(b,t,m)=>{if((t.updated||0)>(m.updated||0))[t,m]=[m,t];
+    const o=mix(b,t,m);o.st=mix(b.st,t.st,m.st);for(const x of ['pub','deal','res'])if(t[x]||m[x])o[x]=mix(b[x],t[x],m[x]);
+    if(t.st?.files||m.st?.files)o.st.files=mixList(b.st?.files,t.st?.files,m.st?.files,x=>x.fid);
+    if(t.shows||m.shows)o.shows=mixList(b.shows,t.shows,m.shows,x=>x.t+'|'+(x.who||''));
+    for(const x of ['ph','slog'])if(t[x]||m[x])o[x]=mixList(b[x],t[x],m[x],y=>y.t).sort((p,q)=>p.t-q.t);
+    if(o.res)o.ed=Object.keys(o.res);o.id=m.id;o.anc=ancOf(t.anc||[],m.anc||[],verOf(t),verOf(m));o.updated=stamp(Math.max(Date.now(),(t.updated||0)+1,(m.updated||0)+1));return o};
+  /* версия a уже учтена в версии b */
+  const inside=(a,b)=>{const v=verOf(a);if(v===verOf(b))return true;if(!Array.isArray(b.anc))return (a.updated||0)<(b.updated||0);return b.anc.includes(v)||(b.anc.length>=80&&(a.updated||0)<parseInt(b.anc[0],36))};
+  /* общая основа двух версий: последние состояния, которые вошли в обе */
+  const baseOf=(s,a,b,deep=0)=>{const L=(snaps[s]||[]).map(y=>y.it).filter(x=>inside(x,a)&&inside(x,b)),top=L.filter(x=>!L.some(y=>y!==x&&inside(x,y)));
+    if(!top.length)return null;return top.slice(1).reduce((x,y)=>mixItem((deep<4&&baseOf(s,x,y,deep+1))||{},x,y),top[0])};
+  let races=0;
+  const lastVer=new Map(); /* отметка об удалении должна быть новее последней версии объекта */
+  const tgSync=()=>{chain=chain.then(async()=>{const wrote=new Map();
     const want=new Map(hist.map(it=>[safe(it.id),it]));let errs=0,lastErr='';
     /* сначала удаления: они освобождают место */
     for(const [s,c] of [...cloud])if(!want.has(s)){
-      try{await cs('removeItems',c.keys);cloud.delete(s);ptomb.add(s)}catch(e){errs++;lastErr=String(e)}
+      try{await cs('removeItems',c.keys);cloud.delete(s);ptomb.add(s);lastVer.set(s,parseInt(c.ver,36)||0)}catch(e){errs++;lastErr=String(e)}
     }
     for(const s of [...ptomb]){if(want.has(s)){ptomb.delete(s);continue}
-      try{const t=Date.now();await cs('setItem','d_'+s,String(t));tomb.set(s,t);ptomb.delete(s)}catch(e){errs++;lastErr=String(e)}}
+      try{const t=Math.max(Date.now(),(lastVer.get(s)||0)+1);await cs('setItem','d_'+s,String(t));tomb.set(s,t);ptomb.delete(s)}catch(e){errs++;lastErr=String(e)}}
     for(const [t,ts] of [...tomb])if(Date.now()-ts>120*86400000){junk.add('d_'+t);tomb.delete(t)}
     if(junk.size){const j=[...junk];junk.clear();try{await cs('removeItems',j)}catch(e){j.forEach(x=>junk.add(x))}}
     for(const [s,it] of want){
       const c=cloud.get(s),ver=verOf(it);
-      if(c&&c.ver===ver)continue;
+      if(c&&c.ver===ver){if(pend[s]){delete pend[s];prune(s);saveSnaps()}continue}
       const js=JSON.stringify(it),parts=[];for(let i=0;i<js.length;){let e=Math.min(i+4000,js.length);const c=js.charCodeAt(e-1);if(e<js.length&&c>=0xD800&&c<=0xDBFF)e--;parts.push(js.slice(i,e));i=e}
       const keys=parts.map((_,i)=>`v_${s}_${ver}_${i}_${parts.length}`);
       try{
@@ -2312,11 +2352,16 @@ if(CS){
           for(let i=0;i<parts.length;i++){await cs('setItem',keys[i],parts[i]);kv.set(keys[i],parts[i])}
         }
         const old=c?c.keys.filter(x=>!keys.includes(x)):[];
-        cloud.set(s,{ver,keys});
+        cloud.set(s,{ver,keys});wrote.set(s,new Set([...keys,...old]));
+        {const now=hist.find(x=>x.id===it.id);if(now&&verOf(now)!==ver)snap(s,it,true);else{delete pend[s];prune(s)}saveSnaps()}
         if(tomb.has(s)){await cs('removeItem','d_'+s);tomb.delete(s)}
         if(old.length)await cs('removeItems',old);
       }catch(e){errs++;lastErr=String(e);keys.forEach(x=>{if(!c||!c.keys.includes(x))junk.add(x)})}
     }
+    /* другой телефон записал тот же объект в эту же секунду: берём его версию и складываем правки */
+    if(wrote.size){let ks=[];try{ks=(await cs('getKeys'))||[]}catch(e){}
+      if([...wrote].some(([s,known])=>ks.some(x=>x.startsWith('v_'+s+'_')&&!known.has(x)))){if(races<8){races++;setTimeout(retry,150+Math.random()*250*races)}else races=0}else races=0}
+    {let ch=false;for(const s of new Set([...Object.keys(snaps),...Object.keys(pend)]))if(!want.has(s)){delete snaps[s];delete pend[s];ch=true}if(ch)saveSnaps()}
     /* отложенные удаления дошли до облака */
     if(pdel.size){for(const id of [...pdel])if(!cloud.has(safe(id)))pdel.delete(id);savePdel()}
     total=[...cloud.values()].reduce((a,c)=>a+c.keys.length,0)+tomb.size;
@@ -2324,10 +2369,10 @@ if(CS){
     if(errs){
       const full=total>=1000||/limit|quota|too many|STORAGE/i.test(lastErr);
       say(full?'Облако Телеграма заполнено: последние изменения сохранены только в этом телефоне. Удалите старые объекты или сохраните объекты в файл.':'Не все изменения дошли до облака Телеграма. В этом телефоне они есть, попробую ещё раз.');
-      retryT=setTimeout(()=>tgSync(),30000);
+      retryT=setTimeout(retry,30000);
     }else if(wasFailed&&total<=900&&/дошли до облака|заполнено/.test($('#st').textContent))say('Готово: все изменения дошли до облака Телеграма.');
     else if(total>900)say(`Облако Телеграма почти заполнено (${total} из 1024 мест). Удалите старые объекты или сохраните их в файл.`);
-  }).catch(()=>{syncFailed=true;clearTimeout(retryT);retryT=setTimeout(()=>tgSync(),30000)})};
+  }).catch(()=>{syncFailed=true;clearTimeout(retryT);retryT=setTimeout(retry,30000)})};
   const _ls=localSave;localSave=function(){const r=_ls();if(!tgReady)return r;tgSync();return true};
   const _ll=localLoad;localLoad=function(){return tgReady?hist:_ll()};
   const _rh=renderHist;renderHist=function(){_rh();if(!tgReady||($('#hq').value.trim()&&!$('#hl').children.length))return;
@@ -2358,24 +2403,46 @@ if(CS){
       m=x.match(/^d_(.+)$/);if(m){const t=+vals[x];tomb.set(m[1],isFinite(t)?t:Date.now())}
     }
     const merged=new Map(hist.map(it=>[it.id,it]));let changed=false;
+    let touched=false;
     for(const [s,g] of groups){
-      const vers=[...g.entries()].sort((a,b)=>b[1].rank-a[1].rank);let chosen=null;
-      for(const [ver,v] of vers){
-        if(chosen){v.keys.forEach(x=>junk.add(x));continue}
-        {const kc=cloud.get(s);if(kc&&kc.ver===ver&&sid.has(s)&&merged.has(sid.get(s))){chosen={ver,keys:v.keys,it:merged.get(sid.get(s)),same:true};continue}}
+      const kc=cloud.get(s),l=sid.has(s)?merged.get(sid.get(s)):null;
+      /* в облаке только та версия, которую мы уже знаем */
+      if(l&&kc&&g.size===1&&g.has(kc.ver))continue;
+      const all=[];
+      for(const [ver,v] of g){
         /* версию, которую другой телефон ещё дописывает, не трогаем (свежее 10 минут) */
         if(v.keys.length<v.n&&ver!=='legacy'&&Date.now()-v.rank<600000)continue;
         let it=null;try{let js='';for(let i=0;i<v.n;i++){if(typeof v.p[i]!=='string')throw 0;js+=v.p[i]}it=JSON.parse(js)}catch(e){}
         if(!it||typeof it!=='object'||!it.id||!it.st||typeof it.st!=='object'){v.keys.forEach(x=>junk.add(x));continue}
         /* поля неверного типа (повреждённые данные) убираем, чтобы карточка открывалась */
-        for(const y of ['ph','shows','slog','ed'])if(y in it&&!Array.isArray(it[y]))delete it[y];
+        for(const y of ['ph','shows','slog','ed','anc'])if(y in it&&!Array.isArray(it[y]))delete it[y];
         for(const y of ['pub','deal','res'])if(y in it&&(!it[y]||typeof it[y]!=='object'||Array.isArray(it[y])))delete it[y];
-        chosen={ver,keys:v.keys,it};
+        all.push({ver,rank:v.rank,keys:v.keys,it});
       }
-      if(!chosen)continue;
-      if(chosen.ver==='legacy'){chosen.keys.forEach(x=>junk.add(x))}else cloud.set(s,{ver:chosen.ver,keys:chosen.keys});
-      const it=chosen.it,l=merged.get(it.id);if(!l||(it.updated||0)>(l.updated||0)){merged.set(it.id,it);changed=true}
+      if(!all.length)continue;
+      all.sort((a,b)=>b.rank-a.rank);
+      /* версии, которые продолжены другой версией из облака, больше не нужны */
+      const tips=all.filter((x,i)=>{if(!all.some((y,j)=>y!==x&&inside(x.it,y.it)&&!(j>i&&inside(y.it,x.it))))return true;x.keys.forEach(k=>junk.add(k));return false});
+      let m=l||tips[0].it;const got=[];
+      for(const x of tips){const o=x.it;
+        if(inside(o,m)){got.push(x);continue}
+        if(inside(m,o)){if(l){snap(s,m,!pend[s]);touched=true}m=o;got.push(x);continue}
+        /* независимые правки */
+        if(alike(o,m)){got.push(x);if((o.updated||0)>(m.updated||0))m=o;continue}
+        let b=baseOf(s,o,m);
+        /* основа неизвестна: ничего не удаляем, пустые поля заполняем из другой версии */
+        if(!b&&l&&pend[s])b={};
+        if(b){snap(s,m,!pend[s]);snap(s,o,true);m=mixItem(b,o,m);pend[s]=1;touched=true;got.push(x)}
+        /* основы нет: показываем более позднюю, вторую сложит её автор */
+        else if((o.updated||0)>(m.updated||0)){m=o;got.push(x)}
+        else if(Date.now()-x.rank>600000)x.keys.forEach(k=>junk.add(k))}
+      const own=got.find(x=>x.ver===verOf(m));
+      if(own){cloud.set(s,{ver:own.ver,keys:own.keys});got.forEach(x=>{if(x!==own)x.keys.forEach(k=>junk.add(k))});if(pend[s]&&m!==l){delete pend[s];touched=true}}
+      else if(got.length)cloud.set(s,{ver:got[0].ver==='legacy'?'':got[0].ver,keys:got.flatMap(x=>x.keys)});
+      if(m!==l){merged.set(m.id,m);changed=true}
     }
+    for(const s of Object.keys(snaps))if(!pend[s]&&snaps[s].some(y=>Date.now()-y.t>=600000)){prune(s);touched=true}
+    if(touched)saveSnaps();
     for(const [id,it] of [...merged]){const s=safe(id);
       if((tomb.has(s)&&(it.updated||0)<=tomb.get(s))||pdel.has(id)){merged.delete(id);changed=true;if(cloud.has(s)&&!pdel.has(id)){cloud.get(s).keys.forEach(x=>junk.add(x));cloud.delete(s)}}}
     if(cur&&merged.has(cur)){const o=hist.find(x=>x.id===cur);if(!o||(merged.get(cur).updated||0)!==(o.updated||0))staleId=cur}
@@ -2385,6 +2452,8 @@ if(CS){
   const pull=()=>{const p=chain.then(pullOnce);chain=p.catch(()=>{});return p};
   /* открытый объект изменили на другом телефоне, а здесь правок нет: форма и тексты берут новые данные */
   const freshCur=()=>{if(staleId&&staleId===cur&&!unsaved&&hist.some(x=>x.id===cur))loadItem(cur)};
+  /* повтор после сбоя: сначала берём из облака правки других телефонов, потом отправляем свои */
+  const retry=()=>pull().then(ch=>{if(ch){_ls();freshCur();renderHist()}}).catch(()=>{}).then(()=>tgSync());
   /* свежие данные перед сохранением, но не дольше 4 секунд: без связи объект всё равно сохраняется в телефоне */
   const pullSoon=()=>{let late=false;const p=pull().then(ch=>{if(ch){_ls();if(late){freshCur();renderHist()}}});p.catch(()=>{});
     return Promise.race([p,new Promise(r=>setTimeout(()=>{late=true;r()},4000))]).catch(()=>{})};
@@ -2392,7 +2461,7 @@ if(CS){
   let metaQ=Promise.resolve();
   const _sm=setMeta;setMeta=function(id,patch,msg){const p=metaQ.then(async()=>{if(tgReady)await pullSoon();const r=await _sm(id,patch,msg);freshCur();return r});metaQ=p.catch(()=>{});return p};
   /* Перед сохранением берём свежую версию: статус, отметки и фото с другого телефона не теряются */
-  const same=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
+  const same=eq;
   function mergeCur(){
     const fr=cur&&hist.find(x=>x.id===cur);if(!fr||!baseSt||baseSt._id!==cur||(fr.updated||0)<=baseSt._u)return;
     const base=baseSt,theirs=(Array.isArray(fr.st.files)?fr.st.files:[]).filter(f=>f&&f.fid);
@@ -2412,9 +2481,11 @@ if(CS){
     saveEd();render();
   }
   {const sb=$('#save'),_save=sb.onclick;sb.onclick=async function(){
-    if(tgReady){await pullSoon();try{mergeCur()}catch(e){}}
+    if(tgReady)await pullSoon();
+    /* и без связи: в телефоне могла остаться версия новее той, с которой начали правку */
+    try{mergeCur()}catch(e){}
     return _save.call(this)}}
-  const refresh=async()=>{if(!tgReady)return start();try{if(await pull()){_ls();freshCur();renderHist()}}catch(e){}if(syncFailed)tgSync()};
+  const refresh=async()=>{if(!tgReady)return start();try{if(await pull()){_ls();freshCur();renderHist()}}catch(e){}tgSync()};
   try{TG.onEvent('activated',()=>{refresh();try{renderHist()}catch(e){}})}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
   let startT=null;
@@ -2531,7 +2602,7 @@ if(TG&&CS&&TG.initData){
         const j=await (await api('/api/upload',{method:'POST',body:fd})).json();
         const rec={fid:j.fid,tfid:j.tfid||'',mid:j.mid,kind,name:String(f.name||'').slice(0,80),size:f.size};
         if(cur===target){st={...st,files:[...filesOf(),rec]};save()}
-        await setMeta(target,it=>({st:{...it.st,files:[...(Array.isArray(it.st&&it.st.files)?it.st.files.filter(x=>x&&x.fid):[]),rec]}}),'');
+        await setMeta(target,it=>({st:{...it.st,files:[...(Array.isArray(it.st&&it.st.files)?it.st.files.filter(x=>x&&x.fid):[]),rec]}}),'');baseFile(target,rec);
         okN++;if(cur===target)drawFiles();
       }catch(e){say(errText(e)+(okN?` Загружено и сохранено: ${okN}.`:''));return}
     }
@@ -2742,20 +2813,28 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=4"></script>
+<script src="i18n.js?v=5"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
 const SRC=window.REALTO_I18N||{LANGS:[['ru','Русский']],RX:[],DICT:{}};const CODES=SRC.LANGS.map(x=>x[0]);
 const D={};for(const c of CODES)D[c]={};for(const [k,v] of Object.entries(SRC.DICT))for(const c in v)if(D[c])D[c][k]=v[c];
-const RX=SRC.RX;
+const RX=SRC.RX,WD=SRC.WORDS||{};
+/* фразы с подстановками: «Отмечено: {1}, сегодня.» */
+const TP=Object.keys(SRC.DICT).filter(k=>/\{\d\}/.test(k)).sort((a,b)=>b.replace(/\{\d\}/g,'').length-a.replace(/\{\d\}/g,'').length).map(k=>{const ids=[];const re=k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{(\d)\}/g,(m,n)=>{ids.push(n);return '((?:(?![.!?…]\\s+[А-ЯЁ«\\d]).)+?)'});return [new RegExp('^'+re+'$'),ids,k]});
+const word=x=>(WD[x]&&WD[x][L])||one(x);
+/* подставленное значение: слово, фраза или список через запятую */
+const arg=x=>{const v=word(x);if(v)return v;{const m=x.match(/^([^\p{L}\d]+ )(.+)$/u),w=m&&word(m[2]);if(w)return m[1]+w}for(const s of ['; ',', '])if(x.includes(s))return x.split(s).map(y=>word(y)||y).join(s);return x};
 const tg=window.Telegram&&Telegram.WebApp,lc=String((tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code)||navigator.language||'ru').slice(0,2);
 let L;try{L=localStorage.getItem('lg.lang')}catch(e){}if(!CODES.includes(L))L=CODES.includes(lc)&&lc!=='en'?lc:'ru';
 /* страница отправки в Safari: язык интерфейса приходит в ссылке, своей памяти у Safari нет */
 try{const h=location.hash||'';if(h.startsWith('#ad=')){const u=JSON.parse(decodeURIComponent(h.slice(4))).ui;if(CODES.includes(u))L=u}}catch(e){}
 window.__ui=L;
-const one=k=>{if(L==='ru'||!k||!D[L])return null;const v=D[L][k];if(v)return v;for(const [r,f] of RX){const m=k.match(r);if(m&&f[L])return f[L](m)}return null};
-const T=k=>{const s=String(k).trim();let v=one(s);if(v)return v;if(s.includes(' · ')){const p=s.split(' · ');const q=p.map(x=>one(x)||x);if(q.some((x,i)=>x!==p[i]))return q.join(' · ')}return null};
+const one=k=>{if(L==='ru'||!k||!D[L])return null;const v=D[L][k];if(v)return v;for(const [r,f] of RX){const m=k.match(r);if(m&&f[L])return f[L](m)}
+  for(const [r,ids,key] of TP){const m=D[L][key]&&k.match(r);if(m)return D[L][key].replace(/\{(\d)\}/g,(x,n)=>arg(m[ids.indexOf(n)+1])).replace(/м²/g,L==='ky'?'м²':'m²')}return null};
+/* несколько предложений подряд: переводим, только если известны все */
+const many=s=>{const p=s.split(/(?<=[.!?…])\s+/);if(p.length<2||p.length>12)return null;const o=[];for(let i=0;i<p.length;){let j=p.length,v=null;for(;j>i&&!v;j--)v=one(p.slice(i,j).join(' '));if(!v)return null;o.push(v);i=j+1}return o.join(L==='zh'?'':' ')};
+const T=k=>{const s=String(k).trim();let v=one(s);if(v)return v;if(s.includes(' · ')){const p=s.split(' · ');const q=p.map(x=>one(x)||x);if(q.some((x,i)=>x!==p[i]))return q.join(' · ')}return many(s)};
 window.t=k=>T(k)||k;
 const EX='script,style,textarea,#vowner p,#vowner a,#vnote,#vdocs,#vextra,#vtags,#vphones,#hl,.today ul,#vtitle,#vsub,#vprice,#vnum,.vgal,#vshl,#vdealv,datalist,#ldist,.otext,pre,[data-noi18n]';
 const OR=new WeakMap();
