@@ -109,10 +109,10 @@ export async function film(D,key,photos){const M=MONTAGES[key],beat=60/M.bpm,n=M
     if(lt>=T)for(const [k,v] of imgs)if(!sc.slice(i).some(q=>q.img===k)){imgs.delete(k);v.then(b=>b&&b.close&&b.close()).catch(()=>{})}},
     end(){for(const v of imgs.values())v.then(b=>b&&b.close&&b.close()).catch(()=>{});imgs.clear();live.clear()}}}
 export async function supported(){try{return typeof VideoEncoder==='function'&&await canEncodeVideo('avc',{width:W,height:H,bitrate:BITRATE})}catch(e){return false}}
-/* photos — функции, каждая отдаёт ImageBitmap; stop() — прервать */
-export async function render(D,key,photos,{music,onProgress,stop}={}){const P=await film(D,key,photos),[c,g]=cv(W,H);let o=null;
+/* photos — функции, каждая отдаёт ImageBitmap; stop() — прервать; max — предел размера файла в байтах */
+export async function render(D,key,photos,{music,onProgress,stop,max=0}={}){const P=await film(D,key,photos),[c,g]=cv(W,H);let o=null;
   try{o=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget()});
-    const v=new CanvasSource(c,{codec:'avc',bitrate:BITRATE,keyFrameInterval:2});o.addVideoTrack(v,{frameRate:FPS});
+    const v=new CanvasSource(c,{codec:'avc',bitrate:max?Math.min(BITRATE,Math.floor(max*7.2/P.dur)-130000):BITRATE,keyFrameInterval:2});o.addVideoTrack(v,{frameRate:FPS});
     let a=null,tr=null;if(music){tr=await new Input({source:new BlobSource(music),formats:[MP4]}).getPrimaryAudioTrack();a=new EncodedAudioPacketSource('aac');o.addAudioTrack(a)}
     await o.start();
     if(a){const meta={decoderConfig:await tr.getDecoderConfig()};for await(const p of new EncodedPacketSink(tr).packets()){if(p.timestamp+p.duration>P.dur)break;if(p.timestamp>=0)await a.add(p,meta)}a.close()}

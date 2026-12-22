@@ -141,6 +141,8 @@ async function handle(req, env, url, json, cors) {
         out.append('chat_id', chat);
         out.append('disable_notification', 'true');
         if (caption) out.append('caption', caption);
+        // иначе Телеграм может превратить ролик в видео и сжать его
+        if (as === 'document' && /^video\//.test(file.type || '')) out.append('disable_content_type_detection', 'true');
         out.append(as, file, file.name || (as === 'photo' ? 'photo.jpg' : 'file'));
         return tg(as === 'photo' ? 'sendPhoto' : 'sendDocument', out);
       };
@@ -158,6 +160,7 @@ async function handle(req, env, url, json, cors) {
         fid = m.document.file_id;
         tfid = (m.document.thumbnail || m.document.thumb || {}).file_id || '';
       }
+      else if (m.video || m.animation) fid = (m.video || m.animation).file_id;
       if (!fid) return json({ ok: false, error: 'telegram', detail: 'no file in reply' }, 502);
       return json({ ok: true, fid, tfid, mid: m.message_id });
     }
