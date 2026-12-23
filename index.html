@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Realto</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+/* Версия приложения: менять при каждой выкладке. Телеграм держит старую страницу в памяти, поэтому при запуске сверяемся с сайтом */
+window.APPV='2026.12.23-3';
+(async()=>{
+  if(!/^https?:$/.test(location.protocol)||/^#ad=/.test(location.hash))return;
+  const t0=Date.now();let used=false;const u=()=>{used=true};
+  for(const e of ['pointerdown','keydown','input'])addEventListener(e,u,{once:true,capture:true});
+  try{
+    const r=await fetch(location.pathname+location.search,{cache:'reload'});if(!r.ok)return;
+    const m=(await r.text()).match(/window\.APPV='([\w.-]+)'/);if(!m||m[1]===window.APPV)return;
+    let was='';try{was=sessionStorage.getItem('lg.upd')||''}catch(e){return}
+    if(was===m[1]||used||Date.now()-t0>8000)return; /* уже работают или уже пробовали: новая версия откроется в следующий раз */
+    sessionStorage.setItem('lg.upd',m[1]);location.reload();
+  }catch(e){}
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@500;700;800&family=Prata&family=PT+Mono&family=Playfair+Display:wght@700&family=Nunito:wght@800;900&family=Fraunces:ital,opsz,wght@1,9..144,600;1,9..144,700&display=swap" rel="stylesheet">
 <style>
@@ -2038,7 +2054,7 @@ async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true
     if(stm){$('#igN').textContent=r.fail?NOPH:r.miss?'Выбранное фото не загрузилось, на картинке другое. Попробуйте ещё раз.':(r.photos?'Готово: фото объекта, цена, параметры и кодовое слово уже на картинке.':'Фото у объекта нет, поэтому фон однотонный. Добавьте фото во вкладке «Данные».')+(fileShareOK0?' В меню выберите WhatsApp, затем «Мой статус».':'');
       $('#igGo').disabled=!r.files.length;$('#igSt').disabled=!r.files.length;$('#igGo').textContent=fileShareOK0||(window.__hasApi&&window.__hasApi()&&window.__statusUp)?'В статус WhatsApp':'Сохранить картинку';return}
     const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+(igFmt==='post'?'. Подпись к посту скопируется сама.':'.');if(r.fail)$('#igN').textContent=NOPH;else if(r.miss)$('#igN').textContent='Выбранное фото не загрузилось, на обложке другое. Попробуйте ещё раз.';
-    $('#igGo').disabled=false;$('#igGo').textContent=fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
+    $('#igGo').disabled=false;/* айфон не всегда сообщает, что меню закрыли, поэтому кнопка видна сразу */$('#igOne').hidden=!(IOSD&&fileShareOK0&&n>1);$('#igGo').textContent=fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
   catch(e){if(tok===igTok)$('#igN').textContent='Не получилось нарисовать картинки. Попробуйте ещё раз.'}}
 let igPrevFmt='post';
 $('#vIg').onclick=()=>{if(!cur)return;if(igFmt==='status')igFmt=igPrevFmt;igShow()};
@@ -2065,7 +2081,7 @@ $('#igGo').onclick=async()=>{const say=m=>$('#igN').textContent=m;
     say('Нажмите на картинку и удерживайте, чтобы сохранить её, затем выложите в статус из галереи.');return}
   const story=igFmt==='story',cap=igCaption(),ok=!story&&copySync(cap);
   if(igOpenChat&&window.__botName){igOpenChat=false;try{Telegram.WebApp.openTelegramLink('https://t.me/'+window.__botName)}catch(e){}return}
-  if(fileShareOK0){try{await navigator.share(filesOnly(igFiles,{text:cap}));say(ok?'Описание скопировано. В Instagram зажмите поле подписи и нажмите «Вставить».':'Отправлено.')}catch(e){const one=IOSD&&e&&e.name==='AbortError'&&igFiles.length>1;if(one)$('#igOne').hidden=false;say(one?'Если в меню не было Instagram, нажмите «Только обложку».':e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
+  if(fileShareOK0){try{await navigator.share(filesOnly(igFiles,{text:cap}));say(ok?'Описание скопировано. В Instagram зажмите поле подписи и нажмите «Вставить».':'Отправлено.')}catch(e){const one=IOSD&&e&&e.name==='AbortError'&&igFiles.length>1;say(one?'Если в меню не было Instagram, нажмите «Только обложку».':e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
   if(window.__hasApi&&window.__hasApi()&&window.__igToBot){const b=$('#igGo');b.disabled=true;b.textContent='Отправляю…';const tok=igTok;
     try{const n=await window.__igToBot(igFiles,cap);if(tok!==igTok)return;say(`Готово: ${n} ${pl(n,'картинка','картинки','картинок')} в чате с ботом. Сохраните их в «Фото» и выложите в Instagram.`+(ok?' Подпись к посту скопирована.':''));if(window.__botName){igOpenChat=true;b.textContent='Открыть чат с ботом →'}else b.textContent='Прислать в чат с ботом'}
     catch(e){if(tok!==igTok)return;say(window.__errText?window.__errText(e):'Не получилось отправить.');b.textContent='Прислать в чат с ботом'}finally{if(tok===igTok)b.disabled=false}return}
@@ -3109,9 +3125,9 @@ if(TG&&CS&&TG.initData){
   /* Настройка сервера: внизу экрана «Объекты» */
   const set=document.createElement('details');set.className='tool';set.id='fset';
   const uid=(TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id)||'';
-  set.innerHTML='<summary>⚙ Настройки</summary><div id="setFile"><p class="note"><b>Копия базы в файл.</b></p></div><details class="adm"><summary>Для администратора</summary><p class="note"><b>Сервер для фото и документов.</b> Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p></details>';
+  set.innerHTML='<summary>⚙ Настройки</summary><div id="setFile"><p class="note"><b>Копия базы в файл.</b></p></div><details class="adm"><summary>Для администратора</summary><p class="note"><b>Сервер для фото и документов.</b> Ваш Telegram ID для настройки сервера: <b id="myid"></b></p><label>Адрес сервера<input id="apiurl" placeholder="https://listing-generator.xxx.workers.dev" inputmode="url" autocomplete="off"></label><div class="acts"><button type="button" id="apisave">Сохранить и проверить</button></div><p class="note" id="apinote"></p></details><p class="note" id="appv"></p>';
   ($('#homeMore')||$('#hist')).append(set);{const sf=$('#setFile');sf.append($('#hfile'),$('#hfilen'))}$('#myid').textContent=String(uid||'не видно, откройте через бота');
-  $('#apiurl').value=API;
+  $('#apiurl').value=API;$('#appv').textContent='Версия '+window.APPV;
   /* Подпись в объявлениях: задаётся один раз, общая для всех объектов */
   {const box=document.createElement('div');box.innerHTML='<label style="margin-top:12px">Подпись в объявлениях<input id="sigIn" maxlength="120" autocomplete="off" placeholder="Айнура · АН «Этажи» · 0555 000 000"></label><p class="note" id="sigN">Ставится в конец текстов для Instagram, WhatsApp и Телеграма и в отчёт собственнику.</p>';
    set.querySelector('summary').after(box);
@@ -3281,7 +3297,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=19"></script>
+<script src="i18n.js?v=20"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
