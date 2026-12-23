@@ -420,7 +420,7 @@ async function remind(env, force) {
   const dm = t => { const d = new Date(t + TZ); return String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
   const td = [];
   for (const it of v.items || []) {
-    for (const t of it.sv || []) if (t >= dayEnd - DAY && t < dayEnd) td.push([t, it.n, `• ${hm(t) === '12:00' ? 'сегодня' : 'в ' + hm(t)}: показ № ${it.n} ${ttl(it)}`]);
+    for (const t of it.sv || []) if (t >= dayEnd - DAY && t < dayEnd) td.push([t, it.n, `• ${hm(t) === '12:00' && t % 60000 < 30000 ? 'сегодня' : 'в ' + hm(t)}: показ № ${it.n} ${ttl(it)}`]);
     if (it.deal && it.deal >= dayEnd - DAY && it.deal < dayEnd) td.push([it.deal, it.n, `• сегодня сделка: № ${it.n} ${ttl(it)}`]);
     else if (it.deal && it.deal < dayEnd - DAY && it.status === 'deposit' && now - it.deal < 30 * DAY) td.push([0, it.n, `• сделка была назначена на ${dm(it.deal)}, объект всё ещё на задатке: № ${it.n} ${ttl(it)}`]);
   }
