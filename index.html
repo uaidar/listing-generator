@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 /* Версия приложения: менять при каждой выкладке. Телеграм держит старую страницу в памяти, поэтому при запуске сверяемся с сайтом */
-window.APPV='2026.12.23-4';
+window.APPV='2026.12.23-5';
 (async()=>{
   if(!/^https?:$/.test(location.protocol)||/^#ad=/.test(location.hash))return;
   const t0=Date.now();let used=false;const u=()=>{used=true};
@@ -2044,19 +2044,21 @@ function igDrawPick(){const l=igList(),id=igCoverId(l),bx=$('#igPick');$('#igPic
 /* На iPhone Instagram пропадает из меню «Поделиться», если рядом с файлами передан текст: он принимает только фото и видео. Поэтому там отдаём одни файлы, а текст копируем */
 const IOSD=(()=>{try{const w=window.Telegram&&window.Telegram.WebApp;return !!w&&w.platform==='ios'||/iPhone|iPad|iPod/.test(navigator.userAgent)}catch(e){return false}})(),filesOnly=(files,more)=>IOSD?{files}:{files,...more};
 /* Проверено на айфоне: одну картинку Instagram из меню берёт, а при нескольких его в меню нет. Поэтому несколько сохраняем в «Фото» разом, обложка последней: в галерее она окажется первой */
-const igSave=()=>IOSD&&fileShareOK0&&igFmt!=='status'&&igFiles.length>1;
+let igAcc=null,igLink='',igBusy=false;const igDirect=()=>!!(igAcc&&igAcc.connected&&igFmt==='post'&&igFiles.length);
+const igSave=()=>!igDirect()&&IOSD&&fileShareOK0&&igFmt!=='status'&&igFiles.length>1;
 let igTok=0;const NOPH='Фото не загрузились. Проверьте интернет и попробуйте ещё раз.';
 async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true;const tok=++igTok;
   for(const b of $$('#igFmt button'))b.setAttribute('aria-pressed',b.dataset.v===igFmt);for(const b of $$('#igTh button'))b.setAttribute('aria-pressed',b.dataset.v===igTheme);for(const b of $$('#igBn button'))b.setAttribute('aria-pressed',!!b.dataset.v===igBun);
   const stm=igFmt==='status';v.classList.toggle('st',stm);$('#igv .igtop b').textContent=stm?'Картинка в статус':'Картинки для Instagram';$('#igSt').hidden=!(stm&&window.__storyOK&&window.__storyOK());$('#igSt').disabled=true;
   igDrawPick();$('#igCap').hidden=igFmt!=='post';if(igFmt==='post')$('#igCapT').textContent=igCaption();igOpenChat=false;
-  const pv=$('#igPrev');pv.textContent='';$('#igN').textContent='Рисую…';$('#igGo').disabled=true;$('#igOne').hidden=true;
+  const pv=$('#igPrev');pv.textContent='';$('#igN').textContent='Рисую…';$('#igGo').disabled=true;$('#igOne').hidden=true;igLink='';
+  if(!(igAcc&&igAcc.connected)&&window.__hasApi&&window.__hasApi()&&window.__igStatus)igAcc=await Promise.race([window.__igStatus().catch(()=>null),new Promise(q=>setTimeout(q,4000,null))]);if(tok!==igTok)return;
   try{const r=await igRender(tok);if(tok!==igTok)return;igFiles=r.files;for(const u of igUrls)URL.revokeObjectURL(u);igUrls=r.files.map(f=>URL.createObjectURL(f));
     for(const u of igUrls){const im=document.createElement('img');im.src=u;im.alt='';im.className=igFmt;pv.append(im)}
     if(stm){$('#igN').textContent=r.fail?NOPH:r.miss?'Выбранное фото не загрузилось, на картинке другое. Попробуйте ещё раз.':(r.photos?'Готово: фото объекта, цена, параметры и кодовое слово уже на картинке.':'Фото у объекта нет, поэтому фон однотонный. Добавьте фото во вкладке «Данные».')+(fileShareOK0?' В меню выберите WhatsApp, затем «Мой статус».':'');
       $('#igGo').disabled=!r.files.length;$('#igSt').disabled=!r.files.length;$('#igGo').textContent=fileShareOK0||(window.__hasApi&&window.__hasApi()&&window.__statusUp)?'В статус WhatsApp':'Сохранить картинку';return}
     const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+(igFmt==='post'?'. Подпись к посту скопируется сама.':'.');if(r.fail)$('#igN').textContent=NOPH;else if(r.miss)$('#igN').textContent='Выбранное фото не загрузилось, на обложке другое. Попробуйте ещё раз.';
-    $('#igGo').disabled=false;/* айфон не всегда сообщает, что меню закрыли, поэтому кнопка видна сразу */$('#igOne').hidden=!igSave();if(igSave()&&!r.fail&&!r.miss)$('#igN').textContent=`Нажмите кнопку и в меню выберите «Сохранить изображения (${n})».`;$('#igGo').textContent=igSave()?'Сохранить все картинки':fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
+    $('#igGo').disabled=false;/* айфон не всегда сообщает, что меню закрыли, поэтому кнопка видна сразу */$('#igOne').hidden=!igSave();if(igSave()&&!r.fail&&!r.miss)$('#igN').textContent=`Нажмите кнопку и в меню выберите «Сохранить изображения (${n})».`;if(igDirect()&&!r.fail&&!r.miss)$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}. Пост с описанием выйдет в @${igAcc.name}.`;$('#igGo').textContent=igDirect()?'Опубликовать в Instagram':igSave()?'Сохранить все картинки':fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
   catch(e){if(tok===igTok)$('#igN').textContent='Не получилось нарисовать картинки. Попробуйте ещё раз.'}}
 let igPrevFmt='post';
 $('#vIg').onclick=()=>{if(!cur)return;if(igFmt==='status')igFmt=igPrevFmt;igShow()};
@@ -2081,6 +2083,10 @@ $('#igGo').onclick=async()=>{const say=m=>$('#igN').textContent=m;
       try{const at=Date.now(),u=await igPrep(f);if(Date.now()-at>8000){say(IGAGAIN);return}TG.openLink(handoffURL({go:1,tx:'',app:'st',ph:{api:u.api,links:[u.link]}}));say('Открываю страницу: там нажмите «Выложить», выберите WhatsApp, затем «Мой статус».')}
       catch(e){say(window.__errText?window.__errText(e):'Не получилось подготовить картинку.')}finally{b.disabled=false;b.textContent='В статус WhatsApp'}return}
     say('Нажмите на картинку и удерживайте, чтобы сохранить её, затем выложите в статус из галереи.');return}
+  if(igDirect()){if(igBusy)return;const b=$('#igGo'),tok=igTok;if(igLink){try{TG.openLink(igLink)}catch(e){}return}
+    igBusy=true;b.disabled=true;b.textContent='Публикую…';const here=()=>tok===igTok;
+    try{igLink='';const l=await window.__igPublish(igFiles,igCaption(),m=>{if(here())say(m)});if(!here()){$('#st').textContent='Пост опубликован в Instagram.';return}igLink=l;say('Пост опубликован в Instagram.');b.textContent=l?'Открыть пост':'Опубликовано';b.disabled=!l}
+    catch(e){const t=window.__errText(e);if(!here()){$('#st').textContent=t;return}if(e&&['ig_reconnect','ig_perm'].includes(e.message))igAcc=null;say(t+(e&&e.message==='ig_error'&&e.info&&e.info.detail?' ('+e.info.detail+')':''));b.textContent='Опубликовать в Instagram';b.disabled=false}finally{igBusy=false}return}
   const story=igFmt==='story',cap=igCaption(),ok=!story&&copySync(cap);
   if(igOpenChat&&window.__botName){igOpenChat=false;try{Telegram.WebApp.openTelegramLink('https://t.me/'+window.__botName)}catch(e){}return}
   if(igSave()){try{await navigator.share({files:[...igFiles].reverse()});say('Если сохранили, откройте Instagram, нажмите «+» и отметьте картинки по порядку, начиная с обложки.'+(ok?' Описание уже скопировано, вставьте его в подпись.':''))}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
@@ -2986,7 +2992,7 @@ if(TG&&CS&&TG.initData){
     if(m==='not_owner')return `Сервер настроен на другой Telegram ID. Ваш ID: ${e.info.your_id}. Его нужно вписать в OWNER_ID в Cloudflare.`;
     if(m==='telegram'&&/chat not found|blocked|forbidden|initiate/i.test(d))return 'Бот не может вам написать. Откройте чат с ботом, нажмите «Старт» и повторите.';
     if(m==='http404'||m==='not_found')return 'Адрес сервера неверный. Проверьте его в «⚙ Настройки» на главном экране.';
-    return ({noapi:'Сервер для фото ещё не подключён.',not_configured:'Сервер не настроен: в Cloudflare не заданы токен бота и ID владельца.',bad_init:'Телеграм не подтвердил вход. Закройте и снова откройте бота.',too_big:'Файл больше 20 МБ.',yt_not_configured:'Публикация на YouTube ещё не настроена на сервере.',yt_not_connected:'Сначала подключите канал YouTube.',yt_reconnect:'Google закрыл доступ к каналу. Подключите канал ещё раз.',yt_limit:'YouTube больше не принимает ролики сегодня. Попробуйте завтра.',yt_no_channel:'У этого аккаунта Google нет канала YouTube.',yt_google:'YouTube не принял ролик. Попробуйте ещё раз.',yt_retry:'YouTube сейчас не отвечает. Попробуйте ещё раз.',yt_expired:'Загрузка прервалась. Нажмите «Опубликовать» ещё раз.',bad_video:'Ролик не подошёл для загрузки. Соберите его заново.',telegram:'Телеграм не принял файл.'})[m]||'Нет связи с сервером для фото. Проверьте интернет.'};
+    return ({noapi:'Сервер для фото ещё не подключён.',not_configured:'Сервер не настроен: в Cloudflare не заданы токен бота и ID владельца.',bad_init:'Телеграм не подтвердил вход. Закройте и снова откройте бота.',too_big:'Файл больше 20 МБ.',yt_not_configured:'Публикация на YouTube ещё не настроена на сервере.',yt_not_connected:'Сначала подключите канал YouTube.',yt_reconnect:'Google закрыл доступ к каналу. Подключите канал ещё раз.',yt_limit:'YouTube больше не принимает ролики сегодня. Попробуйте завтра.',yt_no_channel:'У этого аккаунта Google нет канала YouTube.',yt_google:'YouTube не принял ролик. Попробуйте ещё раз.',yt_retry:'YouTube сейчас не отвечает. Попробуйте ещё раз.',yt_expired:'Загрузка прервалась. Нажмите «Опубликовать» ещё раз.',bad_video:'Ролик не подошёл для загрузки. Соберите его заново.',ig_not_configured:'Публикация в Instagram ещё не настроена на сервере.',ig_reconnect:'Instagram закрыл доступ. Нужен новый ключ в Cloudflare.',ig_perm:'У ключа Instagram нет разрешения на публикацию.',ig_limit:'Instagram больше не принимает посты сегодня. Попробуйте завтра.',ig_retry:'Instagram сейчас не отвечает. Попробуйте ещё раз.',ig_error:'Instagram не принял картинки. Попробуйте ещё раз.',telegram:'Телеграм не принял файл.'})[m]||'Нет связи с сервером для фото. Проверьте интернет.'};
   function getF(fid,ms){if(!thumbs.has(fid)){const p=api('/api/file?f='+encodeURIComponent(fid),{ms}).then(r=>r.blob()).then(b=>({blob:b,url:URL.createObjectURL(b)}));thumbs.set(fid,p);p.catch(()=>setTimeout(()=>thumbs.delete(fid),5000))}return thumbs.get(fid)}
   const blobOf=(fid,ms)=>getF(fid,ms).then(x=>x.blob);
   const MIME={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',txt:'text/plain'};
@@ -3019,6 +3025,15 @@ if(TG&&CS&&TG.initData){
   window.__statusUp=async f=>{const fd=new FormData();fd.append('file',f,f.name);fd.append('kind','doc');const j=await (await api('/api/upload',{method:'POST',body:fd})).json();if(!j||!j.fid)throw new Error('upload');
     const s=await (await api('/api/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:[j.fid]})})).json();const l=s&&s.links&&s.links[0];if(!l)throw new Error('sign');
     const base=API.replace(/\/+$/,'');return {api:base,link:l,url:`${base}/api/pub?f=${encodeURIComponent(l.f)}&e=${l.e}&s=${l.s}`}};
+  /* Карусель в Instagram через наш сервер: картинки без сжатия, черновик у Instagram, затем публикация. Временные файлы потом убираем */
+  const post=async(path,b={},ms)=>(await api(path,{method:'POST',ms,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
+  window.__igStatus=()=>post('/api/ig/status');
+  window.__igPublish=async(files,caption,step)=>{const up=[];
+    try{for(const f of files){step(`Загружаю картинки: ${up.length+1} из ${files.length}`);const fd=new FormData();fd.append('file',f,f.name);fd.append('kind','doc');const j=await (await api('/api/upload',{method:'POST',body:fd})).json();if(!j||!j.fid)throw new Error('upload');up.push(j)}
+      step('Instagram готовит пост…');const {id}=await post('/api/ig/start',{photos:up.map(x=>x.fid),caption},120000);
+      for(let n=0,bad=0;n<40;n++){let r=null;try{r=await post('/api/ig/finish',{id},60000)}catch(e){if(/^ig_(?!retry)|^bad_/.test(e&&e.message)||++bad>4)throw e}if(r&&r.done)return r.link||'';await new Promise(q=>setTimeout(q,3000))}
+      throw new Error('ig_retry')}
+    finally{for(const x of up)if(x.mid)post('/api/delete',{mid:x.mid}).catch(()=>{})}};
   window.__errText=errText;
   /* Запросы к YouTube через сервер: объект уходит как JSON, кусок видео — как есть, null — пустой запрос */
   window.__yt=async(path,body={})=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),180000);try{return await (await api('/api/yt/'+path,{method:'POST',signal:c.signal,...(body===null?{}:body instanceof Blob?{headers:{'Content-Type':'application/octet-stream'},body}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})})).json()}finally{clearTimeout(t)}};
@@ -3300,7 +3315,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=21"></script>
+<script src="i18n.js?v=22"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
