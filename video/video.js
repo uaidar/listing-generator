@@ -230,6 +230,9 @@ export const MONTAGES={dynamic:{f:dynamic,mus:'pop',max:8},cinema:{f:cinema,mus:
 /* bpm — темп, под который поставлен монтаж: с более быстрой мелодией сцены занимают больше долей, а не мелькают */
 for(const [k,b] of Object.entries({dynamic:110,cinema:84,host:112,guess:112,album:104,gloss:112,prime:90,detective:98,lift:108,chat:82,news:92,receipt:100,reasons:100}))MONTAGES[k].bpm=b;
 for(const [k,m] of Object.entries({detective:'funk',lift:'latino',chat:'coffee',news:'house',receipt:'afro',reasons:'trap',day:'sunny'}))MONTAGES[k].mus=m;
+/* Готовые картинки поста одним роликом: листаются в ритм мелодии. Не перечисляется среди монтажей: у него своя кнопка в «Картинках для Instagram» */
+function slides(D,n){return Array.from({length:n},(_,i)=>({b:i===1?8:i===n-1?6:4,img:i,tr:'slide',make:im=>(g,t,d)=>{const k=1+.03*cl(t/d);g.fillStyle='#111';g.fillRect(0,0,W,H);g.drawImage(im,W/2-W*k/2,H/2-H*k/2,W*k,H*k)}}))}
+Object.defineProperty(MONTAGES,'slides',{value:{f:slides,mus:'citypop',max:12,bpm:112}});
 const TR={cut:0,whip:.3,zoom:.28,slide:.4,flash:.3,fade:1.1,dip:1,page:.95,doors:1,strips:1.1};
 /* Переход: старый кадр a, новый b, доля e */
 function mixIn(g,kind,e,a,b){const k=io(e);
