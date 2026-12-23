@@ -1,6 +1,7 @@
 /* Ролик об объекте для Shorts, Reels и статусов: 1080x1920, H.264, собирается на телефоне из фото объекта.
-   Семь монтажей, склейки попадают в доли музыки. Данные (тексты, обложка, зайчик) передаёт index.html. */
+   Четырнадцать монтажей (ещё семь в more.js), склейки попадают в доли музыки. Данные (тексты, обложка, зайчик) передаёт index.html. */
 import {Output,Mp4OutputFormat,BufferTarget,CanvasSource,EncodedAudioPacketSource,EncodedPacketSink,Input,BlobSource,MP4,canEncodeVideo} from './mediabunny.js';
+import more from './more.js?v=1';
 const W=1080,H=1920,FPS=30,BITRATE=8e6;
 /* Справа и снизу у Shorts кнопки и подпись: текст держим выше LOW и левее SAFE */
 const LOW=1500,SAFE=W-150;
@@ -44,7 +45,7 @@ function finale(D,S,beat,big){const A=D.agent,X=72,w=W-144;
     let hh=44+(n?n.lh+8:0)+(r?r.lh*r.L.length+8:0)+(p?p.lh+16:0)+36;const [c,x]=cv(w,hh);rr(x,0,0,w,hh,44);x.fillStyle=S.card;x.fill();x.textBaseline='middle';let y=44;
     for(const [q,col,gap] of [[n,'#fff',8],[r,'rgba(255,255,255,.72)',8],[p,S.hi,16]])if(q){if(q===p)y+=10;x.font=q.f;x.fillStyle=col;q.L.forEach((l,i)=>x.fillText(l,50,y+q.lh*(i+.5)));y+=q.lh*q.L.length+gap}card=c}
   const cta=label(A.code?`Напишите «${A.code}»`+(A.phone?' в WhatsApp':''):'Напишите или позвоните',w,S.T,800,50,28,1,{ink:S.btnInk,bg:S.btn,pad:40,r:60});
-  const b=bunny(D,big||520),lay=[];let y=230;for(const [c,gap] of [[h1,6],[sub,34],[card,34],[cta,0]])if(c){lay.push([c,y]);y+=c.height+gap}
+  const b=S.b||bunny(D,big||520),lay=[];let y=230;for(const [c,gap] of [[h1,6],[sub,34],[card,34],[cta,0]])if(c){lay.push([c,y]);y+=c.height+gap}
   return (g,t)=>{g.fillStyle=S.bg;g.fillRect(0,0,W,H);lay.forEach(([c,Y],i)=>{const e=out3((t-.05-i*.13)/.4);const pulse=c===cta&&t>1.2?1+.03*Math.max(0,Math.sin((t-1.2)/beat*Math.PI)):1;put(g,c,X,Y+(1-e)*70,e,pulse,0,.5)});
     if(b){const e=out3((t-.2)/.5),Y=Math.min(H-150,Math.max(y+b.h+90,LOW+b.h*.3));b.draw(g,W/2-b.w/2,Y+(1-e)*500,{t:Math.max(0,t-.5),beat,amp:.07})}}}
 
@@ -52,13 +53,13 @@ function finale(D,S,beat,big){const A=D.agent,X=72,w=W-144;
    Всё важное внутри среднего квадрата (y 420–1500): так обрезает сетка профиля Instagram.
    o: F, up, ink, bg, on, tag, tagInk, badge, head, sub, price, say (реплика вместо плашки), over */
 const HOLD=1;
-function poster(D,im,s,beat,o){const p=shot(im,0,.5),b=bunny(D,o.h||400),low=shade([[0,.25],[.2,.05],[.36,.12],[.55,.62],[.78,.82],[1,.86]]),X=70,w=W-X*2,up=t=>o.up?String(t).toUpperCase():String(t),lay=[];
+function poster(D,im,s,beat,o){const p=shot(im,0,.5),b=o.b||bunny(D,o.h||400),deco=o.deco&&o.deco(im),low=shade([[0,.25],[.2,.05],[.36,.12],[.55,.62],[.78,.82],[1,.86]]),X=70,w=W-X*2,up=t=>o.up?String(t).toUpperCase():String(t),lay=[];
   const add=(c,gap)=>c&&lay.push([c,gap]),pw=b?w-b.w-30:w;
   if(o.badge)add(label(up(o.badge),w,o.T,800,48,30,1,{ink:o.tagInk,bg:o.tag,pad:28,r:o.r}),18);
   add(label(up(o.head),w,o.F,800,o.size||140,64,3,{ink:o.ink,glow:1}),4);if(o.sub)add(label(o.sub,w,o.T,700,54,34,1,{ink:o.ink,glow:1}),24);
   const plate=o.price&&label(o.price,pw,o.T,800,120,44,1,{ink:o.on,bg:o.bg,pad:36,r:o.r});
   const foot=1480,ph=Math.max(plate?plate.height:0,b?b.h*(plate?.8:1):0);let y=foot-ph-lay.reduce((q,[c,g])=>q+c.height+g,0);const at=lay.map(([c,g])=>{const q=Math.round(y);y+=c.height+g;return [c,q]});
-  return (g,t,d)=>{const m=Math.max(0,t-HOLD),out=o.fade?cl((s.d-t)/.45):1;p.draw(g,m/(d-HOLD),1.03);low(g);if(o.over)o.over(g,s.at+t);
+  return (g,t,d)=>{const m=Math.max(0,t-HOLD),out=o.fade?cl((s.d-t)/.45):1;p.draw(g,m/(d-HOLD),1.03);low(g);if(deco)deco(g);if(o.over)o.over(g,s.at+t);
     for(const [c,Y] of at)put(g,c,X-(c===at[at.length-1][0]?6:0),Y,out);if(plate)put(g,plate,X,foot-plate.height,out,1+.03*Math.max(0,Math.sin(m/beat*Math.PI)),0,.5);
     if(b&&!o.over)b.draw(g,W-X-b.w+10,foot,{t:m,beat,amp:.08})}}
 
@@ -195,7 +196,14 @@ function prime(D,n,beat){const BG='#f3f1ec',INK='#12323a',LT='#fff',low=shade([[
       if(P){y+=40;const hh=B.s*1.25;g.save();g.beginPath();g.rect(0,y,W,hh);g.clip();g.font=B.f;g.fillStyle=LT;g.textBaseline='middle';let X=76;[...P].forEach((ch,i)=>{const e=exo((t-.9-i*.05)/1.7);if(/\d/.test(ch)){g.textAlign='center';const M=X+ws[i]/2,at=(+ch+10)*e,lo=Math.floor(at),fr=at-lo;g.fillText(String(lo%10),M,y+hh/2-fr*hh);g.fillText(String((lo+1)%10),M,y+hh/2+(1-fr)*hh);g.textAlign='left'}else g.fillText(ch,X,y+hh/2+(1-e)*hh);X+=ws[i]});g.restore()}}}},
     {b:6,img:null,tr:'doors',make:()=>finale(D,S,beat*2,400)});return sc}
 
-export const MONTAGES={dynamic:{f:dynamic,bpm:110,max:8},cinema:{f:cinema,bpm:84,max:6},host:{f:host,bpm:100,max:7},guess:{f:guess,bpm:120,max:6},album:{f:album,bpm:92,max:8},gloss:{f:gloss,bpm:100,max:6,ft:[CO(400,60),ML(500,60),ML(800,60)]},prime:{f:prime,bpm:90,max:7,ft:[ML(500,60),ML(800,60)]}};
+/* Мелодии: F — длина такта в кадрах AAC (1024 отсчёта, 44,1 кГц). Такт равен целому числу кадров,
+   поэтому части мелодии стыкуются точно в долю. В файле 16 тактов и ещё один с концовкой */
+export const TRACKS={sunny:99,funk:94,neon:99,piano:123,lounge:89,jazz:103,bossa:92,premiere:115,lofi:126,tropic:96,alatoo:92,bunnymarch:89,spy:103,bigcity:112,party:86};
+const BARS=16,barLen=k=>TRACKS[k]*1024/44100;
+/* mus — мелодия, подобранная к монтажу */
+export const MONTAGES={dynamic:{f:dynamic,mus:'funk',max:8},cinema:{f:cinema,mus:'piano',max:6},host:{f:host,mus:'bunnymarch',max:7},guess:{f:guess,mus:'party',max:6},album:{f:album,mus:'sunny',max:8},gloss:{f:gloss,mus:'lounge',max:6,ft:[CO(400,60),ML(500,60),ML(800,60)]},prime:{f:prime,mus:'premiere',max:7,ft:[ML(500,60),ML(800,60)]},
+  ...more({W,H,LOW,SAFE,cl,out3,io,back,ex,exo,MO,PL,NU,FF,cv,rr,block,label,put,shot,shade,pane,finale,poster})};
+for(const [k,m] of Object.entries({detective:'spy',lift:'bossa',chat:'lofi',news:'bigcity',receipt:'jazz',reasons:'neon',day:'tropic'}))MONTAGES[k].mus=m;
 const TR={cut:0,whip:.3,zoom:.28,slide:.4,flash:.3,fade:1.1,page:.95,doors:1,strips:1.1};
 /* Переход: старый кадр a, новый b, доля e */
 function mixIn(g,kind,e,a,b){const k=io(e);
@@ -208,11 +216,12 @@ function mixIn(g,kind,e,a,b){const k=io(e);
   else if(kind==='flash'){b(g);g.fillStyle=`rgba(255,255,255,${.9*(1-out3(e))})`;g.fillRect(0,0,W,H)}
   else{const q=out3(e),y=kind==='slide';g.save();g.translate(y?0:-W*q,y?-H*q:0);a();g.restore();g.save();g.translate(y?0:W*(1-q),y?H*(1-q):0);b(g);g.restore()}}
 /* Сцены готовятся по одной и сразу освобождаются: у iPhone мало памяти под холсты */
-export async function film(D,key,photos){const M=MONTAGES[key];if(M.ft){const t=JSON.stringify([D.facts,D.head,D.where,D.price,D.badge,D.agent]);const T=t+t.toUpperCase()+'0123456789/·Приезжайте посмотреть Смотрите Хотите увидеть вживую?';await Promise.race([Promise.all(M.ft.map(f=>document.fonts.load(f,T))),new Promise(r=>setTimeout(r,4000))]).catch(()=>{})}
-  const beat=60/M.bpm,n=Math.min(photos.length,M.max),sc=M.f(D,Math.max(1,n),beat);let at=0;sc.forEach((s,i)=>{s.at=at;s.d=s.b*beat;at+=s.d;/* D — сколько сцена видна вместе с уходом: движение фото не замирает во время перехода */s.D=s.d+(sc[i+1]?TR[sc[i+1].tr||'cut']:0)});
+export async function film(D,key,photos,mus){const M=MONTAGES[key];if(!TRACKS[mus])mus=M.mus;if(M.ft){const t=JSON.stringify([D.facts,D.head,D.where,D.price,D.badge,D.agent]);const T=t+t.toUpperCase()+'0123456789/·№ ЧТО ВЫ ПОЛУЧАЕТЕ ИТОГО Улика Ваша остановка Приезжайте посмотреть Смотрите Хотите увидеть вживую?';await Promise.race([Promise.all(M.ft.map(f=>document.fonts.load(f,T))),new Promise(r=>setTimeout(r,4000))]).catch(()=>{})}
+  const beat=barLen(mus)/4,n=Math.min(photos.length,M.max),sc=M.f(D,Math.max(1,n),beat);let at=0;
+  /* целое число тактов: концовка мелодии приходится на финальный кадр */sc[sc.length-1].b+=(4-sc.reduce((q,s)=>q+s.b,0)%4)%4;sc.forEach((s,i)=>{s.at=at;s.d=s.b*beat;at+=s.d;/* D — сколько сцена видна вместе с уходом: движение фото не замирает во время перехода */s.D=s.d+(sc[i+1]?TR[sc[i+1].tr||'cut']:0)});
   const imgs=new Map(),live=new Map(),image=i=>{if(!imgs.has(i))imgs.set(i,photos[i]());return imgs.get(i)};
   const get=async i=>{if(!live.has(i)){const s=sc[i];live.set(i,s.make(s.img==null?null:await image(Math.min(s.img,Math.max(0,n-1))),s))}return live.get(i)};
-  return {dur:at,sc,async frame(g,t){let i=sc.length-1;while(i&&sc[i].at>t+1e-6)i--;const s=sc[i],lt=t-s.at,T=i?TR[s.tr||'cut']:0,b=await get(i);
+  return {dur:at,sc,mus,bars:Math.round(sc.reduce((q,s)=>q+s.b,0)/4),async frame(g,t){let i=sc.length-1;while(i&&sc[i].at>t+1e-6)i--;const s=sc[i],lt=t-s.at,T=i?TR[s.tr||'cut']:0,b=await get(i);
     if(T&&lt<T){const p=sc[i-1],a=await get(i-1);mixIn(g,s.tr,lt/T,x=>a(x||g,p.d+lt,p.D),x=>b(x,lt,s.D))}else b(g,lt,s.D);
     if(lt>=T)for(const k of live.keys())if(k<i)live.delete(k);
     /* снимок больше не нужен ни одной сцене — закрываем */
@@ -220,12 +229,16 @@ export async function film(D,key,photos){const M=MONTAGES[key];if(M.ft){const t=
     end(){for(const v of imgs.values())v.then(b=>b&&b.close&&b.close()).catch(()=>{});imgs.clear();live.clear()}}}
 export async function supported(){try{return typeof VideoEncoder==='function'&&await canEncodeVideo('avc',{width:W,height:H,bitrate:BITRATE})}catch(e){return false}}
 /* photos — функции, каждая отдаёт ImageBitmap; stop() — прервать; max — предел размера файла в байтах */
-export async function render(D,key,photos,{music,onProgress,stop,max=0}={}){const P=await film(D,key,photos),[c,g]=cv(W,H);let o=null;
+/* Какие такты мелодии звучат: начало, затем два последних такта и концовка. Так фраза всегда договорена */
+export function bars(n){const m=n-1,L=[];for(let i=0;i<m;i++)L.push(m>4&&m%8&&i>=m-2?BARS-(m-i):i%BARS);return [...L,BARS]}
+export async function render(D,key,photos,{track,music,onProgress,stop,max=0}={}){const P=await film(D,key,photos,track),[c,g]=cv(W,H);let o=null;
   try{o=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget()});
     const v=new CanvasSource(c,{codec:'avc',bitrate:max?Math.min(BITRATE,Math.floor(max*7.2/P.dur)-130000):BITRATE,keyFrameInterval:2});o.addVideoTrack(v,{frameRate:FPS});
     let a=null,tr=null;if(music){tr=await new Input({source:new BlobSource(music),formats:[MP4]}).getPrimaryAudioTrack();a=new EncodedAudioPacketSource('aac');o.addAudioTrack(a)}
     await o.start();
-    if(a){const meta={decoderConfig:await tr.getDecoderConfig()};for await(const p of new EncodedPacketSink(tr).packets()){if(p.timestamp+p.duration>P.dur)break;if(p.timestamp>=0)await a.add(p,meta)}a.close()}
+    if(a){const meta={decoderConfig:await tr.getDecoderConfig()},all=[],F=TRACKS[P.mus],d=1024/44100;for await(const p of new EncodedPacketSink(tr).packets())all.push(p);
+      /* первый пакет у AAC служебный (разгон кодека): пакет такта b стоит на месте b*F */
+      let k=0;for(const b of bars(P.bars))for(let i=0;i<F;i++){const p=all[b*F+i];if(p){await a.add(p.clone({timestamp:k*d,duration:d}),meta)}k++}a.close()}
     const n=Math.round(P.dur*FPS);for(let i=0;i<n;i++){if(stop&&stop())throw new Error('stopped');await P.frame(g,i/FPS);await v.add(i/FPS,1/FPS);if(i%10===0){onProgress&&onProgress(i/n);await new Promise(r=>setTimeout(r))}}
     await o.finalize();return new Blob([o.target.buffer],{type:'video/mp4'})}
   catch(e){try{o&&o.state==='started'&&await o.cancel()}catch(x){}throw e}
