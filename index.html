@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 /* Версия приложения: менять при каждой выкладке. Телеграм держит старую страницу в памяти, поэтому при запуске сверяемся с сайтом */
-window.APPV='2026.12.23-3';
+window.APPV='2026.12.23-4';
 (async()=>{
   if(!/^https?:$/.test(location.protocol)||/^#ad=/.test(location.hash))return;
   const t0=Date.now();let used=false;const u=()=>{used=true};
@@ -2043,6 +2043,8 @@ function igDrawPick(){const l=igList(),id=igCoverId(l),bx=$('#igPick');$('#igPic
   [...bx.children].forEach((b,i)=>b.setAttribute('aria-pressed',l[i].id===id))}
 /* На iPhone Instagram пропадает из меню «Поделиться», если рядом с файлами передан текст: он принимает только фото и видео. Поэтому там отдаём одни файлы, а текст копируем */
 const IOSD=(()=>{try{const w=window.Telegram&&window.Telegram.WebApp;return !!w&&w.platform==='ios'||/iPhone|iPad|iPod/.test(navigator.userAgent)}catch(e){return false}})(),filesOnly=(files,more)=>IOSD?{files}:{files,...more};
+/* Проверено на айфоне: одну картинку Instagram из меню берёт, а при нескольких его в меню нет. Поэтому несколько сохраняем в «Фото» разом, обложка последней: в галерее она окажется первой */
+const igSave=()=>IOSD&&fileShareOK0&&igFmt!=='status'&&igFiles.length>1;
 let igTok=0;const NOPH='Фото не загрузились. Проверьте интернет и попробуйте ещё раз.';
 async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true;const tok=++igTok;
   for(const b of $$('#igFmt button'))b.setAttribute('aria-pressed',b.dataset.v===igFmt);for(const b of $$('#igTh button'))b.setAttribute('aria-pressed',b.dataset.v===igTheme);for(const b of $$('#igBn button'))b.setAttribute('aria-pressed',!!b.dataset.v===igBun);
@@ -2054,7 +2056,7 @@ async function igShow(){const v=$('#igv');v.hidden=false;$('#toast').hidden=true
     if(stm){$('#igN').textContent=r.fail?NOPH:r.miss?'Выбранное фото не загрузилось, на картинке другое. Попробуйте ещё раз.':(r.photos?'Готово: фото объекта, цена, параметры и кодовое слово уже на картинке.':'Фото у объекта нет, поэтому фон однотонный. Добавьте фото во вкладке «Данные».')+(fileShareOK0?' В меню выберите WhatsApp, затем «Мой статус».':'');
       $('#igGo').disabled=!r.files.length;$('#igSt').disabled=!r.files.length;$('#igGo').textContent=fileShareOK0||(window.__hasApi&&window.__hasApi()&&window.__statusUp)?'В статус WhatsApp':'Сохранить картинку';return}
     const n=r.files.length;$('#igN').textContent=`Готово ${n} ${pl(n,'картинка','картинки','картинок')}`+(r.photos?'':'. Фото у объекта нет: добавьте их во вкладке «Данные», и обложка станет фотографией')+(igFmt==='post'?'. Подпись к посту скопируется сама.':'.');if(r.fail)$('#igN').textContent=NOPH;else if(r.miss)$('#igN').textContent='Выбранное фото не загрузилось, на обложке другое. Попробуйте ещё раз.';
-    $('#igGo').disabled=false;/* айфон не всегда сообщает, что меню закрыли, поэтому кнопка видна сразу */$('#igOne').hidden=!(IOSD&&fileShareOK0&&n>1);$('#igGo').textContent=fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
+    $('#igGo').disabled=false;/* айфон не всегда сообщает, что меню закрыли, поэтому кнопка видна сразу */$('#igOne').hidden=!igSave();if(igSave()&&!r.fail&&!r.miss)$('#igN').textContent=`Нажмите кнопку и в меню выберите «Сохранить изображения (${n})».`;$('#igGo').textContent=igSave()?'Сохранить все картинки':fileShareOK0?'Отправить в Instagram':(window.__hasApi&&window.__hasApi()?'Прислать в чат с ботом':'Сохранить картинки')}
   catch(e){if(tok===igTok)$('#igN').textContent='Не получилось нарисовать картинки. Попробуйте ещё раз.'}}
 let igPrevFmt='post';
 $('#vIg').onclick=()=>{if(!cur)return;if(igFmt==='status')igFmt=igPrevFmt;igShow()};
@@ -2081,7 +2083,8 @@ $('#igGo').onclick=async()=>{const say=m=>$('#igN').textContent=m;
     say('Нажмите на картинку и удерживайте, чтобы сохранить её, затем выложите в статус из галереи.');return}
   const story=igFmt==='story',cap=igCaption(),ok=!story&&copySync(cap);
   if(igOpenChat&&window.__botName){igOpenChat=false;try{Telegram.WebApp.openTelegramLink('https://t.me/'+window.__botName)}catch(e){}return}
-  if(fileShareOK0){try{await navigator.share(filesOnly(igFiles,{text:cap}));say(ok?'Описание скопировано. В Instagram зажмите поле подписи и нажмите «Вставить».':'Отправлено.')}catch(e){const one=IOSD&&e&&e.name==='AbortError'&&igFiles.length>1;say(one?'Если в меню не было Instagram, нажмите «Только обложку».':e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
+  if(igSave()){try{await navigator.share({files:[...igFiles].reverse()});say('Если сохранили, откройте Instagram, нажмите «+» и отметьте картинки по порядку, начиная с обложки.'+(ok?' Описание уже скопировано, вставьте его в подпись.':''))}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
+  if(fileShareOK0){try{await navigator.share(filesOnly(igFiles,{text:cap}));say(ok?'Описание скопировано. В Instagram зажмите поле подписи и нажмите «Вставить».':'Отправлено.')}catch(e){say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}return}
   if(window.__hasApi&&window.__hasApi()&&window.__igToBot){const b=$('#igGo');b.disabled=true;b.textContent='Отправляю…';const tok=igTok;
     try{const n=await window.__igToBot(igFiles,cap);if(tok!==igTok)return;say(`Готово: ${n} ${pl(n,'картинка','картинки','картинок')} в чате с ботом. Сохраните их в «Фото» и выложите в Instagram.`+(ok?' Подпись к посту скопирована.':''));if(window.__botName){igOpenChat=true;b.textContent='Открыть чат с ботом →'}else b.textContent='Прислать в чат с ботом'}
     catch(e){if(tok!==igTok)return;say(window.__errText?window.__errText(e):'Не получилось отправить.');b.textContent='Прислать в чат с ботом'}finally{if(tok===igTok)b.disabled=false}return}
@@ -3297,7 +3300,7 @@ if(TG&&CS&&TG.initData){
 
 }
 </script>
-<script src="i18n.js?v=20"></script>
+<script src="i18n.js?v=21"></script>
 <script>
 /* ===== Язык интерфейса: словарь в i18n.js ===== */
 (()=>{
