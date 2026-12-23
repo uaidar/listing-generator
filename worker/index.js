@@ -4,6 +4,8 @@
 //   OWNER_ID   — Telegram ID владельца (только он может загружать и смотреть файлы)
 //   CHANNEL_ID — необязательно: приватный канал для файлов; без него файлы идут в чат владельца с ботом
 //   YT_CLIENT_ID, YT_CLIENT_SECRET — необязательно: доступ Google для выкладки роликов на YouTube
+//   IG_TOKEN — необязательно: ключ Instagram для публикации каруселей; продлевается сам
+//   IG_USER_ID — нужен, только если ключ выдан через Facebook (начинается с EAA)
 import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = ['https://uaidar.github.io'];
 const DAY = 86400000;
@@ -34,6 +36,7 @@ const store = env => env.STORE ? env.STORE.get(env.STORE.idFromName('main')) : n
 
 export default {
   async scheduled(event, env, ctx) {
+    ctx.waitUntil(igAccess(env, store(env), true).catch(e => { if (e.message !== 'ig_not_configured') console.error('instagram refresh', e.message, e.detail || ''); }));
     ctx.waitUntil(remind(env).then(ok => { if (!ok) console.log('remind: nothing sent'); }).catch(e => console.error('remind failed', e)));
   },
   async fetch(req, env) {
@@ -231,6 +234,8 @@ async function handle(req, env, url, json, cors) {
 
     if (url.pathname.startsWith('/api/yt/') && req.method === 'POST') return ytHandle(req, env, url, json);
 
+    if (url.pathname.startsWith('/api/ig/') && req.method === 'POST') return igHandle(req, env, url, json);
+
     if (url.pathname === '/api/state' && req.method === 'POST') {
       const b = (await req.json().catch(() => null)) || {};
       const st = store(env); if (!st) return json({ ok: false, error: 'no_store' }, 501);
@@ -374,6 +379,87 @@ async function ytHandle(req, env, url, json) {
   } catch (e) {
     if (!(e instanceof YtError)) throw e;
     console.error('youtube', e.message, e.detail);
+    return json({ ok: false, error: e.message, detail: e.detail }, e.status);
+  }
+  return json({ ok: false, error: 'not_found' }, 404);
+}
+
+/* ===== Instagram: карусель напрямую через Meta, своим ключом владельца ===== */
+class IgError extends Error { constructor(code, status = 502, detail = '') { super(code); this.status = status; this.detail = detail; } }
+const igHost = t => /^IG/.test(t) ? 'https://graph.instagram.com/' : 'https://graph.facebook.com/';
+async function igCall(token, path, params = {}, method = 'GET') {
+  const q = new URLSearchParams({ ...params, access_token: token });
+  let r, j;
+  try {
+    r = method === 'GET' ? await fetch(igHost(token) + path + '?' + q) : await fetch(igHost(token) + path, { method, body: q });
+    j = await r.json();
+  } catch (e) { throw new IgError('ig_retry', 503, 'network'); }
+  if (r.ok && !j.error) return j;
+  const e = j.error || {}, sub = +e.error_subcode || 0;
+  const code = e.code === 190 ? 'ig_reconnect' : e.code === 10 || (e.code >= 200 && e.code < 300) ? 'ig_perm' : sub === 2207042 || e.code === 4 ? 'ig_limit' : e.is_transient || r.status >= 500 ? 'ig_retry' : 'ig_error';
+  // Текст ошибки Meta без адреса запроса: в адресе ключ
+  throw new IgError(code, code === 'ig_reconnect' ? 401 : code === 'ig_retry' ? 503 : 502, String(e.error_user_msg || e.message || r.status).slice(0, 300));
+}
+// Действующий ключ. Ключ Instagram живёт 60 дней: раз в неделю продлеваем и храним у себя. Новый ключ в Cloudflare заменяет сохранённый
+async function igAccess(env, st, daily) {
+  const src = String(env.IG_TOKEN || '').trim();
+  if (!src || !st) throw new IgError('ig_not_configured', 503);
+  const mark = await sign(src, 'ig');
+  let a = await st.getKey('ig');
+  if (!a || a.mark !== mark) { a = { mark, token: src, at: Date.now() }; await st.setKey('ig', a); }
+  if (/^IG/.test(a.token) && Date.now() - a.at > (daily ? 7 : 30) * DAY) {
+    try { const j = await igCall(a.token, 'refresh_access_token', { grant_type: 'ig_refresh_token' }); if (j.access_token) { a = { ...a, token: j.access_token, at: Date.now() }; await st.setKey('ig', a); } }
+    catch (e) { console.error('instagram refresh', e.message, e.detail); }
+  }
+  if (!a.id) {
+    const own = String(env.IG_USER_ID || '').trim();
+    if (!/^IG/.test(a.token) && !/^\d+$/.test(own)) throw new IgError('ig_perm', 409, 'IG_USER_ID');
+    const me = /^IG/.test(a.token) ? await igCall(a.token, 'me', { fields: 'user_id,username' }) : { ...(await igCall(a.token, own, { fields: 'username' })), user_id: own };
+    a = { ...a, id: String(me.user_id || me.id), name: String(me.username || '') };
+    await st.setKey('ig', a);
+  }
+  return a;
+}
+async function igHandle(req, env, url, json) {
+  const st = store(env), what = url.pathname.slice('/api/ig/'.length);
+  try {
+    if (what === 'status') {
+      if (!st || !env.IG_TOKEN) return json({ ok: true, configured: false, connected: false });
+      try { const a = await igAccess(env, st); return json({ ok: true, configured: true, connected: true, name: a.name }); }
+      catch (e) { if (!(e instanceof IgError)) throw e; console.error('instagram', e.message, e.detail); return json({ ok: true, configured: true, connected: false, error: e.message, detail: e.detail }); }
+    }
+    const b = (await req.json().catch(() => null)) || {};
+    /* Шаг 1: Instagram забирает картинки по временным ссылкам и складывает их в черновик поста. Ничего ещё не опубликовано */
+    if (what === 'start') {
+      const ids = (Array.isArray(b.photos) ? b.photos : []).filter(x => typeof x === 'string' && /^[\w-]{10,250}$/.test(x)).slice(0, 20);
+      const caption = [...String(b.caption || '')].slice(0, 2200).join('');
+      if (!ids.length) return json({ ok: false, error: 'empty' }, 400);
+      const a = await igAccess(env, st), exp = String(Math.floor(Date.now() / 1000) + 3600), links = [];
+      for (const f of ids) links.push(`${url.origin}/api/pub?${new URLSearchParams({ f, e: exp, s: await sign(env.BOT_TOKEN, f + '.' + exp) })}`);
+      const make = p => igCall(a.token, a.id + '/media', p, 'POST');
+      if (links.length === 1) return json({ ok: true, id: String((await make({ image_url: links[0], caption })).id) });
+      const kids = [];
+      for (const l of links) kids.push(String((await make({ image_url: l, is_carousel_item: 'true' })).id));
+      return json({ ok: true, id: String((await make({ media_type: 'CAROUSEL', children: kids.join(','), caption })).id) });
+    }
+    /* Шаг 2: публикация готового черновика. Повтор безопасен: уже опубликованный черновик второй раз не выходит */
+    if (what === 'finish') {
+      const id = String(b.id || ''); if (!/^\d{5,30}$/.test(id)) return json({ ok: false, error: 'bad_id' }, 400);
+      const a = await igAccess(env, st), done = await st.getKey('igDone');
+      if (done && done.id === id) return json({ ok: true, done: true, link: done.link });
+      const s = await igCall(a.token, id, { fields: 'status_code,status' });
+      if (s.status_code === 'IN_PROGRESS') return json({ ok: true, done: false });
+      if (s.status_code === 'PUBLISHED') return json({ ok: true, done: true, link: '' });
+      if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new IgError('ig_error', 502, String(s.status || s.status_code).slice(0, 300));
+      const m = await igCall(a.token, a.id + '/media_publish', { creation_id: id }, 'POST');
+      let link = '';
+      try { link = String((await igCall(a.token, String(m.id), { fields: 'permalink' })).permalink || ''); } catch (e) {}
+      await st.setKey('igDone', { id, link });
+      return json({ ok: true, done: true, link });
+    }
+  } catch (e) {
+    if (!(e instanceof IgError)) throw e;
+    console.error('instagram', e.message, e.detail);
     return json({ ok: false, error: e.message, detail: e.detail }, e.status);
   }
   return json({ ok: false, error: 'not_found' }, 404);
