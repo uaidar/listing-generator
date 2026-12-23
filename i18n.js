@@ -522,6 +522,7 @@ DICT: {
   "YouTube сейчас не отвечает. Попробуйте ещё раз.": {"en": "YouTube is not responding. Try again.", "ky": "YouTube азыр жооп бербей жатат. Кайра аракет кылыңыз.", "es": "YouTube no responde. Inténtalo de nuevo.", "zh": "YouTube 暂无响应，请重试。"},
   "Загрузка прервалась. Нажмите «Опубликовать» ещё раз.": {"en": "The upload was interrupted. Tap “Publish” again.", "ky": "Жүктөө үзүлдү. «Жарыялоо» баскычын дагы басыңыз.", "es": "La subida se interrumpió. Pulsa «Publicar» otra vez.", "zh": "上传中断，请再次点击“发布”。"},
   "Ролик не подошёл для загрузки. Соберите его заново.": {"en": "The video cannot be uploaded. Make it again.", "ky": "Ролик жүктөөгө жараган жок. Аны кайра түзүңүз.", "es": "El vídeo no se puede subir. Créalo de nuevo.", "zh": "视频无法上传，请重新生成。"},
+  "Компания": {"en": "Company", "ky": "Компания", "es": "Empresa", "zh": "公司"},
   "Название": {"en": "Title", "ky": "Аталышы", "es": "Título", "zh": "标题"},
   "Выберите, какой сделать": {"en": "Choose a style", "ky": "Кайсынысын жасайлы?", "es": "Elige el estilo", "zh": "选择风格"},
   "Ролик готов.": {"en": "The video is ready.", "ky": "Ролик даяр.", "es": "El vídeo está listo.", "zh": "视频已完成。"},

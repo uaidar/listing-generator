@@ -324,6 +324,26 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 .etabs{background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .etabs button[aria-pressed=true],.tabs button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);box-shadow:none}
 #sum .big{background:linear-gradient(180deg,var(--acc2),var(--acc));color:var(--acc-ink);border-radius:12px}
+/* ===== Ровные ряды: поля и кнопки одного ряда стоят на одной линии и одной высоты ===== */
+input,select{min-height:48px;text-overflow:ellipsis}
+.quick button,.ask button,.ask input{min-height:48px}.ask input{flex-basis:100px!important}#vdeal input#dlA{flex-basis:140px!important}
+/* подпись в две строки не сдвигает своё поле: поля прижаты к низу ряда */
+.grid>label:not([hidden]){display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+@media(min-width:520px){.g3 .w{grid-column:auto}}
+/* кнопки без «хвостов»: одинаковая ширина в ряду, последняя не остаётся одна */
+#type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:480px){#type{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#lang{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}#lang button{grid-column:span 2;padding:6px 4px}#lang button:nth-child(n+4){grid-column:span 3}
+.share{grid-template-columns:repeat(2,minmax(0,1fr))}.share #share{grid-column:1/-1}
+.tgmb #fActs{grid-template-columns:minmax(0,1fr)}
+#igFmt button,#igTh button,#igBn button,#ytB button,#ytP button{flex:1 1 0}
+#vdropf input{min-height:48px}.topbar select,.topbar button{min-height:44px}
+/* черта раздела не прилипает к последнему полю */
+#f section{margin-top:18px}#f section:first-child{margin-top:6px}div>label+.chips{margin-top:6px}
+/* ссылка-кнопка без тени и рамки, вровень с текстом над ней */
+button.link{background:none;box-shadow:none;padding:0}
+.shl li button{min-width:36px;min-height:36px}.shres{display:flex;gap:6px;margin:6px 0 0}.shres button{min-width:48px}
+body[data-screen=edit]{background:var(--bg)}.etabs{background:var(--bg)}
 </style>
 </head>
 <body>
@@ -401,7 +421,7 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <div class="seg" id="type" role="group" aria-label="Тип объекта">
 <button type="button" data-v="flat">Квартира</button><button type="button" data-v="house">Дом</button><button type="button" data-v="plot">Участок</button><button type="button" data-v="commercial">Помещение</button>
 </div>
-<div class="quick"><label>Быстрый ввод одной строкой<input id="quick" placeholder="2к 65м 5/9 Джал 82к евро ипотека" autocomplete="off" enterkeyhint="done"></label><button type="button" id="quickgo">Заполнить</button></div>
+<div class="quick"><label>Быстрый ввод одной строкой<input id="quick" placeholder="2к 65м 5/9 Джал 82к" autocomplete="off" enterkeyhint="done"></label><button type="button" id="quickgo">Заполнить</button></div>
 <p class="note" id="quicknote" hidden></p>
 <p class="note" id="formwarn" hidden style="color:var(--danger)"></p>
 <p class="note" id="ex">Сейчас в форме пример. Замените его данными своего объекта.</p>
@@ -420,8 +440,8 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <section>
 <h2>Где</h2>
 <div class="grid">
-<label>Район или микрорайон<input name="district" list="dl" placeholder="Например, Джал"></label>
-<label>Ориентир или пересечение<input name="landmark" placeholder="Ахунбаева / Токтоналиева"></label>
+<label class="w">Район или микрорайон<input name="district" list="dl" placeholder="Например, Джал"></label>
+<label class="w">Ориентир или пересечение<input name="landmark" placeholder="Ахунбаева / Токтоналиева"></label>
 <label class="w" data-for="flat house commercial">Жилой комплекс<input name="complex" list="cxl" placeholder="Только название, без «ЖК»"></label>
 <label class="w">Что рядом<input name="nearby" placeholder="школа, садик, остановка"></label>
 </div>
@@ -441,14 +461,14 @@ section>h2,#f h2{letter-spacing:.08em;text-transform:uppercase;font-size:13px!im
 <label data-for="flat house commercial">Этажей в доме<input name="floors" inputmode="numeric"></label>
 <label data-for="flat">Серия<select name="series"><option></option><option>104</option><option>105</option><option>106</option><option>107</option><option>Элитка</option><option>Индивидуальный проект</option><option>Хрущёвка</option><option>Сталинка</option><option>Малосемейка</option></select></label>
 <label data-for="flat house commercial">Год постройки<input name="year" inputmode="numeric"></label>
-<label data-for="flat house commercial">Застройщик<input name="developer" list="devl" placeholder="Строительная компания"></label>
+<label data-for="flat house commercial">Застройщик<input name="developer" list="devl" placeholder="Компания"></label>
 <label data-for="flat house commercial">Ремонт<select name="condition"><option></option><option>Евроремонт</option><option>Хороший ремонт</option><option>Средний ремонт</option><option>ПСО (под самоотделку)</option><option>Черновая отделка</option><option>Требует ремонта</option></select></label>
 <label data-for="flat house commercial">Отопление<select name="heating"><option></option><option>Центральное</option><option>Газовое</option><option>Автономное</option><option>Электрическое</option><option>Смешанное</option></select></label>
 <label data-for="plot">Свет<select name="power"><option value=""></option><option value="yes">Есть</option><option value="near">Рядом, можно подключить</option><option value="no">Нет</option></select></label>
 <label data-for="plot">Вода<select name="water"><option value=""></option><option value="yes">Есть</option><option value="near">Рядом, можно подключить</option><option value="no">Нет</option></select></label>
 <label data-for="plot">Газ<select name="gas"><option value=""></option><option value="yes">Есть</option><option value="near">Рядом, можно подключить</option><option value="no">Нет</option></select></label>
 <label data-for="plot">Назначение земли<select name="landuse"><option></option><option>ИЖС</option><option>Сельхозназначение</option><option>Коммерческое</option><option>Промышленное</option><option>Садоводство</option></select></label>
-<label>Документы<select name="docs"><option></option><option>Красная книга</option><option>ДДУ (договор долевого участия)</option><option>Договор купли-продажи</option><option>Документы в процессе оформления</option></select></label>
+<label id="docsL">Документы<select name="docs"><option></option><option>Красная книга</option><option>ДДУ (договор долевого участия)</option><option>Договор купли-продажи</option><option>Документы в процессе оформления</option></select></label>
 </div>
 <div data-for="flat house commercial" style="margin-top:12px">
 <label>Что есть</label>
@@ -1264,6 +1284,8 @@ function read(){
 function show(){
   for(const b of $$('#type button'))b.setAttribute('aria-pressed',b.dataset.v===st.type);
   for(const el of $$('[data-for]'))el.hidden=!el.dataset.for.split(' ').includes(st.type);
+  /* «Документы» во всю ширину, если иначе остались бы одни в ряду */
+  {const d=$('#docsL');d.classList.toggle('w',[...d.parentElement.children].filter(e=>e!==d&&!e.hidden).length%2===0)}
   for(const b of $$('.tabs button')){b.setAttribute('aria-pressed',b.dataset.t===tab);b.setAttribute('aria-selected',b.dataset.t===tab)}
   $('#ex').hidden=!st.example;
   const kv=KYT.includes(tab);$('#lang').hidden=!kv;
@@ -1608,7 +1630,7 @@ function drawAgenda(tb){
   const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
   const c=el('div','','today');c.id='agenda';const ul=el('ul');c.append(el('h3','Показы и сделки'),ul);
   for(const e of agAll?L:L.slice(0,5)){const li=el('li'),b=el('button'),ic=el('b',e.deal?'🤝':'👀'),sp=el('span',e.when+' · '+(e.deal?tt('сделка'):e.who||tt('показ')));b.type='button';ic.setAttribute('aria-hidden','true');
-    sp.append(el('small',['№ '+numOf(e.it),e.it.st&&e.it.st.district,shortTitle(e.it.st)].filter(Boolean).join(' · ')));
+    sp.append(el('small',['№ '+numOf(e.it),e.it.st&&e.it.st.district,shortTitle(e.it.st).replace(/ (?=м²)/g,'\u00a0')].filter(Boolean).join(' · ')));
     if(e.late)sp.append(el('small',tt(e.deal?'Отметьте продажу или перенесите дату':'Показ не отмечен'),'due'));
     b.append(ic,sp);b.onclick=()=>{openItem(e.it.id);if(cur===e.it.id&&document.body.dataset.screen==='view')requestAnimationFrame(()=>$(e.deal?'#vdealc':'#vshows').scrollIntoView({block:'center'}))};li.append(b);ul.append(li)}
   if(L.length>5&&!agAll){const m=el('button',tt('Показать все: '+L.length),'link');m.type='button';m.onclick=()=>{agAll=true;renderHome()};c.append(m)}
@@ -1629,8 +1651,9 @@ function renderHome(){
   const tb=$('#today')||(()=>{const x=document.createElement('div');x.id='today';$('#hstats').after(x);return x})();tb.textContent='';
   const row=(ul,it,sub,cls)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';
     const ic=document.createElement('b');ic.textContent=G.ICON[it.st?.type||'flat']||'🏠';ic.setAttribute('aria-hidden','true');
-    const sp=document.createElement('span');sp.textContent='№ '+numOf(it)+' · '+shortTitle(it.st)+(G.money(G.facts(it.st||{}))?' · '+G.money(G.facts(it.st||{})).replace(/ /g,'\u00a0'):'');
-    const sm=document.createElement('small');sm.textContent=sub;if(cls)sm.className=cls;sp.append(sm);b.append(ic,sp);b.onclick=()=>openItem(it.id);li.append(b);ul.append(li)};
+    const sp=document.createElement('span');sp.textContent='№ '+numOf(it)+' · '+shortTitle(it.st).replace(/ (?=м²)/g,'\u00a0');
+    const pr=G.money(G.facts(it.st||{})).replace(/ /g,'\u00a0'),sm=document.createElement('small');
+    if(cls){sm.className=cls;sm.textContent=sub;if(pr){const s=document.createElement('small');s.textContent=pr;sp.append(s)}}else sm.textContent=[pr,sub].filter(Boolean).join(' · ');sp.append(sm);b.append(ic,sp);b.onclick=()=>openItem(it.id);li.append(b);ul.append(li)};
   const block=(title,items,sub,cls)=>{if(!items.length)return;const c=document.createElement('div');c.className='today';const h=document.createElement('h3');h.textContent=title;const ul=document.createElement('ul');for(const it of items)row(ul,it,sub(it),cls);c.append(h,ul);tb.append(c)};
   const due=hist.filter(it=>dueOf(it)).sort((a,b)=>(a.updated||0)-(b.updated||0));
   drawAgenda(tb);
@@ -3169,7 +3192,7 @@ if(TG&&CS&&TG.initData){
   let wkDone=false;
   function weekly(){if(wkDone||!API||!tgReady||!hist.length)return;wkDone=true;
     cs('getItem','cfg_bk').then(v=>{if(Date.now()-(+v||0)>=7*86400000)backupNow(false)}).catch(()=>{})}
-  {const box=document.createElement('div');box.innerHTML='<p class="note"><b>Утренние напоминания.</b> В 9:00 бот пишет, какие объекты пора поднять, и напоминает о показах и сделках. Приходят, только если есть о чём.</p><div class="chips"><label><input type="checkbox" id="remOn" checked>Присылать напоминания</label></div><div class="acts"><button type="button" id="remTest">Прислать сейчас для проверки</button></div><p class="note"><b>Резервная копия.</b> Раз в неделю бот сам присылает файл со всей базой в ваш чат с ним.</p><div class="acts"><button type="button" id="bkNow">Сделать копию сейчас</button></div>';
+  {const box=document.createElement('div');box.innerHTML='<p class="note"><b>Утренние напоминания.</b> В 9:00 бот пишет, какие объекты пора поднять, и напоминает о показах и сделках. Приходят, только если есть о чём.</p><div class="chips" style="margin-top:8px"><label><input type="checkbox" id="remOn" checked>Присылать напоминания</label></div><div class="acts"><button type="button" id="remTest">Прислать сейчас для проверки</button></div><p class="note"><b>Резервная копия.</b> Раз в неделю бот сам присылает файл со всей базой в ваш чат с ним.</p><div class="acts"><button type="button" id="bkNow">Сделать копию сейчас</button></div>';
    $('#fset').append(box);
    const remUp=()=>{const v=remOff?'off':'on';try{localStorage.setItem('lg.remq',v)}catch(e){}cs('setItem','cfg_rem',v).then(()=>{if(localStorage.getItem('lg.remq')===v)localStorage.removeItem('lg.remq')}).catch(()=>{})};
    let rq=null;try{rq=localStorage.getItem('lg.remq')}catch(e){}
