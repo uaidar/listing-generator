@@ -575,7 +575,7 @@ DICT: {
   "Покупатель спрашивает, зайчик отвечает": {"en": "The buyer asks, the bunny answers", "ky": "Кардар сурайт, коён жооп берет", "es": "El comprador pregunta, el conejito responde", "zh": "买家提问，小兔回答"},
   "Развороты журнала, фото за шторкой": {"en": "Magazine spreads, photos behind a curtain", "ky": "Журнал барактары, сүрөт парда артында", "es": "Páginas de revista, fotos tras una cortina", "zh": "杂志版面，照片如帘幕揭开"},
   "Въезд в кадр сквозь цифру": {"en": "Flying into the photo through a number", "ky": "Сан аркылуу кадрга кирүү", "es": "Entrada en la foto a través de una cifra", "zh": "穿过数字进入画面"},
-  "Плавно и спокойно, тонкая рамка": {"en": "Smooth and calm, thin frame", "ky": "Жай жана тынч, ичке алкак", "es": "Suave y tranquilo, marco fino", "zh": "平稳舒缓，细边框"},
+  "Плавно и спокойно, как на экране": {"en": "Smooth and calm, like on a cinema screen", "ky": "Жай жана тынч, экрандагыдай", "es": "Suave y tranquilo, como en el cine", "zh": "平稳舒缓，如同银幕"},
   "От рассвета до ночных огней": {"en": "From sunrise to night lights", "ky": "Таң аткандан түнкү жарыкка чейин", "es": "Del amanecer a las luces de la noche", "zh": "从日出到夜灯"},
   "Цена сразу, быстрая нарезка": {"en": "Price right away, fast cuts", "ky": "Баасы дароо, тез монтаж", "es": "Precio al instante, cortes rápidos", "zh": "先亮价格，快速剪辑"},
   "Спецвыпуск с бегущей строкой": {"en": "Special edition with a news ticker", "ky": "Жүгүртмө саптуу атайын чыгарылыш", "es": "Edición especial con cinta de noticias", "zh": "带滚动字幕的特别播报"},
