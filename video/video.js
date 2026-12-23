@@ -1,7 +1,7 @@
 /* Ролик об объекте для Shorts, Reels и статусов: 1080x1920, H.264, собирается на телефоне из фото объекта.
    Четырнадцать монтажей (ещё семь в more.js), склейки попадают в доли музыки. Данные (тексты, обложка, зайчик) передаёт index.html. */
 import {Output,Mp4OutputFormat,BufferTarget,CanvasSource,EncodedAudioPacketSource,EncodedPacketSink,Input,BlobSource,MP4,canEncodeVideo} from './mediabunny.js';
-import more from './more.js?v=2';
+import more from './more.js?v=3';
 const W=1080,H=1920,FPS=30,BITRATE=8e6;
 /* Справа и снизу у Shorts кнопки и подпись: текст держим выше LOW и левее SAFE */
 const LOW=1500,SAFE=W-150;
@@ -32,11 +32,12 @@ function place(t,w,F,wt,size,min,max,o){const [a,...r]=String(t).split(' · '),z
   let A=a;while(block(A+z,w-12,F,wt,size,min,max).cut&&/[\s,-]/.test(A))A=A.replace(/[\s,-]*[^\s,-]+$/,'')+'…';return label(A+z,w,F,wt,size,min,max,o)}
 /* Сведения, которых ещё нет в соседних строках */
 const fresh=(F,...t)=>{const n=x=>String(x||'').replace(/\u00a0/g,' '),q=t.map(n).join(' · ');return F.filter(f=>!q.includes(n(f.v)))};
-/* Надпись рисуется один раз в свой слой: в кадре он только двигается. o: ink, bg, pad, r, center */
+/* Надпись рисуется один раз в свой слой: в кадре он только двигается. o: ink, bg, pad, r, center, strike (цвет черты по старой цене) */
 function label(t,w,F,wt,size,min,max,o){const p=o.bg?o.pad||34:6,B=block(t,w-p*2,F,wt,size,min,max),h=B.L.length*B.lh+p*(o.bg?1.25:2),[c,x]=cv(B.w+p*2,h);
   if(o.bg){rr(x,0,0,c.width,h,o.r==null?26:o.r);x.fillStyle=o.bg;x.fill()}
   x.font=B.f;x.fillStyle=o.ink;x.textBaseline='middle';if(o.center)x.textAlign='center';if(o.glow){x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=18}
-  B.L.forEach((l,i)=>x.fillText(l,o.center?c.width/2:p,p*(o.bg?.62:1)+B.lh*(i+.54)));return c}
+  B.L.forEach((l,i)=>x.fillText(l,o.center?c.width/2:p,p*(o.bg?.62:1)+B.lh*(i+.54)));
+  if(o.strike){x.shadowBlur=0;x.strokeStyle=o.strike;x.lineWidth=Math.max(4,B.s*.09);x.lineCap='round';const y=p*(o.bg?.62:1)+B.lh*.54;x.beginPath();x.moveTo(p-2,y+B.s*.14);x.lineTo(c.width-p+2,y-B.s*.14);x.stroke()}return c}
 /* Поставить слой: a — прозрачность, s — масштаб вокруг точки (ax, ay) в долях слоя */
 function put(g,c,X,Y,a=1,s=1,ax=.5,ay=.5){if(a<=0||s<=0)return;g.globalAlpha=cl(a);if(s===1)g.drawImage(c,Math.round(X),Y);else g.drawImage(c,X+c.width*ax*(1-s),Y+c.height*ay*(1-s),c.width*s,c.height*s);g.globalAlpha=1}
 /* Фото на весь кадр: горизонтальное — камера едет по комнате, вертикальное — приближается */
@@ -67,16 +68,17 @@ function finale(D,S,beat,big){const A=D.agent,X=72,w=W-144;
 
 /* Обложка — первые кадры ролика: соцсети берут их для превью. Первую секунду стоит неподвижно.
    Всё важное внутри среднего квадрата (y 420–1500): так обрезает сетка профиля Instagram.
-   o: F, up, ink, bg, on, tag, tagInk, badge, head, sub, price, say (реплика вместо плашки), over */
+   o: F, up, ink, bg, on, tag, tagInk, badge, head, sub, old (старая цена, зачёркнута над новой), price, say (реплика вместо плашки), over */
 const HOLD=1;
 function poster(D,im,s,beat,o){const p=shot(im,0,.5),b=o.b||bunny(D,o.h||400),deco=o.deco&&o.deco(im),low=shade([[0,.25],[.2,.05],[.36,.12],[.55,.62],[.78,.82],[1,.86]]),X=70,w=W-X*2,up=t=>o.up?caps(t):String(t),lay=[];
   const add=(c,gap)=>c&&lay.push([c,gap]),pw=b?w-b.w-30:w;
   if(o.badge)add(label(up(o.badge),w,o.T,800,48,30,1,{ink:o.tagInk,bg:o.tag,pad:28,r:o.r}),18);
   add(label(up(o.head),w,o.F,800,o.size||140,64,3,{ink:o.ink,glow:1}),4);if(o.sub)add(place(o.sub,b&&o.price&&!o.over?pw:w,o.T,700,54,34,2,{ink:o.ink,glow:1}),24);
   const plate=o.price&&label(o.price,pw,o.T,800,120,44,1,{ink:o.on,bg:o.bg,pad:36,r:o.r});
-  const foot=1480,ph=Math.max(plate?plate.height:0,b?b.h*(plate?.8:1.12):0);let y=foot-ph-lay.reduce((q,[c,g])=>q+c.height+g,0);const at=lay.map(([c,g])=>{const q=Math.round(y);y+=c.height+g;return [c,q]});
+  /* старая цена стоит прямо над новой */const was=o.old&&plate?label(o.old,pw,o.T,800,70,34,1,{ink:o.ink,glow:1,strike:'#ff4b3e'}):null,wh=was?was.height+2:0;
+  const foot=1480,ph=Math.max(plate?plate.height+wh:0,b?b.h*(plate?.8:1.12):0);let y=foot-ph-lay.reduce((q,[c,g])=>q+c.height+g,0);const at=lay.map(([c,g])=>{const q=Math.round(y);y+=c.height+g;return [c,q]});
   return (g,t,d)=>{const m=Math.max(0,t-HOLD),out=o.fade?cl((s.d-t)/.45):1;p.draw(g,m/(d-HOLD),1.03);low(g);if(deco)deco(g);if(o.over)o.over(g,s.at+t);
-    for(const [c,Y] of at)put(g,c,X-(c===at[at.length-1][0]?6:0),Y,out);if(plate)put(g,plate,X,foot-plate.height,out,1+.03*Math.max(0,Math.sin(m/beat*Math.PI)),0,.5);
+    for(const [c,Y] of at)put(g,c,X-(c===at[at.length-1][0]?6:0),Y,out);if(was)put(g,was,X-2,foot-plate.height-wh,out);if(plate)put(g,plate,X,foot-plate.height,out,1+.03*Math.max(0,Math.sin(m/beat*Math.PI)),0,.5);
     if(b&&!o.over)b.draw(g,W-X-b.w+10,foot,{t:m,beat,amp:.08})}}
 
 /* ===== 1. Динамичный: крючок с ценой, быстрая нарезка, фото под удары ===== */
@@ -235,7 +237,7 @@ function mixIn(g,kind,e,a,b){const k=io(e);
   else if(kind==='flash'){b(g);g.fillStyle=`rgba(255,255,255,${.9*(1-out3(e))})`;g.fillRect(0,0,W,H)}
   else{const q=out3(e),y=kind==='slide',at=(X,Y,f)=>{g.save();g.translate(X,Y);g.beginPath();g.rect(0,0,W,H);g.clip();f(g);g.restore()};/* фото шире кадра: без обрезки оно заходит на соседнюю сцену */at(y?0:-W*q,y?-H*q:0,()=>a());at(y?0:W*(1-q),y?H*(1-q):0,b)}}
 /* Сцены готовятся по одной и сразу освобождаются: у iPhone мало памяти под холсты */
-export async function film(D,key,photos,mus){const M=MONTAGES[key];if(!TRACKS[mus])mus=M.mus;{const t=JSON.stringify([D.facts,D.head,D.where,D.price,D.badge,D.agent]);const T=t+t.toUpperCase()+'0123456789/·№ ЧТО ВЫ ПОЛУЧАЕТЕ ИТОГО Улика Ваша остановка Приезжайте посмотреть Смотрите Хотите увидеть вживую?';await Promise.race([Promise.all([digits(),...[MO(700,60),MO(800,60),PL(700,60),NU(800,60),NU(900,60),...(M.ft||[])].map(f=>document.fonts.load(f,T))]),new Promise(r=>setTimeout(r,4000))]).catch(()=>{})}
+export async function film(D,key,photos,mus){const M=MONTAGES[key];if(!TRACKS[mus])mus=M.mus;{const t=JSON.stringify([D.facts,D.head,D.where,D.price,D.old,D.badge,D.agent]);const T=t+t.toUpperCase()+'0123456789/·№ ЧТО ВЫ ПОЛУЧАЕТЕ ИТОГО Улика Ваша остановка Приезжайте посмотреть Смотрите Хотите увидеть вживую?';await Promise.race([Promise.all([digits(),...[MO(700,60),MO(800,60),PL(700,60),NU(800,60),NU(900,60),...(M.ft||[])].map(f=>document.fonts.load(f,T))]),new Promise(r=>setTimeout(r,4000))]).catch(()=>{})}
   const beat=barLen(mus)/4,n=Math.min(photos.length,M.max),sc=M.f(D,Math.max(1,n),beat);let at=0;
   /* целое число тактов: концовка мелодии приходится на финальный кадр */sc[sc.length-1].b+=(4-sc.reduce((q,s)=>q+s.b,0)%4)%4;sc.forEach((s,i)=>{s.at=at;s.d=s.b*beat;at+=s.d;/* D — сколько сцена видна вместе с уходом: движение фото не замирает во время перехода */s.D=s.d+(sc[i+1]?TR[sc[i+1].tr||'cut']:0)});
   const imgs=new Map(),live=new Map(),image=i=>{if(!imgs.has(i))imgs.set(i,photos[i]());return imgs.get(i)};
