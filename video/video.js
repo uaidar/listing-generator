@@ -222,14 +222,14 @@ function prime(D,n,beat){const BG='#f3f1ec',INK='#12323a',LT='#fff';
 
 /* Мелодии: F — длина такта в кадрах AAC (1024 отсчёта, 44,1 кГц). Такт равен целому числу кадров,
    поэтому части мелодии стыкуются точно в долю. В файле 16 тактов и ещё один с концовкой */
-export const TRACKS={sunny:92,pop:86,future:72,disco:88,house:83,ukulele:89,funk:94,latino:103,afro:96,citypop:91,swing:82,trap:69,coffee:108,bunny:81,alatoo:85};
+export const TRACKS={nana:85,oheh:91,lala:88,hop:92,sled:103,lounge:117,premiera:115,novosti:99,utro:99,quiz:89,sunny:92,pop:86,future:72,disco:88,house:83,ukulele:89,funk:94,latino:103,afro:96,citypop:91,swing:82,trap:69,coffee:108,bunny:81,alatoo:85};
 const BARS=16,barLen=k=>TRACKS[k]*1024/44100;
 /* mus — мелодия, подобранная к монтажу */
-export const MONTAGES={dynamic:{f:dynamic,mus:'pop',max:8},cinema:{f:cinema,mus:'citypop',max:6},host:{f:host,mus:'bunny',set:['bunny','ukulele','pop','sunny','swing','disco','coffee'],max:7},guess:{f:guess,mus:'swing',max:6},album:{f:album,mus:'ukulele',max:8},gloss:{f:gloss,mus:'disco',max:6,ft:[CO(400,60),ML(500,60),ML(800,60)]},prime:{f:prime,mus:'future',max:7,ft:[ML(500,60),ML(800,60)]},
+export const MONTAGES={dynamic:{f:dynamic,mus:'nana',max:8},cinema:{f:cinema,mus:'lounge',max:6},host:{f:host,mus:'hop',set:['hop','utro','nana','quiz','lala','oheh','bunny'],max:7},guess:{f:guess,mus:'quiz',max:6},album:{f:album,mus:'utro',max:8},gloss:{f:gloss,mus:'lala',max:6,ft:[CO(400,60),ML(500,60),ML(800,60)]},prime:{f:prime,mus:'premiera',max:7,ft:[ML(500,60),ML(800,60)]},
   ...more({W,H,LOW,SAFE,cl,out3,io,back,ex,exo,MO,PL,NU,FF,cv,rr,block,label,put,shot,shade,pane,finale,poster,place,fresh,fit,note,tile,box,BOT})};
 /* bpm — темп, под который поставлен монтаж: с более быстрой мелодией сцены занимают больше долей, а не мелькают */
 for(const [k,b] of Object.entries({dynamic:110,cinema:84,host:112,guess:112,album:104,gloss:112,prime:90,detective:98,lift:108,chat:82,news:92,receipt:100,reasons:100}))MONTAGES[k].bpm=b;
-for(const [k,m] of Object.entries({detective:'funk',lift:'latino',chat:'coffee',news:'house',receipt:'afro',reasons:'trap',day:'sunny'}))MONTAGES[k].mus=m;
+for(const [k,m] of Object.entries({detective:'sled',lift:'oheh',chat:'lounge',news:'novosti',receipt:'sled',reasons:'novosti',day:'utro'}))MONTAGES[k].mus=m;
 /* Готовые картинки поста одним роликом: листаются в ритм мелодии. Не перечисляется среди монтажей: у него своя кнопка в «Картинках для Instagram» */
 function slides(D,n){return Array.from({length:n},(_,i)=>({b:i===1?8:i===n-1?6:4,img:i,tr:'slide',make:im=>(g,t,d)=>{const k=1+.03*cl(t/d);g.fillStyle='#111';g.fillRect(0,0,W,H);g.drawImage(im,W/2-W*k/2,H/2-H*k/2,W*k,H*k)}}))}
 Object.defineProperty(MONTAGES,'slides',{value:{f:slides,mus:'citypop',max:12,bpm:112}});
