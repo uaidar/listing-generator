@@ -1,0 +1,10 @@
+import {chromium,phone,Cloud,newObj,ok,done} from './h.mjs';
+const br=await chromium.launch();
+await Promise.all([0,1,2].map(async g=>{for(let t=0;t<9;t++){const c=new Cloud(),A=await phone(br,c);const id=await newObj(A,{type:'flat',rooms:'2',price:'85000',currency:'usd'});await A.waitForTimeout(300);
+ const log=[];const wrap=n=>({call(m,a){const T=Date.now()%100000;return c.call(m,a).then(r=>{if(m==='setItem'&&a[0].startsWith('v_')){const i=JSON.parse(a[1]);log.push(`${T} ${n} SET ${a[0].split('_')[2]} [${i.st.note||'-'},${i.st.landmark||'-'},${i.st.nearby||'-'},${(i.shows||[]).length}] anc ${(i.anc||[]).join(' ')}`)}else if(m==='removeItems')log.push(`${T} ${n} DEL ${a[0].map(x=>x.split('_')[2]).join(' ')}`);else if(m==='getKeys')log.push(`${T} ${n} KEYS ${r.filter(x=>x[0]==='v').map(x=>x.split('_')[2]).join(' ')}`);return r})}});
+ const P=[await phone(br,wrap('A')),await phone(br,wrap('B')),await phone(br,wrap('C'))];await A.context().close();const F=['note','landmark','nearby'];for(const p of P)await p.ev(`openItem('${id}')`);log.length=0;
+ await Promise.all(P.map(async(p,w)=>{await p.ev(`(async()=>{screen('edit');f.elements['${F[w]}'].value='r';dirty=true;update();await $('#save').onclick()})()`);await p.ev(`setMeta('${id}',f=>({shows:[...(f.shows||[]),{t:${w},fb:'like',who:'',c:''}]}),'')`)}));
+ await P[0].waitForTimeout(1500);for(const p of P)await p.evaluate(()=>__evt('activated'));await P[0].waitForTimeout(400);
+ const S=await P[0].ev(`[hist.length,...['note','landmark','nearby'].map(x=>hist[0].st[x]),hist[0].shows.length].join()`);ok('t'+t,S==='1,r,r,r,3',S);
+ if(S!=='1,r,r,r,3'){console.log(log.join('\n'));for(const p of P)await p.context().close();break}for(const p of P)await p.context().close()}}));
+await br.close();

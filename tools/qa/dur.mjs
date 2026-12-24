@@ -1,0 +1,3 @@
+import {chromium} from './h.mjs';import {make} from './ytc.mjs';import fs from 'fs';const D='/tmp/yt/ph5/';
+const br=await chromium.launch(),{p}=await make(br,{files:fs.readdirSync(D).map(f=>D+f)});
+console.log(await p.ev(`(async()=>{const M=await import('./video/video.js'),o=[];const D=ytData();for(const m in M.MONTAGES){YT.key=m;const D=ytData();await igFont(D.I);const P=await M.film(D,m,igList().map(x=>async()=>createImageBitmap(await x.blob())));o.push(m+' '+P.mus+' '+P.dur.toFixed(1)+'s '+P.bars+'b | '+P.sc.map(s=>s.d.toFixed(1)).join(' '));o.t=D.title}return o.join('\\n')+'\\n'+o.t+'\\n'+ytText(D).slice(0,300)})()`));await br.close();process.exit()
