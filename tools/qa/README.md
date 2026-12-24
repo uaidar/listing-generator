@@ -17,6 +17,8 @@ Chromium с подменой Телеграма, облака, сервера, G
 | Сервер | `worker` |
 | Картинки | `ig` `sty` `st ios\|android` `igios` `igpub` |
 | Ролики | `ytrun` `ytshare` `ytmus` `ytnet` `ytcover` `ytedge` `ytui` `vfuzz` |
+| Все отправки с телефона | `send [iphone\|iphone-old\|android\|android-menu]`, запускать при любой правке отправки |
+| Движок Safari | `webkit` (нужны пакеты, см. начало файла) |
 | Вид | `ui` `align` `tour` `ag`, листы кадров `sheets.sh` `frame` `covers` `cover` `hi` |
 | Сценарии большой проверки 23.12 | `critics/` |
 

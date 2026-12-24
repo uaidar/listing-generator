@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 /* Версия приложения: менять при каждой выкладке. Телеграм держит старую страницу в памяти, поэтому при запуске сверяемся с сайтом */
-window.APPV='2026.12.24-2';
+window.APPV='2026.12.24-3';
 (async()=>{
   if(!/^https?:$/.test(location.protocol)||/^#ad=/.test(location.hash))return;
   const t0=Date.now();let used=false;const u=()=>{used=true};
@@ -2732,7 +2732,7 @@ if(TG){
       const sc=()=>document.body.dataset.screen||'home';
       const shareMode=()=>sc()==='edit'&&document.body.dataset.etab==='texts'&&!unsaved&&cur&&hist.some(x=>x.id===cur);
       MB.onClick(()=>{const n=sc();if(n==='view'&&Date.now()-scAt<600)return;if(n==='list')$('#newobj').click();else if(n==='view'||shareMode())$('#vShare').click();else if(n==='edit')$('#save').click();else $('#goNew').click()});
-      BB.onClick(()=>{if(!$('#ytv').hidden){window.__ytClose();return}if(!$('#igv').hidden){$('#igv').hidden=true;return}if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen(viewFrom);else if(n==='edit')$('#toList').click()});
+      BB.onClick(()=>{if(!$('#ytv').hidden){window.__ytClose();return}if(!$('#igv').hidden){$('#igX').click();return}if(!$('#sheet').hidden){$('#sheet').hidden=true;return}if(!$('#lightbox').hidden){$('#lightbox').hidden=true;return}const n=sc();if(n==='list')screen('home');else if(n==='view')screen(viewFrom);else if(n==='edit')$('#toList').click()});
       try{MB.setParams({color:TG.colorScheme==='dark'?'#1c6a50':'#14523f',text_color:'#f7efdc'})}catch(e){}
       onScreen=n=>{try{if(!$('#igv').hidden||!$('#ytv').hidden){MB.hide();BB.show();return}if(n==='home'){MB.hide();BB.hide();return}MB.setText((window.t||(x=>x))(n==='list'?'+ Новый объект':n==='view'||shareMode()?'Поделиться':'Сохранить'));MB.show();BB.show()}catch(e){}};
       onScreen(sc());document.body.classList.add('tgmb');

@@ -13,5 +13,7 @@ if [ ! -e node_modules/playwright ]; then
   else npm install --no-save --prefix /tmp/qa playwright && npx playwright install chromium; fi
 fi
 ln -sfn /tmp/qa/node_modules /tmp/a/a02/node_modules
+# настоящий скрипт Телеграма для send.mjs и webkit.mjs
+[ -d sdk/package ] || { mkdir -p sdk; (cd sdk && tar xzf "$(npm pack --silent @twa-dev/sdk@8.0.2)"); }
 node mkph.mjs && node mkph2.mjs && cp /tmp/yt/ph/*.jpg /tmp/yt/ph5/
 echo "Готово. Пример: cd /tmp/qa && bash run.sh 'worker worker.mjs' 'quick quick.mjs' 'day day.mjs ios'"
