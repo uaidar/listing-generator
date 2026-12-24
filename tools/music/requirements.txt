@@ -1,0 +1,8 @@
+numpy
+scipy
+mido
+pyloudnorm
+soundfile
+pyworld
+setuptools<81
+pedalboard

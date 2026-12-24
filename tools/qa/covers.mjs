@@ -1,0 +1,6 @@
+// обложки (кадр 0.5 c) всех монтажей на одном листе. env PH, OUTF; args: JSON объекта, зайчик 1|0, секунда
+import fs from 'fs';import {chromium} from './h.mjs';import {make} from './ytc.mjs';
+const [,,o='{}',bun='1',T='.5']=process.argv,D=(process.env.PH||'/tmp/yt/mix')+'/';
+const br=await chromium.launch(),{p}=await make(br,{obj:JSON.parse(o),files:fs.readdirSync(D).sort().map(f=>D+f)});
+await p.ev(`(async()=>{try{igBun=${bun==='1'};const M=await import('./video/video.js'),K=Object.keys(M.MONTAGES),S=document.createElement('canvas');S.width=7*300;S.height=2*533;const s=S.getContext('2d');let i=0;for(const m of K){YT.key=m;const L=igList(),D=ytData();await igFont(D.I);const P=await M.film(D,m,L.map(x=>async()=>createImageBitmap(await x.blob())));const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');await P.frame(g,${T});s.drawImage(c,(i%7)*300,(i/7|0)*533,300,533);i++}window.__o=S.toDataURL('image/jpeg',.88)}catch(e){window.__o='ERR '+e.stack}})()`);
+await p.waitForFunction(()=>window.__o,null,{timeout:200000});const r=await p.evaluate(()=>window.__o);if(r.startsWith('ERR'))console.log(r);else fs.writeFileSync(process.env.OUTF||'/tmp/yt/covers.jpg',Buffer.from(r.split(',')[1],'base64'));console.log('errs',p.errs);await br.close();process.exit()

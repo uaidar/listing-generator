@@ -1,0 +1,3 @@
+#!/bin/bash
+# запуск node-скрипта с ограничением 4 одновременных браузера на машину
+while :;do for i in 1 2 3 4;do exec 9>/tmp/slot$i;if flock -n 9;then timeout ${T:-110} node "$@";exit $?;fi;done;sleep 0.5;done

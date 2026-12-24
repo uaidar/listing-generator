@@ -1,0 +1,7 @@
+import fs from 'fs';import {chromium} from './h.mjs';import {make} from './ytc.mjs';
+const br=await chromium.launch(),K=(process.argv[2]||'dynamic,cinema,host').split(','),obj=JSON.parse(process.argv[3]||'{}'),{p}=await make(br,{obj});p.on('console',m=>console.log(m.text()));
+await p.ev(`(async()=>{const D=ytData();await igFont(D.I);const M=await import('./video/video.js');const L=igList();window.__film=async k=>{const P=await M.film(D,k,L.map(x=>async()=>createImageBitmap(await x.blob())));const c=document.createElement('canvas');c.width=1080;c.height=1920;const s=document.createElement('canvas');s.width=360;s.height=640;return {sc:P.sc.map(x=>[x.at,x.d]),dur:P.dur,at:async t=>{await P.frame(c.getContext('2d'),t);s.getContext('2d').drawImage(c,0,0,360,640);return s.toDataURL('image/jpeg',.85)}}}})()`);
+await p.waitForFunction(()=>window.__film);
+for(const k of K){const r=await p.evaluate(async k=>{const P=await __film(k);const T=[0,.35];for(const [a,d] of P.sc){T.push(a+.45,a+d*.4,a+d*.8)}T.sort((a,b)=>a-b);const o=[];for(const t of T)o.push(await P.at(t));return {o,dur:P.dur,n:P.sc.length}},k);
+ console.log(k,r.dur.toFixed(1),r.n);fs.mkdirSync('/tmp/yt/st',{recursive:true});for(const f of fs.readdirSync('/tmp/yt/st').filter(f=>f.startsWith(k)))fs.unlinkSync('/tmp/yt/st/'+f);r.o.forEach((x,i)=>fs.writeFileSync(`/tmp/yt/st/${k}-${String(i).padStart(2,'0')}.jpg`,Buffer.from(x.split(',')[1],'base64')))}
+console.log(p.errs);await br.close();

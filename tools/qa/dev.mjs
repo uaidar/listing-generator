@@ -1,0 +1,22 @@
+import {chromium,phone,Cloud,newObj,ok,done} from './h.mjs';
+const br=await chromium.launch();const c=new Cloud();const a=await phone(br,c,{ios:true});
+const O={type:'flat',rooms:'2',area:'65',floor:'5',floors:'12',district:'Джал',year:'2024',series:'Элитка',price:'85000',currency:'usd'};
+const id=await newObj(a,O);await a.waitForTimeout(800);
+const b=await phone(br,c);await b.waitForTimeout(500);
+// ввод руками, а второй телефон одновременно меняет другое поле
+await b.ev(`openItem('${id}');screen('edit');etab('data')`);await a.ev(`openItem('${id}');screen('edit');etab('data')`);
+await b.fill('[name=landmark]','Ахунбаева');await a.fill('[name=developer]','Авангард Стиль');
+await a.locator('[name=developer]').scrollIntoViewIfNeeded();await a.screenshot({path:'/tmp/qa/dev-form.png'});
+await a.ev(`$('#save').onclick()`);await a.waitForTimeout(700);await b.ev(`$('#save').onclick()`);await b.waitForTimeout(900);
+ok('two phones merged',await b.ev(`hist[0].st.developer+'|'+hist[0].st.landmark`)==='Авангард Стиль|Ахунбаева',await b.ev('hist[0].st'));
+await a.open();await a.waitForTimeout(900);await a.ev(`openItem('${id}')`);await a.waitForTimeout(200);
+ok('card',/Застройщик\s*Авангард Стиль/.test(await a.locator('#vrows').innerText()),await a.locator('#vrows').innerText());
+await a.locator('#vrows').scrollIntoViewIfNeeded();await a.screenshot({path:'/tmp/qa/dev-card.png'});
+const T=await a.ev(`(()=>{st={...hist[0].st};return build()})()`);
+for(const x of Object.keys(T))if(!/^story/.test(x))ok('text '+x,/_en$/.test(x)?/Developer: Avangard Stil/.test(T[x].text):/Авангард Стиль/.test(T[x].text),T[x].text);
+console.log(T.house.text+'\n====\n'+T.insta_ruen.text+'\n====\n'+T.lalafo_ky.text);
+ok('empty',await a.ev(`!/Застройщик/.test(G.house({...st,developer:' '}).text+G.insta({...st,developer:''}).text)`));
+ok('plot hidden',await a.ev(`!/Застройщик/.test(G.house({...st,type:'plot'}).text)`));
+await a.ev(`screen('list')`);await a.fill('#hq','авангард');await a.waitForTimeout(400);ok('search',await a.locator('#hl li.obj').count()===1);
+await a.fill('#hq','');ok('hint',await a.locator('#devl option').count()===1);
+ok('errors',!a.errs.length&&!b.errs.length,[a.errs,b.errs]);await br.close();done();

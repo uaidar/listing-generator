@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 /* Версия приложения: менять при каждой выкладке. Телеграм держит старую страницу в памяти, поэтому при запуске сверяемся с сайтом */
-window.APPV='2026.12.24-1';
+window.APPV='2026.12.24-2';
 (async()=>{
   if(!/^https?:$/.test(location.protocol)||/^#ad=/.test(location.hash))return;
   const t0=Date.now();let used=false;const u=()=>{used=true};
@@ -2093,6 +2093,8 @@ $('#igOne').onclick=async()=>{const say=m=>$('#igN').textContent=m,b=$('#igOne')
   /* обложка идёт последней, чтобы в «Фото» оказаться первой */
   try{await navigator.share({files:[...igFiles].reverse()});if(tok===igTok&&igSaved)say('Если картинки сохранены, нажмите «Открыть Instagram».')}
   catch(e){if(tok!==igTok)return;igSaved=false;b.textContent=idle;say(e&&e.name==='AbortError'?'Отменено.':'Меню не открылось, нажмите ещё раз.')}};
+/* загруженная картинка статуса помнится, чтобы второе нажатие не грузило её заново */
+let igSentC=null;const igPrep=async f=>{if(!igSentC||igSentC.f!==f)igSentC={f,u:await window.__statusUp(f)};return igSentC.u},IGAGAIN='Картинка готова к отправке. Нажмите ту же кнопку ещё раз.';
 $('#igSt').onclick=async()=>{const say=m=>$('#igN').textContent=m,b=$('#igSt');if(!igFiles[0]||!window.__statusUp)return;b.disabled=true;const t0=b.textContent;b.textContent='Готовлю…';
   try{const at=Date.now(),u=await igPrep(igFiles[0]);if(Date.now()-at>8000){say(IGAGAIN);return}TG.shareToStory(u.url,{text:stCaption()});say('Открылся редактор сторис Телеграма: проверьте и нажмите «Опубликовать».')}
   catch(e){say(window.__errText?window.__errText(e):'Не получилось подготовить сторис.')}finally{b.disabled=false;b.textContent=t0}};

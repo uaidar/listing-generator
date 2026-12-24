@@ -1,0 +1,15 @@
+import {W,env,initData,tgLog,tgFail,ok,done,OWNER} from './h.mjs';
+const c=(p,o={},init=initData())=>W.default.fetch(new Request('https://x'+p,{...o,headers:{...(init?{'X-Init-Data':init}:{}),...(o.headers||{})}}),env);
+const post=(p,b,i)=>c(p,{method:'POST',body:JSON.stringify(b)},i);const now=Math.floor(Date.now()/1000);
+for(const p of ['/api/whoami','/api/file?f=AAAAAAAAAAAA'])ok('no auth '+p,(await c(p,{},'')).status===401);
+for(const p of ['sign','post','state','backup','delete','prepare','upload','remind-test']){ok('no auth '+p,(await post('/api/'+p,{},'')).status===401);ok('stranger '+p,(await post('/api/'+p,{},initData(5))).status===403)}
+ok('wrong token',(await c('/api/whoami',{},initData(OWNER,now,'x'))).status===401);ok('old init',(await c('/api/whoami',{},initData(OWNER,now-8*86400))).status===401);ok('tampered',(await c('/api/whoami',{},initData(5).replace('%3A5%2C','%3A777%2C'))).status===401);
+let l=(await (await post('/api/sign',{photos:['FILEID00000001','../x']})).json()).links;ok('sign filters bad ids',l.length===1);const u=x=>`/api/pub?f=${x.f}&e=${x.e}&s=${x.s}`;
+ok('pub ok',(await c(u(l[0]),{},'')).status===200);ok('pub bad sig',(await c(u({...l[0],s:'0'.repeat(32)}),{},'')).status===403);ok('pub other file',(await c(u({...l[0],f:'FILEID00000002'}),{},'')).status===403);ok('pub prolonged',(await c(u({...l[0],e:+l[0].e+999}),{},'')).status===403);
+for(const b of ['null','[]','"x"','{bad','1'])for(const p of ['sign','post','state','delete','prepare','backup']){const r=await c('/api/'+p,{method:'POST',body:b});ok(`garbage ${p} ${b}`,r.status<500,[r.status,await r.text()])}
+tgFail.push('net','net','net');let r=await post('/api/post',{photos:[],text:'a'});let t=await r.text();ok('error has no token',!/TEST|api\.telegram/.test(t),t);
+tgLog.length=0;tgFail.push({ok:false,error_code:429,parameters:{retry_after:1}});r=await post('/api/post',{photos:Array.from({length:23},(_,i)=>'FILEID'+String(i).padStart(8,'0')),text:'я'.repeat(2000)});const j=await r.json();const g=tgLog.filter(x=>x[0]==='sendMediaGroup');ok('23 photos in 3 groups + retry',j.ok&&g.length===4||g.length===3&&tgLog.some(x=>x[0]==='sendPhoto'),tgLog.map(x=>x[0]));ok('long text separate',tgLog.filter(x=>x[0]==='sendMessage').length===1);
+const D=86400000;await post('/api/state',{items:Array.from({length:400},(_,i)=>({n:i,title:'Квартира '.repeat(9),status:'sale',pub:{house:Date.now()-9*D},sv:[Date.now()+1000]})),app:'https://evil.com/'});tgLog.length=0;let p;await W.default.scheduled({},env,{waitUntil:x=>p=x});await p;const m=tgLog.find(x=>x[0]==='sendMessage')[1];ok('reminder ≤4096',m.text.length<=4096,m.text.length);ok('foreign url dropped',!m.reply_markup);
+await post('/api/state',{items:[],off:true});tgLog.length=0;await W.default.scheduled({},env,{waitUntil:x=>p=x});await p;ok('off = silent',!tgLog.length);
+r=await W.default.fetch(new Request('https://x/api/ping',{method:'OPTIONS',headers:{Origin:'https://evil.com'}}),env);ok('CORS only our site',r.headers.get('Access-Control-Allow-Origin')==='https://uaidar.github.io');
+done();

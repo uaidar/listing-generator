@@ -1,0 +1,3 @@
+# GitHub Pages: на сайт приложения не попадают описания, проверки и исходники музыки.
+# Файлы самого приложения (index.html, i18n.js, video/) сюда не вписывать.
+exclude: [docs, tools, AGENTS.md, CLAUDE.md]

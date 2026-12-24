@@ -1,0 +1,20 @@
+// ролик при сбоях: нет сети при первом запуске, обрыв отправки, закрытие и смена объекта во время сборки, двойные нажатия, цена спрятана в «Угадайте цену»
+import {chromium,ok,done,newObj} from './h.mjs';import {make} from './ytc.mjs';
+const br=await chromium.launch();const only=process.argv[2];const ready=p=>p.waitForFunction(()=>!document.querySelector('#ytOut').hidden,null,{timeout:100000});const t=(p,s)=>p.locator(s).innerText();
+const T=async(n,f)=>{if(only&&n!==only)return;try{await f()}catch(e){ok(n+' crashed',false,String(e).slice(0,400))}};
+const files=[0,1].map(i=>`/tmp/yt/ph/p${i}.jpg`);
+await Promise.all([
+T('import',async()=>{for(const what of ['video.js','mediabunny']){const {p}=await make(br,{files});let block=true;await p.context().route(u=>u.href.includes('/video/')&&u.href.includes(what),r=>block?r.abort():r.fallback());
+ await p.click('#vYt');await p.click('#ytM [data-v=dynamic]');await p.waitForFunction(()=>/Не получ|не умеет|интернет/.test(document.querySelector('#ytN').textContent),null,{timeout:20000}).catch(()=>{});console.log(what,'→',await t(p,'#ytN'));
+ block=false;await p.click('#ytM [data-v=dynamic]');await ready(p).then(()=>ok(what+' retry after offline',true),async()=>ok(what+' retry after offline',false,await t(p,'#ytN')));await p.context().close()}}),
+T('close',async()=>{const {p,id}=await make(br,{files});await p.click('#vYt');await p.click('#ytM [data-v=album]');await p.waitForTimeout(1500);await p.click('#ytX');ok('closed',!await p.locator('#ytv').isVisible());
+ const id2=await newObj(p,{type:'house',rooms:'5',area:'200',district:'Кок-Жар',price:'99000',currency:'usd'});await p.ev(`openItem('${id2}')`);await p.click('#vYt');ok('other: no old video',!await p.locator('#ytOut').isVisible());ok('other: needs photos',/нужны фото/.test(await t(p,'#ytN')));await p.waitForTimeout(3000);ok('other: stays clean',!await p.locator('#ytOut').isVisible());await p.click('#ytX');
+ await p.ev(`openItem('${id}')`);await p.click('#vYt');await p.click('#ytM [data-v=guess]');await ready(p);await p.click('#ytTo [data-a=yt]');const MON=/\$|118|сом\b/;ok('guess yt',!MON.test(await p.inputValue('#ytT'))&&!MON.test(await p.inputValue('#ytD'))&&/Цена в конце ролика/.test(await p.inputValue('#ytD')),await p.inputValue('#ytD'));
+ await p.click('#ytTo [data-a=ig]');ok('guess ig',!MON.test(await p.inputValue('#ytD')),await p.inputValue('#ytD'));await p.click('#ytTo [data-a=st]');ok('guess st',!MON.test(await p.inputValue('#ytD'))&&/ДЖАЛ/.test(await p.inputValue('#ytD')),await p.inputValue('#ytD'));
+ await p.click('#ytM [data-v=dynamic]');await ready(p);await p.click('#ytTo [data-a=st]');ok('dynamic has price',/118 000/.test((await p.inputValue('#ytD')).replace(/\u00a0/g,' ')),await p.inputValue('#ytD'));ok('errs',!p.errs.length,p.errs);await p.context().close()}),
+T('send',async()=>{const {p}=await make(br,{ios:true,files});await p.click('#vYt');await p.click('#ytM [data-v=prime]');await ready(p);let bad=true;await p.context().route(/\/api\/upload/,r=>bad?r.abort():r.fallback());
+ await p.evaluate(()=>{window.__links=[]});await p.click('#ytTo [data-a=ig]');await p.waitForFunction(()=>!document.querySelector('#ytTo button').disabled,null,{timeout:60000});console.log('send fail →',await t(p,'#ytH'));ok('failure told',!/Готовлю|Открылась/.test(await t(p,'#ytH')));ok('nothing opened',!(await p.evaluate(()=>window.__links)).length);
+ await p.fill('#ytD','Моя подпись 🏡');bad=false;await p.click('#ytTo [data-a=ig]');await p.waitForFunction(()=>window.__links.length,null,{timeout:30000});ok('own caption kept',await p.inputValue('#ytD')==='Моя подпись 🏡',await p.inputValue('#ytD'));
+ await p.evaluate(()=>{window.__links=[];const b=document.querySelector('#ytTo [data-a=st]');b.click();b.click();document.querySelector('#ytTo [data-a=yt]').click()});await p.waitForTimeout(2500);ok('double tap opens once',(await p.evaluate(()=>window.__links)).length===1,(await p.evaluate(()=>window.__links)).length);
+ ok('errs',!p.errs.length,p.errs);await p.context().close()})]);
+await br.close();done();
